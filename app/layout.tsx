@@ -4,6 +4,7 @@ import "./globals.css";
 import AnnouncementHeader from "./components/AnnouncementHeader";
 import NavigationHeader from "./components/NavigationHeader";
 import LeftSideNav from "./components/LeftSideNav";
+import Footer from "./components/Footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -44,6 +45,7 @@ export default function RootLayout({
             {children}
           </main>
         </div>
+        <Footer />
       </body>
     </html>
   );

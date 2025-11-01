@@ -2,63 +2,245 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon?: React.ReactNode;
-}
+import Image from 'next/image';
 
 export default function LeftSideNav() {
-  const [activeTab, setActiveTab] = useState('home');
+  const [darkMode, setDarkMode] = useState(false);
 
-  const navItems: NavItem[] = [
-    { label: 'Home', href: '/', icon: '🏠' },
-    { label: 'Media', href: '/media', icon: '📰' },
-    { label: 'Blogs', href: '/blogs', icon: '✍️' },
-    { label: 'Analysis', href: '/analysis', icon: '📊' },
-    { label: 'Reports', href: '/reports', icon: '📄' },
-  ];
+  const handleDarkModeToggle = () => {
+    setDarkMode(!darkMode);
+    // You can add logic here to toggle theme
+  };
 
   return (
-    <aside className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex-shrink-0">
-      <div className="p-4">
-        {/* Auth Section */}
-        <div className="mb-6 pb-6 border-b border-gray-200 dark:border-gray-800">
-          <div className="flex flex-col gap-2">
-            <Link
-              href="/login"
-              className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-center transition-colors"
+    <aside 
+      className="flex-shrink-0"
+      style={{
+        width: '256px',
+        backgroundColor: '#090B09',
+        boxShadow: '0px 2px 4px -2px rgba(0, 0, 0, 0.1), 0px 4px 6px -1px rgba(0, 0, 0, 0.1)',
+      }}
+    >
+      <div className="flex flex-col h-full">
+        {/* User Section */}
+        <div className="pt-[30px] px-5 pb-0" style={{ width: '256px', height: '194px' }}>
+          {/* User Avatar and Welcome */}
+          <div className="flex items-start gap-[6px] mb-6">
+            <div className="relative flex-shrink-0">
+              <div 
+                className="w-[42px] h-[42px] rounded-full flex items-center justify-center"
+              >
+                <div className="w-[35px] h-[35px] rounded-full flex items-center justify-center relative overflow-hidden">
+                  <Image
+                    src="/images/login_icon.png"
+                    alt="Login Icon"
+                    fill
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col">
+              <p 
+                className="text-[#F3F4F6] mb-0"
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontWeight: 500,
+                  fontSize: '16px',
+                  lineHeight: '1.75em',
+                }}
+              >
+                Welcome, Guest!
+              </p>
+              <p 
+                className="text-[#9CA3AF]"
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontWeight: 400,
+                  fontSize: '12px',
+                  lineHeight: '1.67em',
+                }}
+              >
+                Please Log in or Register
+              </p>
+            </div>
+          </div>
+
+          {/* Log In Button */}
+          <Link
+            href="/login"
+            className="block mb-2 w-[216px] rounded-[10px] text-center flex items-center justify-center"
+            style={{
+              background: 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
+              // border: '1px solid',
+              borderImage: 'linear-gradient(0deg, rgba(49, 130, 0, 1) 0%, rgba(45, 115, 2, 1) 100%) 1',
+              boxShadow: '0px 0px 0px 2px rgba(212, 255, 185, 0.18), inset 0px -2px 1px 0px rgba(39, 103, 0, 1), inset 0px 1px 1px 0px rgba(255, 255, 255, 0.4)',
+              padding: '8px 20px',
+            }}
+          >
+            <span 
+              className="text-[#090B09]"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontWeight: 500,
+                fontSize: '14px',
+                lineHeight: '1.7142857142857142em',
+                textAlign: 'center',
+              }}
             >
-              Login
-            </Link>
-            <Link
-              href="/register"
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg font-medium text-center transition-colors"
+              Log In
+            </span>
+          </Link>
+
+          {/* Register Button */}
+          <Link
+            href="/register"
+            className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
+            style={{
+              border: '1px solid #008b01',
+              // borderImage: 'linear-gradient(28deg, hsl(120, 100.00%, 27.30%) 0%, rgba(155, 244, 1, 1) 100%) 1',
+              padding: '8px 20px',
+              height: '36px',
+            }}
+          >
+            <div 
+              className="absolute inset-0"
+              style={{
+                background: 'rgba(26, 38, 26, 0.8)',
+              }}
+            />
+            <div 
+              className="absolute inset-0"
+              style={{
+                // background: 'linear-gradient(23deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
+              }}
+            />
+            <span 
+              className="text-[#DDFFE2] relative z-10"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontWeight: 700,
+                fontSize: '14px',
+                lineHeight: '1.7142857142857142em',
+                textAlign: 'center',
+                textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
+              }}
             >
               Register
-            </Link>
-          </div>
+            </span>
+          </Link>
         </div>
 
-        {/* Navigation Tabs */}
-        <nav className="space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setActiveTab(item.href)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                activeTab === item.href
-                  ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-              }`}
+        {/* Separator */}
+        <div className="py-6" style={{ height: '49px' }}>
+          <div 
+            className="w-full"
+            style={{
+              height: '1px',
+              borderTop: '1px solid #212922',
+            }}
+          />
+        </div>
+
+        {/* Navigation Section */}
+        <div className="flex-1 flex flex-col gap-2 pb-4">
+          {/* Browse Articles Header */}
+          <div 
+            className="flex items-center px-[18px]"
+            style={{
+              height: '40px',
+              backgroundColor: 'rgba(255, 255, 255, 0.11)',
+              backdropFilter: 'blur(23px)',
+              borderLeft: '2px solid #77BC02',
+            }}
+          >
+            <span 
+              className="text-[#F3F4F6]"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontWeight: 500,
+                fontSize: '14px',
+                lineHeight: '1.71em',
+              }}
             >
-              {item.icon && <span className="text-xl">{item.icon}</span>}
-              <span>{item.label}</span>
+              Browse Articles
+            </span>
+          </div>
+
+          {/* Navigation List */}
+          <div className="px-4 pb-1">
+            <Link
+              href="/research"
+              className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontWeight: 500,
+                fontSize: '14px',
+                lineHeight: '1.71em',
+              }}
+            >
+              Research
             </Link>
-          ))}
-        </nav>
+            <Link
+              href="/course"
+              className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontWeight: 500,
+                fontSize: '14px',
+                lineHeight: '1.71em',
+              }}
+            >
+              Course
+            </Link>
+          </div>
+
+          {/* Separator */}
+          <div 
+            className="w-full"
+            style={{
+              height: '1px',
+              borderTop: '1px solid #212922',
+            }}
+          />
+
+          {/* Dark Mode Toggle */}
+          <div className="px-4 pt-2">
+            <div className="flex items-center justify-between">
+              <span 
+                className="text-[#595959]"
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontWeight: 500,
+                  fontSize: '14px',
+                  lineHeight: '1.71em',
+                }}
+              >
+                Dark Mode
+              </span>
+              <button
+                onClick={handleDarkModeToggle}
+                className="relative w-[29px] h-[16px] rounded-full transition-colors flex items-center"
+                style={{
+                  background: darkMode 
+                    ? 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)'
+                    : '#2D2D2D',
+                  padding: '0 1.32px',
+                  justifyContent: darkMode ? 'flex-end' : 'flex-start',
+                }}
+              >
+                <div
+                  className="rounded-full bg-[#090B09] transition-all"
+                  style={{
+                    width: '13.23px',
+                    height: '13.23px',
+                    boxShadow: '0px 4px 6px -2px rgba(0, 0, 0, 0.05), 0px 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                  }}
+                />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </aside>
   );

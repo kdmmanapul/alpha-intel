@@ -1,71 +1,490 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
+import FeaturedCarousel from './components/FeaturedCarousel';
+
+const categories = [
+  { id: 'all', label: 'All' },
+  { id: 'breaking', label: 'Breaking News' },
+  { id: 'trending', label: 'Trending' },
+  { id: 'news', label: 'News' },
+  { id: 'altcoins', label: 'Altcoins' },
+  { id: 'technology', label: 'Technology' },
+  { id: 'web3', label: 'Web3' },
+  { id: 'regulation', label: 'Regulation' },
+  { id: 'ai', label: 'AI' },
+];
+
+const featuredArticles = [
+  {
+    id: 1,
+    title: 'Pasar Kripto Menguat Usai Trump Naikkan Tarif Kanada, Investor…',
+    date: 'October 26, 2025 | 12:00 WIB',
+    category: 'News - Breaking News',
+    image: '/images/carousel/featured-article-1.png',
+    fullTitle: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
+  },
+  {
+    id: 2,
+    title: 'Trump Naikkan Tarif Kanada 10% Usai Tuding Iklan Reagan "Palsu d…',
+    date: 'October 26, 2025 | 05:19 WIB',
+    category: 'News - Breaking News',
+    image: '/images/carousel/featured-article-2.png',
+    fullTitle: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
+  },
+  {
+    id: 3,
+    title: 'AS dan Tiongkok Sepakat Akhiri Perang Dagang, Trump dan Xi Siap…',
+    date: 'October 26, 2025 | 18:35 WIB',
+    category: 'News - Breaking News',
+    image: '/images/carousel/featured-article-3.png',
+    fullTitle: 'US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement.',
+  },
+];
+
+const articles = [
+  {
+    id: 1,
+    title: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
+    date: 'October 26, 2025 | 14:51 WIB',
+    category: 'News - Breaking News',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 2,
+    title: 'Video Platform Rumble Partners with Tether to Launch Bitcoin Tip...',
+    date: 'October 26, 2025 | 14:51 WIB',
+    category: 'News - Breaking News',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 3,
+    title: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, I...',
+    date: 'October 26, 2025 | 14:51 WIB',
+    category: 'News',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 4,
+    title: 'Video Platform Rumble Partners with Tether to Launch Bitcoin Tip...',
+    date: 'October 26, 2025 | 14:51 WIB',
+    category: 'News',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 5,
+    title: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, I...',
+    date: 'October 26, 2025 | 14:51 WIB',
+    category: 'News',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 6,
+    title: 'Video Platform Rumble Partners with Tether to Launch Bitcoin Tip...',
+    date: 'October 26, 2025 | 14:51 WIB',
+    category: 'News',
+    image: '/placeholder-article.jpg',
+  },
+];
+
+const trendingArticles = [
+  {
+    id: 1,
+    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
+    category: 'Web3',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 2,
+    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
+    category: 'Web3',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 3,
+    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
+    category: 'Web3',
+    image: '/placeholder-article.jpg',
+  },
+  {
+    id: 4,
+    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
+    category: 'Web3',
+    image: '/placeholder-article.jpg',
+  },
+];
 
 export default function Home() {
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 text-white py-20 px-6">
-        <div className="container mx-auto max-w-4xl text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">
-            Welcome to Alpha Intel
-          </h1>
-          <p className="text-xl md:text-2xl mb-8 text-blue-100">
-            Your trusted source for intelligence, analysis, and insights
-          </p>
-          <div className="flex gap-4 justify-center">
-            <Link
-              href="/media"
-              className="px-6 py-3 bg-white text-blue-600 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
-            >
-              Explore Media
-            </Link>
-            <Link
-              href="/register"
-              className="px-6 py-3 border-2 border-white text-white rounded-lg font-semibold hover:bg-white/10 transition-colors"
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </section>
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
 
-      {/* Features Section */}
-      <section className="py-16 px-6">
-        <div className="container mx-auto max-w-6xl">
-          <h2 className="text-3xl font-bold text-center mb-12 text-gray-900 dark:text-white">
-            What We Offer
-          </h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white dark:bg-gray-900 p-6 rounded-lg shadow-md">
-              <div className="text-4xl mb-4">📰</div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">
-                Latest Media
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                Stay updated with the latest news, articles, and media coverage from around the world.
-              </p>
-            </div>
-            <div className="bg-white dark:bg-gray-900 p-6 rounded-lg shadow-md">
-              <div className="text-4xl mb-4">✍️</div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">
-                Expert Blogs
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                In-depth analysis and insights from industry experts and intelligence professionals.
-              </p>
-            </div>
-            <div className="bg-white dark:bg-gray-900 p-6 rounded-lg shadow-md">
-              <div className="text-4xl mb-4">📊</div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">
-                Intelligence Reports
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                Comprehensive reports and analysis to help you make informed decisions.
-              </p>
-            </div>
+  return (
+    <div 
+      className="min-h-screen"
+      style={{ backgroundColor: '#141614', padding: '30px' }}
+    >
+      <div className="container mx-auto">
+        {/* Category Filters */}
+        <div className="mb-5">
+          <div className="flex flex-wrap gap-[10px]">
+            {categories.map((category) => (
+              <button
+                key={category.id}
+                onClick={() => setActiveCategory(category.id)}
+                className="px-4 py-[6px] rounded-[10px] transition-all"
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontWeight: activeCategory === category.id ? 500 : 400,
+                  fontSize: '14px',
+                  lineHeight: '1.7142857142857142em',
+                  textAlign: 'center',
+                  background: activeCategory === category.id
+                    ? 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)'
+                    : 'rgba(26, 38, 26, 0.8)',
+                  border: '1px solid #008b01',
+                  // borderImage: activeCategory === category.id
+                  //   ? 'linear-gradient(0deg, rgba(49, 130, 0, 1) 0%, rgba(45, 115, 2, 1) 100%) 1'
+                  //   : 'linear-gradient(28deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%) 1',
+                  boxShadow: activeCategory === category.id
+                    ? '0px 0px 0px 2px rgba(212, 255, 185, 0.18)'
+                    : 'none',
+                  color: activeCategory === category.id ? '#090B09' : '#DDFFE2',
+                  textShadow: activeCategory !== category.id
+                    ? '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)'
+                    : 'none',
+                }}
+              >
+                {category.label}
+              </button>
+            ))}
           </div>
         </div>
-      </section>
+
+        {/* Main Content Area */}
+        <div className="flex gap-[30px]">
+          {/* Left Column - Main Articles */}
+          <div className="flex-1" style={{ width: '767px' }}>
+            {/* Sort/Filter Options */}
+            <div className="flex gap-[10px] mb-5" style={{ width: '521.66px' }}>
+              <div
+                className="flex-1 px-[18px] py-0 rounded-[10px] flex items-center justify-between"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.11)',
+                  backdropFilter: 'blur(23px)',
+                  border: '1px solid',
+                  borderImage: 'linear-gradient(153deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 80%), linear-gradient(-34deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 17%) 1',
+                  height: '40px',
+                }}
+              >
+                <span
+                  className="text-[#D1D5DB]"
+                  style={{
+                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    fontWeight: 400,
+                    fontSize: '14px',
+                    lineHeight: '1.43em',
+                  }}
+                >
+                  Sort by: Latest
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" strokeWidth="2">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
+              <div
+                className="flex-1 px-[18px] py-0 rounded-[10px] flex items-center justify-between"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.11)',
+                  backdropFilter: 'blur(23px)',
+                  border: '1px solid',
+                  borderImage: 'linear-gradient(153deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 80%), linear-gradient(-34deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 17%) 1',
+                  height: '40px',
+                }}
+              >
+                <span
+                  className="text-[#D1D5DB]"
+                  style={{
+                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    fontWeight: 400,
+                    fontSize: '14px',
+                    lineHeight: '1.43em',
+                  }}
+                >
+                  Date: All
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" strokeWidth="2">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Featured Carousel */}
+            <FeaturedCarousel articles={featuredArticles} />
+
+            {/* Articles Grid */}
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-4">
+                {articles.map((article) => (
+                  <Link
+                    key={article.id}
+                    href={`/article/${article.id}`}
+                    className="rounded-[10px] overflow-hidden"
+                    style={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                      backdropFilter: 'blur(15px)',
+                      padding: '20px',
+                    }}
+                  >
+                    <div
+                      className="rounded-[6px] mb-4"
+                      style={{
+                        width: '100%',
+                        height: '187px',
+                        backgroundColor: '#2D2D2D',
+                      }}
+                    />
+                    <div className="mb-1">
+                      <span
+                        className="text-[#BED8C2]"
+                        style={{
+                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                          fontWeight: 400,
+                          fontSize: '14px',
+                          lineHeight: '1.71em',
+                          textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
+                        }}
+                      >
+                        {article.category}
+                      </span>
+                    </div>
+                    <h3
+                      className="text-[#F3F4F6] mb-2 line-clamp-2"
+                      style={{
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                        fontWeight: 500,
+                        fontSize: '20px',
+                        lineHeight: '1.28em',
+                      }}
+                    >
+                      {article.title}
+                    </h3>
+                    <p
+                      className="text-[#595959] text-xs"
+                      style={{
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                        fontWeight: 400,
+                        fontSize: '12px',
+                        lineHeight: '1.67em',
+                      }}
+                    >
+                      {article.date}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+
+              {/* Pagination */}
+              <div className="flex items-center gap-1 justify-center mt-5">
+                <button
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  className="w-10 h-9 rounded-[6px] flex items-center justify-center"
+                  style={{
+                    backgroundColor: currentPage === 1 ? '#A2FE00' : 'rgba(255, 255, 255, 0)',
+                    color: currentPage === 1 ? '#090B09' : '#F3F4F6',
+                  }}
+                >
+                  1
+                </button>
+                <button
+                  onClick={() => setCurrentPage(2)}
+                  className="w-10 h-9 rounded-[6px] flex items-center justify-center"
+                  style={{
+                    backgroundColor: currentPage === 2 ? '#A2FE00' : 'rgba(255, 255, 255, 0)',
+                    color: currentPage === 2 ? '#090B09' : '#F3F4F6',
+                  }}
+                >
+                  2
+                </button>
+                <button
+                  onClick={() => setCurrentPage(3)}
+                  className="w-10 h-9 rounded-[6px] flex items-center justify-center"
+                  style={{
+                    backgroundColor: currentPage === 3 ? '#A2FE00' : 'rgba(255, 255, 255, 0)',
+                    color: currentPage === 3 ? '#090B09' : '#F3F4F6',
+                  }}
+                >
+                  3
+                </button>
+                <button className="w-9 h-9 flex items-center justify-center">
+                  <span className="text-[#F3F4F6]">...</span>
+                </button>
+                <button
+                  onClick={() => setCurrentPage(Math.min(10, currentPage + 1))}
+                  className="h-9 px-4 pl-4 pr-[10px] rounded-[6px] flex items-center gap-1"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0)',
+                    color: '#F3F4F6',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      fontWeight: 500,
+                      fontSize: '12px',
+                      lineHeight: '1.67em',
+                    }}
+                  >
+                    Next
+                  </span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Sidebar */}
+          <aside className="flex-shrink-0" style={{ width: '490.66px' }}>
+            <div className="space-y-[25px]">
+              {/* Featured Section */}
+              <div
+                className="rounded-[10px] p-5"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  backdropFilter: 'blur(15px)',
+                }}
+              >
+                <h2
+                  className="text-white mb-4"
+                  style={{
+                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    fontWeight: 700,
+                    fontSize: '22px',
+                    lineHeight: '1.02em',
+                  }}
+                >
+                  Featured
+                </h2>
+                <div
+                  className="rounded-[6px] mb-4 bg-white"
+                  style={{ height: '187px' }}
+                />
+                <div className="mb-1">
+                  <span
+                    className="text-[#BED8C2]"
+                    style={{
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      fontWeight: 400,
+                      fontSize: '14px',
+                      lineHeight: '1.71em',
+                      textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
+                    }}
+                  >
+                    News - Breaking News
+                  </span>
+                </div>
+                <h3
+                  className="text-[#F3F4F6] mb-2"
+                  style={{
+                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    fontWeight: 500,
+                    fontSize: '20px',
+                    lineHeight: '1.28em',
+                  }}
+                >
+                  US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement.
+                </h3>
+                <p
+                  className="text-[#595959] text-xs mb-3"
+                  style={{
+                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    fontWeight: 400,
+                    fontSize: '12px',
+                    lineHeight: '1.67em',
+                  }}
+                >
+                  October 26, 2025 | 18:35 WIB
+                </p>
+                <p
+                  className="text-[#9CA3AF] text-sm"
+                  style={{
+                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    fontWeight: 400,
+                    fontSize: '12px',
+                    lineHeight: '1.67em',
+                  }}
+                >
+                  The US and China have reached an initial consensus on issues of exports, fentanyl, and shipping tariffs, paving the way for Trump and Xi to finalize a major trade deal that could ease global tensions.
+          </p>
+        </div>
+
+              {/* Top Trending Articles */}
+              <div
+                className="rounded-[10px] p-5"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  backdropFilter: 'blur(15px)',
+                }}
+              >
+                <h2
+                  className="text-white mb-4"
+                  style={{
+                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    fontWeight: 700,
+                    fontSize: '22px',
+                    lineHeight: '1.02em',
+                  }}
+                >
+                  Top Trending Articles
+                </h2>
+                <div className="space-y-3">
+                  {trendingArticles.map((article) => (
+                    <div key={article.id} className="flex gap-3">
+                      <div
+                        className="rounded-[8px] flex-shrink-0"
+                        style={{
+                          width: '81px',
+                          height: '73px',
+                          backgroundColor: '#2D2D2D',
+                        }}
+                      />
+                      <div className="flex-1">
+                        <div className="mb-1">
+                          <span
+                            className="text-[#BED8C2]"
+                            style={{
+                              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                              fontWeight: 400,
+                              fontSize: '14px',
+                              lineHeight: '1.71em',
+                              textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
+                            }}
+                          >
+                            {article.category}
+                          </span>
+                        </div>
+                        <h3
+                          className="text-[#F3F4F6] line-clamp-2"
+                          style={{
+                            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                            fontWeight: 500,
+                            fontSize: '16px',
+                            lineHeight: '1.28em',
+                          }}
+                        >
+                          {article.title}
+                        </h3>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
     </div>
   );
 }

@@ -28,13 +28,25 @@ export default function AnnouncementHeader() {
 
   return (
     <div 
-      className="w-full shadow-md py-5 px-6 md:py-5 md:px-[46px]" 
+      className="w-full shadow-md py-5 px-6 md:py-5 md:px-[46px] relative" 
       id="announcement-header"
       style={{
         background: 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
       }}
     >
-      <div className="container mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      {/* Background image overlay */}
+      <div 
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        style={{
+          backgroundImage: 'url(/images/announcement-bg.png)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
+      
+      {/* Content container */}
+      <div className="container mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
         {/* Left side - Text content */}
         <div className="flex items-center gap-0 flex-1">
           <div className="flex flex-col items-start md:flex-row md:items-center md:gap-0">
@@ -57,7 +69,7 @@ export default function AnnouncementHeader() {
         <div className="flex items-center gap-4 flex-shrink-0 w-full md:w-auto">
           <button
             onClick={handleSubscribe}
-            className="px-5 py-2 rounded-[10px] font-bold text-sm leading-[1.71] text-[#090B09] bg-[#DDFFE2] text-center relative hover:opacity-90 transition-opacity"
+            className="px-5 py-2 rounded-[10px] font-bold text-sm leading-[1.71] text-[#DDFFE2] bg-[#090B09] text-center relative hover:opacity-90 transition-opacity"
             style={{
               fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
               width: '216px',
