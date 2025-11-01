@@ -41,6 +41,22 @@ const featuredArticles = [
     image: '/images/carousel/featured-article-3.png',
     fullTitle: 'US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement.',
   },
+  {
+    id: 4,
+    title: 'Trump Naikkan Tarif Kanada 10% Usai Tuding Iklan Reagan "Palsu d…',
+    date: 'October 26, 2025 | 05:19 WIB',
+    category: 'News - Breaking News',
+    image: '/images/carousel/featured-article-2.png',
+    fullTitle: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
+  },
+  {
+    id: 5,
+    title: 'AS dan Tiongkok Sepakat Akhiri Perang Dagang, Trump dan Xi Siap…',
+    date: 'October 26, 2025 | 18:35 WIB',
+    category: 'News - Breaking News',
+    image: '/images/carousel/featured-article-3.png',
+    fullTitle: 'US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement.',
+  },
 ];
 
 const articles = [
@@ -49,42 +65,42 @@ const articles = [
     title: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
     date: 'October 26, 2025 | 14:51 WIB',
     category: 'News - Breaking News',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 2,
     title: 'Video Platform Rumble Partners with Tether to Launch Bitcoin Tip...',
     date: 'October 26, 2025 | 14:51 WIB',
     category: 'News - Breaking News',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 3,
     title: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, I...',
     date: 'October 26, 2025 | 14:51 WIB',
     category: 'News',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 4,
     title: 'Video Platform Rumble Partners with Tether to Launch Bitcoin Tip...',
     date: 'October 26, 2025 | 14:51 WIB',
     category: 'News',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 5,
     title: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, I...',
     date: 'October 26, 2025 | 14:51 WIB',
     category: 'News',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 6,
     title: 'Video Platform Rumble Partners with Tether to Launch Bitcoin Tip...',
     date: 'October 26, 2025 | 14:51 WIB',
     category: 'News',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
 ];
 
@@ -93,25 +109,25 @@ const trendingArticles = [
     id: 1,
     title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
     category: 'Web3',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 2,
     title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
     category: 'Web3',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 3,
     title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
     category: 'Web3',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
   {
     id: 4,
     title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
     category: 'Web3',
-    image: '/placeholder-article.jpg',
+    image: '/images/carousel/featured-article-2.png',
   },
 ];
 
@@ -237,13 +253,25 @@ export default function Home() {
                     }}
                   >
                     <div
-                      className="rounded-[6px] mb-4"
+                      className="rounded-[6px] mb-4 overflow-hidden"
                       style={{
                         width: '100%',
                         height: '187px',
                         backgroundColor: '#2D2D2D',
+                        position: 'relative',
                       }}
-                    />
+                    >
+                      <img
+                        src={article.image}
+                        alt={article.title}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                    </div>
                     <div className="mb-1">
                       <span
                         className="text-[#BED8C2]"
@@ -367,9 +395,11 @@ export default function Home() {
                 >
                   Featured
                 </h2>
-                <div
-                  className="rounded-[6px] mb-4 bg-white"
-                  style={{ height: '187px' }}
+                <img
+                  src="/images/carousel/featured-article-3.png"
+                  alt="US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement."
+                  className="rounded-[6px] mb-4 object-cover"
+                  style={{ width: '100%', height: '187px' }}
                 />
                 <div className="mb-1">
                   <span
@@ -442,11 +472,14 @@ export default function Home() {
                 <div className="space-y-3">
                   {trendingArticles.map((article) => (
                     <div key={article.id} className="flex gap-3">
-                      <div
+                      <img
+                        src={article.image}
+                        alt={article.title}
                         className="rounded-[8px] flex-shrink-0"
                         style={{
                           width: '81px',
                           height: '73px',
+                          objectFit: 'cover',
                           backgroundColor: '#2D2D2D',
                         }}
                       />

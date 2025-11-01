@@ -22,6 +22,7 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isScrollingRef = useRef(false);
   const carouselIndexRef = useRef(1);
+  const programmaticScrollEndRef = useRef<number>(0); // Timestamp when programmatic scroll ends
 
   // Update ref when state changes
   useEffect(() => {
@@ -35,19 +36,26 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
     
     if (!targetCard) return;
     
+    // Clear any pending scroll timeouts to prevent delayed adjustments
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = null;
+    }
+    
     isScrollingRef.current = true;
     
-    const containerRect = container.getBoundingClientRect();
-    const cardRect = targetCard.getBoundingClientRect();
-    const containerCenter = containerRect.width / 2;
+    // Get the card's position in the scroll container (offsetLeft includes padding/spacer)
+    const cardLeft = targetCard.offsetLeft;
+    const cardWidth = targetCard.offsetWidth;
+    const cardCenter = cardLeft + cardWidth / 2;
     
-    // Calculate absolute position - card's left position relative to container's left edge
-    const cardLeft = cardRect.left - containerRect.left;
-    const cardCenter = cardLeft + cardRect.width / 2;
+    // Get container dimensions
+    const containerWidth = container.clientWidth;
+    const containerCenter = containerWidth / 2;
     
-    // Calculate how much we need to scroll to center the card
-    const scrollDelta = cardCenter - containerCenter;
-    const targetScroll = container.scrollLeft + scrollDelta;
+    // Calculate scroll position to center the card
+    // We want the card center to align with the container center
+    const targetScroll = cardCenter - containerCenter;
     
     container.scrollTo({
       left: Math.max(0, targetScroll),
@@ -56,11 +64,79 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
     
     setCarouselIndex(index);
     
-    // Reset scrolling flag after animation
+    // Reset scrolling flag after animation completes
+    // Also record when programmatic scrolling ends to prevent handler interference
+    const animationDuration = immediate ? 0 : 600;
     setTimeout(() => {
-      isScrollingRef.current = false;
-    }, immediate ? 0 : 500);
+      // Verify and fine-tune centering immediately after scroll completes (only for smooth scrolls)
+      if (!immediate && carouselRef.current) {
+        requestAnimationFrame(() => {
+          const card = carouselRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement;
+          if (card && carouselRef.current) {
+            const containerRect = carouselRef.current.getBoundingClientRect();
+            const cardRect = card.getBoundingClientRect();
+            const containerCenterX = containerRect.left + containerRect.width / 2;
+            const cardCenterX = cardRect.left + cardRect.width / 2;
+            const offset = cardCenterX - containerCenterX;
+            
+            // If off-center by more than 1px, make immediate micro-adjustment
+            if (Math.abs(offset) > 1) {
+              const currentScroll = carouselRef.current.scrollLeft;
+              carouselRef.current.scrollTo({
+                left: currentScroll + offset,
+                behavior: 'auto' // Instant adjustment
+              });
+            }
+          }
+          
+          // Now allow scroll handler to work again
+          isScrollingRef.current = false;
+          // Record timestamp to prevent scroll handler from interfering for a period
+          programmaticScrollEndRef.current = Date.now();
+        });
+      } else {
+        isScrollingRef.current = false;
+        if (!immediate) {
+          programmaticScrollEndRef.current = Date.now();
+        }
+      }
+    }, animationDuration);
   }, []);
+
+  // Re-center the active card whenever carouselIndex changes (for manual scroll detection only)
+  // Skip this effect when scrolling programmatically to avoid delays
+  useEffect(() => {
+    // Skip if we just finished a programmatic scroll
+    const timeSinceProgrammaticScroll = Date.now() - programmaticScrollEndRef.current;
+    if (timeSinceProgrammaticScroll < 800) return;
+    
+    // Only re-center if we're NOT programmatically scrolling
+    // This handles cases where carouselIndex changes from manual scrolling
+    if (carouselRef.current && !isScrollingRef.current) {
+      const container = carouselRef.current;
+      const targetCard = container.querySelector(`[data-index="${carouselIndex}"]`) as HTMLElement;
+      if (targetCard) {
+        // Check if card is already centered (within 10px tolerance)
+        const containerWidth = container.clientWidth;
+        const containerCenter = containerWidth / 2;
+        const cardLeft = targetCard.offsetLeft;
+        const cardWidth = targetCard.offsetWidth;
+        const cardCenter = cardLeft + cardWidth / 2;
+        const scrollCenter = container.scrollLeft + containerCenter;
+        const offset = Math.abs(cardCenter - scrollCenter);
+        
+        // Only re-center if offset is significant (for manual scrolling)
+        if (offset > 10) {
+          const timeoutId = setTimeout(() => {
+            if (!isScrollingRef.current) {
+              scrollToCard(carouselIndex, false);
+            }
+          }, 100);
+          return () => clearTimeout(timeoutId);
+        }
+      }
+    }
+  }, [carouselIndex, scrollToCard]);
 
   // Auto-scroll and snap to center functionality
   useEffect(() => {
@@ -72,6 +148,11 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
     const handleScroll = () => {
       // Skip if we're programmatically scrolling
       if (isScrollingRef.current) return;
+      
+      // Skip if we just finished a programmatic scroll (within last 800ms)
+      // This prevents delayed adjustments after button clicks
+      const timeSinceProgrammaticScroll = Date.now() - programmaticScrollEndRef.current;
+      if (timeSinceProgrammaticScroll < 800) return;
 
       // Use requestAnimationFrame for smooth performance
       if (rafId !== null) {
@@ -100,22 +181,24 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
         if (closestCard !== null) {
           const closestIndex = (closestCard as { element: HTMLElement; distance: number; index: number }).index;
           
-          // Only update if different and not currently scrolling programmatically
-          if (closestIndex !== carouselIndexRef.current && !isScrollingRef.current) {
-            setCarouselIndex(closestIndex);
-            
-            // Clear existing timeout
-            if (scrollTimeoutRef.current) {
-              clearTimeout(scrollTimeoutRef.current);
-            }
-            
-            // Smooth snap to center after scrolling stops (debounce)
-            scrollTimeoutRef.current = setTimeout(() => {
-              if (!isScrollingRef.current && closestIndex !== carouselIndexRef.current) {
-                scrollToCard(closestIndex);
+            // Only update if different and not currently scrolling programmatically
+            // This handles manual scrolling (not button clicks)
+            if (closestIndex !== carouselIndexRef.current && !isScrollingRef.current) {
+              setCarouselIndex(closestIndex);
+              
+              // Clear existing timeout
+              if (scrollTimeoutRef.current) {
+                clearTimeout(scrollTimeoutRef.current);
               }
-            }, 300);
-          }
+              
+              // Smooth snap to center after scrolling stops (debounce)
+              // Only do this for manual scrolling, not programmatic navigation
+              scrollTimeoutRef.current = setTimeout(() => {
+                if (!isScrollingRef.current) {
+                  scrollToCard(closestIndex, false);
+                }
+              }, 150);
+            }
         }
       });
     };
@@ -125,7 +208,7 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
     // Initial centering
     setTimeout(() => {
       scrollToCard(carouselIndex, true);
-    }, 100);
+    }, 150);
 
     return () => {
       container.removeEventListener('scroll', handleScroll);
@@ -139,21 +222,29 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
   }, [scrollToCard]);
 
   const goToPrevious = () => {
-    // Clear any pending scroll timeouts
+    // Clear any pending scroll timeouts to prevent delayed adjustments
     if (scrollTimeoutRef.current) {
       clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = null;
     }
+    // Set scrolling flag immediately to prevent scroll handler interference
+    isScrollingRef.current = true;
     const newIndex = carouselIndex > 0 ? carouselIndex - 1 : articles.length - 1;
-    scrollToCard(newIndex);
+    // Scroll directly to center - no intermediate steps
+    scrollToCard(newIndex, false);
   };
 
   const goToNext = () => {
-    // Clear any pending scroll timeouts
+    // Clear any pending scroll timeouts to prevent delayed adjustments
     if (scrollTimeoutRef.current) {
       clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = null;
     }
+    // Set scrolling flag immediately to prevent scroll handler interference
+    isScrollingRef.current = true;
     const newIndex = carouselIndex < articles.length - 1 ? carouselIndex + 1 : 0;
-    scrollToCard(newIndex);
+    // Scroll directly to center - no intermediate steps
+    scrollToCard(newIndex, false);
   };
 
   return (
@@ -170,30 +261,85 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
       >
         {/* Left fade gradient overlay */}
         <div
-          className="absolute left-0 top-0 pointer-events-none z-10"
+          className="absolute left-0 top-0 pointer-events-none z-30"
           style={{
-            width: '121px',
-            height: '398px',
-            background: 'linear-gradient(270deg, rgba(20, 22, 20, 0) 0%, rgba(20, 22, 20, 1) 100%)',
-            top: '-27px',
+            width: '150px',
+            height: '100%',
+            background: 'linear-gradient(to right, rgba(32, 34, 32, 1) 0%, rgba(32, 34, 32, 0.8) 30%, rgba(32, 34, 32, 0.4) 60%, transparent 100%)',
           }}
         />
 
         {/* Right fade gradient overlay */}
         <div
-          className="absolute right-0 top-0 pointer-events-none z-10"
+          className="absolute right-0 top-0 pointer-events-none z-30"
           style={{
-            width: '121px',
-            height: '398px',
-            background: 'linear-gradient(90deg, rgba(20, 22, 20, 0) 0%, rgba(20, 22, 20, 1) 100%)',
-            top: '-27px',
+            width: '150px',
+            height: '100%',
+            background: 'linear-gradient(to left, rgba(32, 34, 32, 1) 0%, rgba(32, 34, 32, 0.8) 30%, rgba(32, 34, 32, 0.4) 60%, transparent 100%)',
+          }}
+        />
+
+        {/* Light rays - background lighting effects */}
+        {/* Central light ray */}
+        <div
+          className="absolute pointer-events-none z-0"
+          style={{
+            left: '50%',
+            top: '-50px',
+            transform: 'translateX(-50%)',
+            width: '600px',
+            height: '500px',
+            background: 'radial-gradient(ellipse at center, rgba(162, 255, 0, 0.15) 0%, rgba(162, 255, 0, 0.08) 30%, transparent 70%)',
+            filter: 'blur(40px)',
+          }}
+        />
+
+        {/* Left light ray */}
+        <div
+          className="absolute pointer-events-none z-0"
+          style={{
+            left: '25%',
+            top: '-80px',
+            width: '300px',
+            height: '450px',
+            background: 'linear-gradient(135deg, rgba(162, 255, 0, 0.12) 0%, transparent 60%)',
+            filter: 'blur(35px)',
+            transform: 'rotate(-15deg)',
+          }}
+        />
+
+        {/* Right light ray */}
+        <div
+          className="absolute pointer-events-none z-0"
+          style={{
+            right: '25%',
+            top: '-80px',
+            width: '300px',
+            height: '450px',
+            background: 'linear-gradient(225deg, rgba(162, 255, 0, 0.12) 0%, transparent 60%)',
+            filter: 'blur(35px)',
+            transform: 'rotate(15deg)',
+          }}
+        />
+
+        {/* Bottom accent light */}
+        <div
+          className="absolute pointer-events-none z-0"
+          style={{
+            left: '50%',
+            bottom: '-30px',
+            transform: 'translateX(-50%)',
+            width: '400px',
+            height: '200px',
+            background: 'radial-gradient(ellipse at center, rgba(162, 255, 0, 0.1) 0%, transparent 70%)',
+            filter: 'blur(30px)',
           }}
         />
 
         {/* Navigation arrows */}
         <button
           onClick={goToPrevious}
-          className="absolute left-4 top-1/2 transform -translate-y-1/2 z-20 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all"
+          className="absolute left-4 top-1/2 transform -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all"
           style={{
             width: '40px',
             height: '40px',
@@ -207,7 +353,7 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
 
         <button
           onClick={goToNext}
-          className="absolute right-4 top-1/2 transform -translate-y-1/2 z-20 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all"
+          className="absolute right-4 top-1/2 transform -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all"
           style={{
             width: '40px',
             height: '40px',
@@ -222,14 +368,14 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
         {/* Carousel container */}
         <div 
           ref={carouselRef}
-          className="flex gap-[19.24px] overflow-x-auto pb-2 scrollbar-hide"
+          className="flex gap-[19.24px] overflow-x-auto pb-2 scrollbar-hide relative z-10"
           style={{
-            scrollSnapType: 'x proximity',
+            scrollSnapType: 'none',
             scrollBehavior: 'smooth',
-            paddingLeft: 'calc((100% - 464.36px) / 2)',
-            paddingRight: 'calc((100% - 464.36px) / 2)',
           }}
         >
+          {/* Left spacer to allow first card to center */}
+          <div style={{ minWidth: '50%', flexShrink: 0 }} />
           {articles.map((article, index) => {
             const isActive = index === carouselIndex;
             const isAdjacent = Math.abs(index - carouselIndex) === 1;
@@ -244,7 +390,6 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                   style={{
                     width: '444.55px',
                     height: '302px',
-                    scrollSnapAlign: 'center',
                   }}
                 >
                   {/* Background image */}
@@ -311,7 +456,6 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                   style={{
                     width: '400.1px',
                     height: '271.81px',
-                    scrollSnapAlign: 'center',
                   }}
                 >
                   {/* Background image */}
@@ -365,7 +509,6 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                   style={{
                     width: '464.36px',
                     height: '294.4px',
-                    scrollSnapAlign: 'center',
                   }}
                 >
                   {/* Background image */}
@@ -422,11 +565,13 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
               );
             }
           })}
+          {/* Right spacer to allow last card to center */}
+          <div style={{ minWidth: '50%', flexShrink: 0 }} />
         </div>
 
         {/* Navigation dots */}
         <div 
-          className="absolute bottom-0 left-1/2 transform -translate-x-1/2 flex items-center gap-[10px] justify-center z-20"
+          className="absolute bottom-0 left-1/2 transform -translate-x-1/2 flex items-center gap-[10px] justify-center z-40"
           style={{
             paddingBottom: '10px',
           }}
@@ -435,10 +580,15 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
             <button
               key={index}
               onClick={() => {
+                // Clear any pending scroll timeouts to prevent delayed adjustments
                 if (scrollTimeoutRef.current) {
                   clearTimeout(scrollTimeoutRef.current);
+                  scrollTimeoutRef.current = null;
                 }
-                scrollToCard(index);
+                // Set scrolling flag immediately to prevent scroll handler interference
+                isScrollingRef.current = true;
+                // Scroll directly to center - no intermediate steps
+                scrollToCard(index, false);
               }}
               className="flex items-center justify-center transition-all hover:opacity-80"
               style={{
