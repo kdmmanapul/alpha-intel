@@ -23,27 +23,14 @@ export default function Footer() {
           >
             {/* Logo Section */}
             <Link href="/" className="flex items-center gap-[10.76px]">
-              <div
-                className="flex-shrink-0"
-                style={{
-                  width: '55.09px',
-                  height: '29.49px',
-                  backgroundColor: '#A2FF00',
-                  borderRadius: '4px',
-                }}
-              />
-              <span
-                className="text-white font-bold"
-                style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                  fontWeight: 700,
-                  fontSize: '25.4px',
-                  lineHeight: '1.5em',
-                  letterSpacing: '5%',
-                }}
-              >
-                ALPHA INTEL
-              </span>
+              <div className="w-[170px] h-[29px] flex items-center justify-center relative">
+                <Image
+                  src="/images/ai_logo.png"
+                  alt="AI Alpha Intel Logo"
+                  fill
+                  className="object-contain"
+                />
+              </div>
             </Link>
 
             {/* Navigation Links */}

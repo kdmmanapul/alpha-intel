@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -9,6 +10,17 @@ interface NavigationHeaderProps {
 }
 
 export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeaderProps) {
+  const pathname = usePathname();
+  
+  // Pages where sidebar should not be shown (hide hamburger menu)
+  const hideSidebarPages = [
+    '/contact',
+    '/service-policy',
+    '/meet-the-team',
+    '/service-offer',
+  ];
+  
+  const shouldHideSidebar = hideSidebarPages.includes(pathname);
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleSearch = (e: React.FormEvent) => {
@@ -26,7 +38,7 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
           backgroundColor: '#070A07',
           borderBottomColor: '#212922',
           borderBottomWidth: '1px',
-          minHeight: '71px',
+          height: '71px',
           backdropFilter: 'blur(10.9px)',
         }}
       >
@@ -122,27 +134,31 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
         }}
       >
         <div className="flex items-center justify-between w-full">
-          {/* Hamburger Menu Button */}
-          <button
-            onClick={onMobileMenuToggle}
-            className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity"
-            aria-label="Toggle menu"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* Hamburger Menu Button - Hidden on pages without sidebar */}
+          {!shouldHideSidebar ? (
+            <button
+              onClick={onMobileMenuToggle}
+              className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity"
+              aria-label="Toggle menu"
             >
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
-          </button>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+          ) : (
+            <div className="w-[22px] h-[22px]" />
+          )}
           
           {/* Logo - ALPHA INTEL Text */}
           <Link href="/" className="flex items-center gap-2.5 flex-shrink-0">
