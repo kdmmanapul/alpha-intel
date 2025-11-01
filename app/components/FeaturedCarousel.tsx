@@ -248,34 +248,49 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
   };
 
   return (
-    <div className="mb-5" style={{ height: '386px' }}>
+    <div className="mb-5 h-[339px] sm:h-[386px] w-full">
       <div 
-        className="relative overflow-hidden rounded-[10px]"
+        className="relative overflow-hidden rounded-[8.78px] lg:rounded-[10px] py-[17.56px] sm:py-5 w-full"
         style={{
           backgroundColor: '#202220',
           backdropFilter: 'blur(23px)',
-          padding: '20px 0',
           height: '100%',
           position: 'relative',
         }}
       >
-        {/* Left fade gradient overlay */}
+        {/* Left fade gradient overlay - Hidden on mobile */}
         <div
-          className="absolute left-0 top-0 pointer-events-none z-30"
+          className="hidden sm:block absolute left-0 top-0 pointer-events-none z-30 w-[150px]"
           style={{
-            width: '150px',
             height: '100%',
             background: 'linear-gradient(to right, rgba(32, 34, 32, 1) 0%, rgba(32, 34, 32, 0.8) 30%, rgba(32, 34, 32, 0.4) 60%, transparent 100%)',
           }}
         />
 
-        {/* Right fade gradient overlay */}
+        {/* Right fade gradient overlay - Hidden on mobile */}
         <div
-          className="absolute right-0 top-0 pointer-events-none z-30"
+          className="hidden sm:block absolute right-0 top-0 pointer-events-none z-30 w-[150px]"
           style={{
-            width: '150px',
             height: '100%',
             background: 'linear-gradient(to left, rgba(32, 34, 32, 1) 0%, rgba(32, 34, 32, 0.8) 30%, rgba(32, 34, 32, 0.4) 60%, transparent 100%)',
+          }}
+        />
+        
+        {/* Mobile gradient overlays */}
+        <div
+          className="sm:hidden absolute left-0 top-0 pointer-events-none z-30"
+          style={{
+            width: '106.27px',
+            height: '100%',
+            background: 'linear-gradient(270deg, rgba(20, 22, 20, 0) 0%, rgba(20, 22, 20, 1) 100%)',
+          }}
+        />
+        <div
+          className="sm:hidden absolute right-0 top-0 pointer-events-none z-30"
+          style={{
+            width: '106.27px',
+            height: '100%',
+            background: 'linear-gradient(90deg, rgba(20, 22, 20, 0) 0%, rgba(20, 22, 20, 1) 100%)',
           }}
         />
 
@@ -336,31 +351,23 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
           }}
         />
 
-        {/* Navigation arrows */}
+        {/* Navigation arrows - Hidden on mobile */}
         <button
           onClick={goToPrevious}
-          className="absolute left-4 top-1/2 transform -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all"
-          style={{
-            width: '40px',
-            height: '40px',
-          }}
+          className="hidden sm:flex absolute left-4 top-1/2 transform -translate-y-1/2 z-40 items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all w-10 h-10"
           aria-label="Previous slide"
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F4F6" strokeWidth="2">
+          <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#F3F4F6" strokeWidth="2">
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
 
         <button
           onClick={goToNext}
-          className="absolute right-4 top-1/2 transform -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all"
-          style={{
-            width: '40px',
-            height: '40px',
-          }}
+          className="hidden sm:flex absolute right-4 top-1/2 transform -translate-y-1/2 z-40 items-center justify-center rounded-full bg-black/50 hover:bg-black/70 transition-all w-10 h-10"
           aria-label="Next slide"
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F4F6" strokeWidth="2">
+          <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#F3F4F6" strokeWidth="2">
             <path d="M9 18l6-6-6-6" />
           </svg>
         </button>
@@ -368,29 +375,25 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
         {/* Carousel container */}
         <div 
           ref={carouselRef}
-          className="flex gap-[19.24px] overflow-x-auto pb-2 scrollbar-hide relative z-10"
+          className="flex gap-[10.54px] sm:gap-[19.24px] overflow-x-auto pb-2 scrollbar-hide relative z-10 w-full"
           style={{
             scrollSnapType: 'none',
             scrollBehavior: 'smooth',
           }}
         >
-          {/* Left spacer to allow first card to center */}
-          <div style={{ minWidth: '50%', flexShrink: 0 }} />
+          {/* Left spacer to allow first card to center - Only on desktop */}
+          <div className="hidden sm:block" style={{ minWidth: '50%', flexShrink: 0 }} />
           {articles.map((article, index) => {
             const isActive = index === carouselIndex;
             const isAdjacent = Math.abs(index - carouselIndex) === 1;
             
             if (isActive) {
-              // Active/center card - larger with special effects
+              // Active/center card - Full width on mobile, normal size on desktop
               return (
                 <div
                   key={article.id}
                   data-index={index}
-                  className="flex-shrink-0 rounded-[16px] overflow-hidden relative cursor-pointer"
-                  style={{
-                    width: '444.55px',
-                    height: '302px',
-                  }}
+                  className="flex-shrink-0 overflow-hidden relative cursor-pointer rounded-[8.45px] sm:rounded-[16px] w-[390.42px] sm:w-[444.55px] h-[265px] sm:h-[302px]"
                 >
                   {/* Background image */}
                   <div className="absolute inset-0">
@@ -403,42 +406,60 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                     />
                   </div>
                   
-                  {/* Border */}
+                  {/* Border - Only on desktop */}
                   <div
-                    className="absolute inset-0 rounded-[9.62px]"
+                    className="hidden sm:block absolute inset-0 rounded-[9.62px]"
                     style={{
                       border: '0.5px solid rgba(56, 56, 56, 0.8)',
                     }}
                   />
                   
+                  {/* Mobile Border */}
+                  <div
+                    className="sm:hidden absolute inset-0 rounded-[8.45px]"
+                    style={{
+                      border: '0.439px solid rgba(56, 56, 56, 0.8)',
+                      boxShadow: 'inset 0px 0px 20.6px 0px rgba(255, 255, 255, 0.1)',
+                    }}
+                  />
+                  
+                  {/* Mobile Glow Effect */}
+                  <div
+                    className="sm:hidden absolute pointer-events-none"
+                    style={{
+                      left: '-192.09px',
+                      top: '57.44px',
+                      width: '423.18px',
+                      height: '318.44px',
+                      background: 'radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%)',
+                      opacity: 0.5,
+                    }}
+                  />
+                  
                   {/* Content */}
                   <div 
-                    className="absolute inset-0 flex flex-col justify-end p-[22.65px]"
+                    className="absolute inset-0 flex flex-col justify-end p-[19.89px] sm:p-[22.65px]"
                     style={{
                       background: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 100%)',
                     }}
                   >
                     <h3
-                      className="text-[#F3F4F6] mb-[7.55px]"
+                      className="text-[#F3F4F6] mb-[6.63px] sm:mb-[7.55px] text-[21.12px] sm:text-[24.04px]"
                       style={{
                         fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                         fontWeight: 700,
-                        fontSize: '24.04px',
                         lineHeight: '1.276em',
-                        textShadow: '0px 2px 6px 2px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
-                        width: '399.25px',
+                        textShadow: '0px 1.76px 5.27px 1.76px rgba(0, 0, 0, 0.15), 0px 0.88px 1.76px 0px rgba(0, 0, 0, 0.3)',
                       }}
                     >
                       {article.fullTitle}
                     </h3>
                     <p
-                      className="text-[#9CA3AF]"
+                      className="text-[#9CA3AF] text-[10.14px] sm:text-[11.54px]"
                       style={{
                         fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                         fontWeight: 400,
-                        fontSize: '11.54px',
                         lineHeight: '1.67em',
-                        width: '399.25px',
                       }}
                     >
                       {article.date}
@@ -447,15 +468,14 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                 </div>
               );
             } else if (isAdjacent) {
-              // Adjacent cards - smaller
+              // Adjacent cards - smaller cards on mobile, normal on desktop
               return (
                 <div
                   key={article.id}
                   data-index={index}
-                  className="flex-shrink-0 rounded-[14.77px] overflow-hidden relative cursor-pointer"
+                  className="flex flex-shrink-0 rounded-[14.05px] sm:rounded-[14.77px] overflow-hidden relative cursor-pointer w-[407.82px] h-[258.55px] sm:w-[400.1px] sm:h-[271.81px]"
                   style={{
-                    width: '400.1px',
-                    height: '271.81px',
+                    maxWidth: '407.82px',
                   }}
                 >
                   {/* Background image */}
@@ -479,36 +499,43 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                   
                   {/* Content */}
                   <div 
-                    className="absolute inset-0 flex flex-col justify-end p-[20.39px]"
+                    className="absolute inset-0 flex flex-col justify-end p-[19.39px] sm:p-[20.39px]"
                     style={{
                       background: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 100%)',
                     }}
                   >
                     <h3
-                      className="text-[#F3F4F6]"
+                      className="text-white sm:text-[#F3F4F6] text-[19.41px] sm:text-[21.16px]"
                       style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 500,
-                        fontSize: '21.16px',
-                        lineHeight: '1.276em',
-                        width: '354px',
+                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
+                        fontWeight: 400,
+                        lineHeight: '1.33em',
                       }}
                     >
-                      {article.fullTitle}
+                      {article.title}
                     </h3>
+                    <p
+                      className="text-white sm:hidden text-[11.33px] mt-[7.03px]"
+                      style={{
+                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
+                        fontWeight: 400,
+                        lineHeight: '1.43em',
+                      }}
+                    >
+                      {article.date}
+                    </p>
                   </div>
                 </div>
               );
             } else {
-              // Other cards - standard size
+              // Other cards - standard size on mobile and desktop
               return (
                 <div
                   key={article.id}
                   data-index={index}
-                  className="flex-shrink-0 rounded-[16px] overflow-hidden relative cursor-pointer"
+                  className="flex flex-shrink-0 rounded-[14.05px] sm:rounded-[16px] overflow-hidden relative cursor-pointer w-[407.82px] h-[258.55px] sm:w-[464.36px] sm:h-[294.4px]"
                   style={{
-                    width: '464.36px',
-                    height: '294.4px',
+                    maxWidth: '407.82px',
                   }}
                 >
                   {/* Background image */}
@@ -532,30 +559,27 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                   
                   {/* Content */}
                   <div 
-                    className="absolute inset-0 flex flex-col justify-end p-[22px]"
+                    className="absolute inset-0 flex flex-col justify-end p-[19.39px] sm:p-[22px]"
                     style={{
                       background: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 100%)',
                     }}
                   >
                     <h3
-                      className="text-white mb-2"
+                      className="text-white text-[19.41px] sm:text-[22.1px]"
                       style={{
-                        fontFamily: 'Segoe UI Symbol',
+                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
                         fontWeight: 400,
-                        fontSize: '22.1px',
                         lineHeight: '1.33em',
                       }}
                     >
                       {article.title}
                     </h3>
                     <p
-                      className="text-white"
+                      className="text-white text-[11.33px] sm:text-[12.9px] mt-[7.03px] sm:mt-2"
                       style={{
-                        fontFamily: 'Segoe UI Symbol',
+                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
                         fontWeight: 400,
-                        fontSize: '12.9px',
                         lineHeight: '1.43em',
-                        marginTop: '8px',
                       }}
                     >
                       {article.date}
@@ -565,16 +589,13 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
               );
             }
           })}
-          {/* Right spacer to allow last card to center */}
-          <div style={{ minWidth: '50%', flexShrink: 0 }} />
+          {/* Right spacer to allow last card to center - Only on desktop */}
+          <div className="hidden sm:block" style={{ minWidth: '50%', flexShrink: 0 }} />
         </div>
 
         {/* Navigation dots */}
         <div 
-          className="absolute bottom-0 left-1/2 transform -translate-x-1/2 flex items-center gap-[10px] justify-center z-40"
-          style={{
-            paddingBottom: '10px',
-          }}
+          className="absolute bottom-0 left-1/2 transform -translate-x-1/2 flex items-center gap-[8.78px] justify-center z-40 pb-[10px]"
         >
           {articles.map((_, index) => (
             <button
@@ -590,16 +611,14 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                 // Scroll directly to center - no intermediate steps
                 scrollToCard(index, false);
               }}
-              className="flex items-center justify-center transition-all hover:opacity-80"
+              className={`flex items-center justify-center transition-all hover:opacity-80 h-[3.51px] sm:h-1 ${index === carouselIndex ? 'w-[42.16px] sm:w-12' : 'w-[3.51px] sm:w-1'}`}
               style={{
-                width: index === carouselIndex ? '48px' : '4px',
-                height: '4px',
                 borderRadius: '2px',
                 background: index === carouselIndex ? '#A2FF00' : 'rgba(156, 163, 175, 0.4)',
                 cursor: 'pointer',
                 border: 'none',
                 padding: 0,
-                minWidth: '4px',
+                minWidth: index === carouselIndex ? '42.16px' : '3.51px',
               }}
               aria-label={`Go to slide ${index + 1}`}
             />

@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
-import AnnouncementHeader from "./components/AnnouncementHeader";
-import NavigationHeader from "./components/NavigationHeader";
-import LeftSideNav from "./components/LeftSideNav";
-import Footer from "./components/Footer";
+import LayoutWrapper from "./components/LayoutWrapper";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,15 +34,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} antialiased`}
       >
-        <AnnouncementHeader />
-        <NavigationHeader />
-        <div className="flex min-h-screen">
-          <LeftSideNav />
-          <main className="flex-1">
-            {children}
-          </main>
-        </div>
-        <Footer />
+        <LayoutWrapper>
+          {children}
+        </LayoutWrapper>
       </body>
     </html>
   );

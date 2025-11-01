@@ -4,7 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
-export default function LeftSideNav() {
+interface LeftSideNavProps {
+  onClose?: () => void;
+}
+
+export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const [darkMode, setDarkMode] = useState(false);
 
   const handleDarkModeToggle = () => {
@@ -12,15 +16,45 @@ export default function LeftSideNav() {
     // You can add logic here to toggle theme
   };
 
+  const handleLinkClick = () => {
+    if (onClose) {
+      onClose();
+    }
+  };
+
   return (
     <aside 
-      className="flex-shrink-0"
+      className="flex-shrink-0 h-full overflow-y-auto"
       style={{
         width: '256px',
         backgroundColor: '#090B09',
         boxShadow: '0px 2px 4px -2px rgba(0, 0, 0, 0.1), 0px 4px 6px -1px rgba(0, 0, 0, 0.1)',
       }}
     >
+      {/* Mobile Close Button */}
+      {onClose && (
+        <div className="lg:hidden flex justify-end p-4 border-b border-[#212922]">
+          <button
+            onClick={onClose}
+            className="w-8 h-8 flex items-center justify-center text-white hover:opacity-80 transition-opacity"
+            aria-label="Close menu"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      )}
       <div className="flex flex-col h-full">
         {/* User Section */}
         <div className="pt-[30px] px-5 pb-0" style={{ width: '256px', height: '194px' }}>
@@ -69,6 +103,7 @@ export default function LeftSideNav() {
           {/* Log In Button */}
           <Link
             href="/login"
+            onClick={handleLinkClick}
             className="block mb-2 w-[216px] rounded-[10px] text-center flex items-center justify-center"
             style={{
               background: 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
@@ -95,6 +130,7 @@ export default function LeftSideNav() {
           {/* Register Button */}
           <Link
             href="/register"
+            onClick={handleLinkClick}
             className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
             style={{
               border: '1px solid #008b01',
@@ -171,6 +207,7 @@ export default function LeftSideNav() {
           <div className="px-4 pb-1">
             <Link
               href="/research"
+              onClick={handleLinkClick}
               className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
               style={{
                 fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
@@ -183,6 +220,7 @@ export default function LeftSideNav() {
             </Link>
             <Link
               href="/course"
+              onClick={handleLinkClick}
               className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
               style={{
                 fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',

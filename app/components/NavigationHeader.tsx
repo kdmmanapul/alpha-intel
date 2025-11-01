@@ -4,7 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
-export default function NavigationHeader() {
+interface NavigationHeaderProps {
+  onMobileMenuToggle?: () => void;
+}
+
+export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeaderProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleSearch = (e: React.FormEvent) => {
@@ -14,21 +18,135 @@ export default function NavigationHeader() {
   };
 
   return (
-    <header 
-      className="w-full border-b"
-      style={{
-        backgroundColor: '#070A07',
-        borderBottomColor: '#212922',
-        borderBottomWidth: '1px',
-        height: '71px',
-        backdropFilter: 'blur(10.9px)',
-      }}
-    >
-      <div className="container mx-auto px-5 h-full">
-        <div className="flex items-center justify-center gap-8 md:gap-16 h-full flex-wrap md:flex-nowrap">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-            <div className="w-[170px] h-[29px] flex items-center justify-center relative">
+    <>
+      {/* Desktop Navigation */}
+      <header 
+        className="hidden lg:block w-full border-b"
+        style={{
+          backgroundColor: '#070A07',
+          borderBottomColor: '#212922',
+          borderBottomWidth: '1px',
+          minHeight: '71px',
+          backdropFilter: 'blur(10.9px)',
+        }}
+      >
+        <div className="container mx-auto px-5 h-full">
+          <div className="flex items-center justify-center gap-8 md:gap-16 h-full flex-wrap md:flex-nowrap">
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+              <div className="w-[170px] h-[29px] flex items-center justify-center relative">
+                <Image
+                  src="/images/ai_logo.png"
+                  alt="AI Alpha Intel Logo"
+                  fill
+                  className="object-contain"
+                />
+              </div>
+            </Link>
+
+            {/* Search Bar */}
+            <div className="flex-shrink-0 w-[663px] max-w-[663px]">
+              <form onSubmit={handleSearch} className="relative h-full">
+                <div 
+                  className="flex items-center h-[42px] rounded-[10px] px-[18px]"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.11)',
+                    backdropFilter: 'blur(23px)',
+                  }}
+                >
+                  <svg
+                    className="w-4 h-4 flex-shrink-0 mr-3"
+                    fill="none"
+                    stroke="#9CA3AF"
+                    viewBox="0 0 24 24"
+                    style={{ width: '15.31px', height: '16px' }}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search for something…"
+                    className="flex-1 bg-transparent outline-none text-white placeholder-[#9CA3AF]"
+                    style={{
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      fontSize: '14px',
+                      lineHeight: '1.43em',
+                    }}
+                  />
+                </div>
+              </form>
+            </div>
+
+            {/* Navigation Buttons */}
+            <nav className="flex items-center gap-6 flex-shrink-0">
+              <Link
+                href="/about"
+                className="text-white hover:opacity-80 transition-opacity"
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontSize: '14px',
+                  lineHeight: '1.71em',
+                }}
+              >
+                About
+              </Link>
+              <Link
+                href="/contact"
+                className="text-white hover:opacity-80 transition-opacity"
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontSize: '14px',
+                  lineHeight: '1.71em',
+                }}
+              >
+                Contact
+              </Link>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Navigation - Matches Figma Design */}
+      <header 
+        className="lg:hidden w-full"
+        style={{
+          backgroundColor: '#000000',
+          padding: '12px 20px',
+        }}
+      >
+        <div className="flex items-center justify-between w-full">
+          {/* Hamburger Menu Button */}
+          <button
+            onClick={onMobileMenuToggle}
+            className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity"
+            aria-label="Toggle menu"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          
+          {/* Logo - ALPHA INTEL Text */}
+          <Link href="/" className="flex items-center gap-2.5 flex-shrink-0">
+            <div className="w-[140px] h-[25px] flex items-center justify-center relative">
               <Image
                 src="/images/ai_logo.png"
                 alt="AI Alpha Intel Logo"
@@ -40,7 +158,7 @@ export default function NavigationHeader() {
               className="text-white font-bold"
               style={{
                 fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                fontSize: '18.88px',
+                fontSize: '16.35px',
                 lineHeight: '1.5em',
                 letterSpacing: '5%',
               }}
@@ -49,74 +167,29 @@ export default function NavigationHeader() {
             </span> */}
           </Link>
 
-          {/* Search Bar */}
-          <div className="flex-shrink-0 w-full md:w-[663px] max-w-[663px]">
-            <form onSubmit={handleSearch} className="relative h-full">
-              <div 
-                className="flex items-center h-[42px] rounded-[10px] px-[18px]"
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.11)',
-                  backdropFilter: 'blur(23px)',
-                }}
-              >
-                <svg
-                  className="w-4 h-4 flex-shrink-0 mr-3"
-                  fill="none"
-                  stroke="#9CA3AF"
-                  viewBox="0 0 24 24"
-                  style={{ width: '15.31px', height: '16px' }}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for something…"
-                  className="flex-1 bg-transparent outline-none text-white placeholder-[#9CA3AF]"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontSize: '14px',
-                    lineHeight: '1.43em',
-                  }}
-                />
-              </div>
-            </form>
-          </div>
-
-          {/* Navigation Buttons */}
-          <nav className="flex items-center gap-6 flex-shrink-0">
-            <Link
-              href="/about"
-              className="text-white hover:opacity-80 transition-opacity"
-              style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                fontSize: '14px',
-                lineHeight: '1.71em',
-              }}
+          {/* User Icon */}
+          <button
+            className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity"
+            aria-label="User menu"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              About
-            </Link>
-            <Link
-              href="/contact"
-              className="text-white hover:opacity-80 transition-opacity"
-              style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                fontSize: '14px',
-                lineHeight: '1.71em',
-              }}
-            >
-              Contact
-            </Link>
-          </nav>
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="10" r="3"></circle>
+              <path d="M7 20.5c.5-2.5 2-4.5 5-4.5s4.5 2 5 4.5"></path>
+            </svg>
+          </button>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }
 
