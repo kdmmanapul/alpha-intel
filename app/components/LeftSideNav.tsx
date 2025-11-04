@@ -1,8 +1,11 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useModal } from "./modal/ModalProvider";
+import LoginModalContent from "./modal/LoginModal";
+import RegisterModalContent from "./modal/RegisterModal";
 
 interface LeftSideNavProps {
   onClose?: () => void;
@@ -10,6 +13,7 @@ interface LeftSideNavProps {
 
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const [darkMode, setDarkMode] = useState(false);
+  const { openModal, closeModal } = useModal();
 
   const handleDarkModeToggle = () => {
     setDarkMode(!darkMode);
@@ -22,23 +26,29 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
     }
   };
 
+  const handleLoginClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    openModal({ component: <LoginModalContent onClose={closeModal} />, maxWidth: "440px" });
+    if (onClose) {
+      onClose();
+    }
+  };
+
   return (
-    <aside 
+    <aside
       className="flex-shrink-0 h-full overflow-y-auto"
       style={{
-        width: '256px',
-        backgroundColor: '#090B09',
-        boxShadow: '0px 2px 4px -2px rgba(0, 0, 0, 0.1), 0px 4px 6px -1px rgba(0, 0, 0, 0.1)',
-      }}
-    >
+        width: "256px",
+        backgroundColor: "#090B09",
+        boxShadow: "0px 2px 4px -2px rgba(0, 0, 0, 0.1), 0px 4px 6px -1px rgba(0, 0, 0, 0.1)",
+      }}>
       {/* Mobile Close Button */}
       {onClose && (
         <div className="lg:hidden flex justify-end p-4 border-b border-[#212922]">
           <button
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center text-white hover:opacity-80 transition-opacity"
-            aria-label="Close menu"
-          >
+            aria-label="Close menu">
             <svg
               width="24"
               height="24"
@@ -47,8 +57,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+              strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -57,13 +66,11 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
       )}
       <div className="flex flex-col h-full">
         {/* User Section */}
-        <div className="pt-[30px] px-5 pb-0" style={{ width: '256px', height: '194px' }}>
+        <div className="pt-[30px] px-5 pb-0" style={{ width: "256px", height: "194px" }}>
           {/* User Avatar and Welcome */}
           <div className="flex items-start gap-[6px] mb-6">
             <div className="relative flex-shrink-0">
-              <div 
-                className="w-[42px] h-[42px] rounded-full flex items-center justify-center"
-              >
+              <div className="w-[42px] h-[42px] rounded-full flex items-center justify-center">
                 <div className="w-[35px] h-[35px] rounded-full flex items-center justify-center relative overflow-hidden">
                   <Image
                     src="/images/login_icon.png"
@@ -75,105 +82,112 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               </div>
             </div>
             <div className="flex flex-col">
-              <p 
+              <p
                 className="text-[#F3F4F6] mb-0"
                 style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                   fontWeight: 500,
-                  fontSize: '16px',
-                  lineHeight: '1.75em',
-                }}
-              >
+                  fontSize: "16px",
+                  lineHeight: "1.75em",
+                }}>
                 Welcome, Guest!
               </p>
-              <p 
+              <p
                 className="text-[#9CA3AF]"
                 style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                   fontWeight: 400,
-                  fontSize: '12px',
-                  lineHeight: '1.67em',
-                }}
-              >
+                  fontSize: "12px",
+                  lineHeight: "1.67em",
+                }}>
                 Please Log in or Register
               </p>
             </div>
           </div>
 
           {/* Log In Button */}
-          <Link
-            href="/login"
-            onClick={handleLinkClick}
+          <button
+            onClick={handleLoginClick}
             className="block mb-2 w-[216px] rounded-[10px] text-center flex items-center justify-center"
             style={{
-              background: 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
+              background:
+                "linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)",
               // border: '1px solid',
-              borderImage: 'linear-gradient(0deg, rgba(49, 130, 0, 1) 0%, rgba(45, 115, 2, 1) 100%) 1',
-              boxShadow: '0px 0px 0px 2px rgba(212, 255, 185, 0.18), inset 0px -2px 1px 0px rgba(39, 103, 0, 1), inset 0px 1px 1px 0px rgba(255, 255, 255, 0.4)',
-              padding: '8px 20px',
-            }}
-          >
-            <span 
+              borderImage:
+                "linear-gradient(0deg, rgba(49, 130, 0, 1) 0%, rgba(45, 115, 2, 1) 100%) 1",
+              boxShadow:
+                "0px 0px 0px 2px rgba(212, 255, 185, 0.18), inset 0px -2px 1px 0px rgba(39, 103, 0, 1), inset 0px 1px 1px 0px rgba(255, 255, 255, 0.4)",
+              padding: "8px 20px",
+            }}>
+            <span
               className="text-[#090B09]"
               style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
-                fontSize: '14px',
-                lineHeight: '1.7142857142857142em',
-                textAlign: 'center',
-              }}
-            >
+                fontSize: "14px",
+                lineHeight: "1.7142857142857142em",
+                textAlign: "center",
+              }}>
               Log In
             </span>
-          </Link>
+          </button>
 
           {/* Register Button */}
-          <Link
-            href="/register"
-            onClick={handleLinkClick}
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              openModal({
+                component: <RegisterModalContent onClose={closeModal} />,
+                maxWidth: "440px",
+              });
+              if (onClose) {
+                onClose();
+              }
+            }}
             className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
             style={{
-              border: '1px solid #008b01',
+              border: "1px solid #008b01",
               // borderImage: 'linear-gradient(28deg, hsl(120, 100.00%, 27.30%) 0%, rgba(155, 244, 1, 1) 100%) 1',
-              padding: '8px 20px',
-              height: '36px',
-            }}
-          >
-            <div 
+              padding: "8px 20px",
+              height: "36px",
+            }}>
+            <div
               className="absolute inset-0"
               style={{
-                background: 'rgba(26, 38, 26, 0.8)',
+                background: "rgba(26, 38, 26, 0.8)",
               }}
             />
-            <div 
+            <div
               className="absolute inset-0"
-              style={{
-                // background: 'linear-gradient(23deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
-              }}
+              style={
+                {
+                  // background: 'linear-gradient(23deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
+                }
+              }
             />
-            <span 
+            <span
               className="text-[#DDFFE2] relative z-10"
               style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 700,
-                fontSize: '14px',
-                lineHeight: '1.7142857142857142em',
-                textAlign: 'center',
-                textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
-              }}
-            >
+                fontSize: "14px",
+                lineHeight: "1.7142857142857142em",
+                textAlign: "center",
+                textShadow:
+                  "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)",
+              }}>
               Register
             </span>
-          </Link>
+          </button>
         </div>
 
         {/* Separator */}
-        <div className="py-6" style={{ height: '49px' }}>
-          <div 
+        <div className="py-6" style={{ height: "49px" }}>
+          <div
             className="w-full"
             style={{
-              height: '1px',
-              borderTop: '1px solid #212922',
+              height: "1px",
+              borderTop: "1px solid #212922",
             }}
           />
         </div>
@@ -181,24 +195,22 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
         {/* Navigation Section */}
         <div className="flex-1 flex flex-col gap-2 pb-4">
           {/* Browse Articles Header */}
-          <div 
+          <div
             className="flex items-center px-[18px]"
             style={{
-              height: '40px',
-              backgroundColor: 'rgba(255, 255, 255, 0.11)',
-              backdropFilter: 'blur(23px)',
-              borderLeft: '2px solid #77BC02',
-            }}
-          >
-            <span 
+              height: "40px",
+              backgroundColor: "rgba(255, 255, 255, 0.11)",
+              backdropFilter: "blur(23px)",
+              borderLeft: "2px solid #77BC02",
+            }}>
+            <span
               className="text-[#F3F4F6]"
               style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
-                fontSize: '14px',
-                lineHeight: '1.71em',
-              }}
-            >
+                fontSize: "14px",
+                lineHeight: "1.71em",
+              }}>
               Browse Articles
             </span>
           </div>
@@ -210,12 +222,11 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               onClick={handleLinkClick}
               className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
               style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
-                fontSize: '14px',
-                lineHeight: '1.71em',
-              }}
-            >
+                fontSize: "14px",
+                lineHeight: "1.71em",
+              }}>
               Research
             </Link>
             <Link
@@ -223,56 +234,54 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               onClick={handleLinkClick}
               className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
               style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
-                fontSize: '14px',
-                lineHeight: '1.71em',
-              }}
-            >
+                fontSize: "14px",
+                lineHeight: "1.71em",
+              }}>
               Course
             </Link>
           </div>
 
           {/* Separator */}
-          <div 
+          <div
             className="w-full"
             style={{
-              height: '1px',
-              borderTop: '1px solid #212922',
+              height: "1px",
+              borderTop: "1px solid #212922",
             }}
           />
 
           {/* Dark Mode Toggle */}
           <div className="px-4 pt-2">
             <div className="flex items-center justify-between">
-              <span 
+              <span
                 className="text-[#595959]"
                 style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                   fontWeight: 500,
-                  fontSize: '14px',
-                  lineHeight: '1.71em',
-                }}
-              >
+                  fontSize: "14px",
+                  lineHeight: "1.71em",
+                }}>
                 Dark Mode
               </span>
               <button
                 onClick={handleDarkModeToggle}
                 className="relative w-[29px] h-[16px] rounded-full transition-colors flex items-center"
                 style={{
-                  background: darkMode 
-                    ? 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)'
-                    : '#2D2D2D',
-                  padding: '0 1.32px',
-                  justifyContent: darkMode ? 'flex-end' : 'flex-start',
-                }}
-              >
+                  background: darkMode
+                    ? "linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)"
+                    : "#2D2D2D",
+                  padding: "0 1.32px",
+                  justifyContent: darkMode ? "flex-end" : "flex-start",
+                }}>
                 <div
                   className="rounded-full bg-[#090B09] transition-all"
                   style={{
-                    width: '13.23px',
-                    height: '13.23px',
-                    boxShadow: '0px 4px 6px -2px rgba(0, 0, 0, 0.05), 0px 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                    width: "13.23px",
+                    height: "13.23px",
+                    boxShadow:
+                      "0px 4px 6px -2px rgba(0, 0, 0, 0.05), 0px 10px 15px -3px rgba(0, 0, 0, 0.1)",
                   }}
                 />
               </button>
@@ -283,4 +292,3 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
     </aside>
   );
 }
-
