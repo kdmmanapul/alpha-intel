@@ -18,7 +18,7 @@ export default function AnnouncementHeader() {
     localStorage.setItem('announcement-closed', 'true');
   };
 
-  const handleSubscribe = (e: React.MouseEvent) => {
+  const handleSubscribe = (e: React.MouseEvent) => { 
     e.preventDefault();
     // Handle subscribe logic here
     console.log('Subscribe clicked');
