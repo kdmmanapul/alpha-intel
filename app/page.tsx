@@ -173,10 +173,13 @@ export default function ComingSoon() {
               src="/images/ai_logo.png"
               alt="Alpha Intel"
               style={{
-                maxWidth: '200px',
-                width: '100%',
+                maxWidth: '240px',
+                width: 'auto',
                 height: 'auto',
-                filter: 'drop-shadow(0 4px 20px rgba(155, 244, 1, 0.3))',
+                maxHeight: '100px',
+                objectFit: 'contain',
+                imageRendering: 'crisp-edges',
+                filter: 'drop-shadow(0 2px 15px rgba(155, 244, 1, 0.3))',
               }}
             />
           </motion.div>
@@ -614,9 +617,12 @@ export default function ComingSoon() {
               alt="Alpha Intel"
               className="mb-4 px-4"
               style={{
-                maxWidth: isMobile ? '280px' : '400px',
-                width: '100%',
+                maxWidth: isMobile ? '320px' : '600px',
+                width: '300px',
                 height: 'auto',
+                maxHeight: isMobile ? '100px' : '180px',
+                objectFit: 'contain',
+                imageRendering: 'crisp-edges',
                 filter: 'drop-shadow(0 4px 20px rgba(155, 244, 1, 0.3))',
               }}
             />
@@ -624,7 +630,7 @@ export default function ComingSoon() {
 
           {/* Coming Soon Message */}
           <motion.h2
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-white px-4"
+            className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-white px-4"
             style={{
               fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
               fontWeight: 700,
