@@ -154,6 +154,150 @@ export default function ComingSoon() {
     });
   };
 
+  // Mobile view - Card-based layout
+  if (isMobile) {
+    return (
+      <div 
+        className="min-h-screen w-full relative overflow-y-auto"
+        style={{ backgroundColor: '#141614' }}
+      >
+        {/* Mobile Header */}
+        <div className="sticky top-0 z-20 pt-8 pb-4 px-4 text-center" style={{ backgroundColor: '#141614' }}>
+          <motion.div 
+            className="flex justify-center mb-4"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+          >
+            <img
+              src="/images/ai_logo.png"
+              alt="Alpha Intel"
+              style={{
+                maxWidth: '200px',
+                width: '100%',
+                height: 'auto',
+                filter: 'drop-shadow(0 4px 20px rgba(155, 244, 1, 0.3))',
+              }}
+            />
+          </motion.div>
+          <motion.h2
+            className="text-2xl font-bold text-white mb-2"
+            style={{
+              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+              fontWeight: 700,
+              textShadow: '0 2px 20px rgba(0, 0, 0, 0.5), 0 0 40px rgba(155, 244, 1, 0.2)',
+            }}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
+          >
+            Coming Soon
+          </motion.h2>
+        </div>
+
+        {/* Mobile Cards Container */}
+        <div className="px-4 pb-8 space-y-4">
+          {shards.map((shard, index) => {
+            const isActive = hoveredShard === shard.id || touchedShard === shard.id;
+            const gradientMap: { [key: string]: string } = {
+              'eventsGradient': 'rgba(155, 244, 1, 0.15)',
+              'tradingGradient': 'rgba(0, 139, 1, 0.15)',
+              'masterclassGradient': 'rgba(155, 244, 1, 0.2)',
+              'marketingGradient': 'rgba(0, 139, 1, 0.2)',
+              'tradersGradient': 'rgba(155, 244, 1, 0.15)',
+            };
+            
+            return (
+              <motion.div
+                key={shard.id}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ 
+                  duration: 0.5, 
+                  delay: index * 0.1,
+                  ease: [0.25, 0.46, 0.45, 0.94]
+                }}
+                onTouchStart={() => {
+                  setTouchedShard(shard.id);
+                  setHoveredShard(shard.id);
+                }}
+                onTouchEnd={() => {
+                  setTimeout(() => {
+                    setTouchedShard(null);
+                    setHoveredShard(null);
+                  }, 100);
+                }}
+                onClick={() => handleShardClick(shard)}
+                className="relative overflow-hidden rounded-2xl cursor-pointer"
+                style={{
+                  height: '200px',
+                  background: `linear-gradient(135deg, ${gradientMap[shard.gradientId || 'eventsGradient']} 0%, rgba(0, 0, 0, 0.3) 100%)`,
+                  border: isActive 
+                    ? '2px solid rgba(155, 244, 1, 0.6)' 
+                    : '1px solid rgba(255, 255, 255, 0.1)',
+                  boxShadow: isActive
+                    ? '0 8px 32px rgba(155, 244, 1, 0.3), 0 0 40px rgba(155, 244, 1, 0.2)'
+                    : '0 4px 16px rgba(0, 0, 0, 0.3)',
+                  transform: isActive ? 'scale(0.98)' : 'scale(1)',
+                  transition: 'all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                }}
+              >
+                {/* Background Image */}
+                <motion.div
+                  className="absolute inset-0"
+                  animate={{
+                    scale: isActive ? 1.1 : 1,
+                  }}
+                  transition={{
+                    duration: 0.6,
+                    ease: [0.25, 0.46, 0.45, 0.94],
+                  }}
+                  style={{
+                    backgroundImage: `url(${shard.image || "/images/ai_logo.png"})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    opacity: isActive ? 0.4 : 0.2,
+                  }}
+                />
+                
+                {/* Gradient Overlay */}
+                <div 
+                  className="absolute inset-0"
+                  style={{
+                    background: `linear-gradient(135deg, ${gradientMap[shard.gradientId || 'eventsGradient']} 0%, rgba(0, 0, 0, 0.5) 100%)`,
+                  }}
+                />
+                
+                {/* Content */}
+                <div className="relative z-10 h-full flex items-center justify-center p-6">
+                  <motion.h3
+                    className="text-2xl font-bold text-white text-center"
+                    style={{
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      fontWeight: 700,
+                      textShadow: '0 2px 20px rgba(0, 0, 0, 0.8), 0 0 30px rgba(155, 244, 1, 0.4)',
+                      letterSpacing: '0.02em',
+                    }}
+                    animate={{
+                      scale: isActive ? 1.05 : 1,
+                    }}
+                    transition={{
+                      duration: 0.4,
+                      ease: [0.25, 0.46, 0.45, 0.94],
+                    }}
+                  >
+                    {shard.label}
+                  </motion.h3>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Desktop view - Original fractured card layout
   return (
     <div 
       className="fixed inset-0 w-screen h-screen relative overflow-hidden flex items-center justify-center"
