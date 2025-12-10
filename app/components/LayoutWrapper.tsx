@@ -11,6 +11,13 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   
+  // Pages where layout wrapper should be completely skipped
+  const skipLayoutPages = ['/'];
+  
+  if (skipLayoutPages.includes(pathname)) {
+    return <>{children}</>;
+  }
+  
   // Pages where sidebar should not be shown
   const hideSidebarPages = [
     '/contact',

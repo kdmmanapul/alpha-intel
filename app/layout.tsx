@@ -23,6 +23,12 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Alpha Intel - Intelligence and Insights",
   description: "Your trusted source for intelligence, analysis, and insights",
+  viewport: {
+    width: "device-width",
+    initialScale: 1,
+    maximumScale: 5,
+    userScalable: true,
+  },
 };
 
 export default function RootLayout({

@@ -1,1285 +1,511 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import FeaturedCarousel from './components/FeaturedCarousel';
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { useModal } from './components/modal/ModalProvider';
 
-const categories = [
-  { id: 'all', label: 'All' },
-  { id: 'breaking', label: 'Breaking News' },
-  { id: 'trending', label: 'Trending' },
-  { id: 'news', label: 'News' },
-  { id: 'altcoins', label: 'Altcoins' },
-  { id: 'technology', label: 'Technology' },
-  { id: 'web3', label: 'Web3' },
-  { id: 'regulation', label: 'Regulation' },
-  { id: 'ai', label: 'AI' },
-];
+interface Shard {
+  id: string;
+  points: string;
+  label: string;
+  image?: string;
+  gradientId?: string;
+}
 
-const featuredArticles = [
-  {
-    id: 1,
-    title: 'Pasar Kripto Menguat Usai Trump Naikkan Tarif Kanada, Investor…',
-    date: 'October 26, 2025 | 12:00 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-1.png',
-    fullTitle: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
-  },
-  {
-    id: 2,
-    title: 'Trump Naikkan Tarif Kanada 10% Usai Tuding Iklan Reagan "Palsu d…',
-    date: 'October 26, 2025 | 05:19 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-2.png',
-    fullTitle: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
-  },
-  {
-    id: 3,
-    title: 'AS dan Tiongkok Sepakat Akhiri Perang Dagang, Trump dan Xi Siap…',
-    date: 'October 26, 2025 | 18:35 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-3.png',
-    fullTitle: 'US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement.',
-  },
-  {
-    id: 4,
-    title: 'Trump Naikkan Tarif Kanada 10% Usai Tuding Iklan Reagan "Palsu d…',
-    date: 'October 26, 2025 | 05:19 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-2.png',
-    fullTitle: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
-  },
-  {
-    id: 5,
-    title: 'AS dan Tiongkok Sepakat Akhiri Perang Dagang, Trump dan Xi Siap…',
-    date: 'October 26, 2025 | 18:35 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-3.png',
-    fullTitle: 'US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement.',
-  },
-];
+export default function ComingSoon() {
+  const [hoveredShard, setHoveredShard] = useState<string | null>(null);
+  const [touchedShard, setTouchedShard] = useState<string | null>(null);
+  const { openModal } = useModal();
+  const [containerSize, setContainerSize] = useState({ width: typeof window !== 'undefined' ? window.innerWidth : 1920, height: typeof window !== 'undefined' ? window.innerHeight : 1080 });
+  const [isMobile, setIsMobile] = useState(false);
 
-const articles = [
-  {
-    id: 1,
-    title: 'Crypto Market Strengthens After Trump Raises Tariffs on Canada, Investors Hunt for Digital Assets.',
-    date: 'October 26, 2025 | 14:51 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 2,
-    title: 'Video Platform Rumble Partners with Tether to Launch Bitcoin Tipping Feature',
-    date: 'October 26, 2025 | 12:30 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 3,
-    title: 'Ethereum 2.0 Staking Reaches New Milestone with 50 Million ETH Locked',
-    date: 'October 25, 2025 | 18:15 WIB',
-    category: 'News',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 4,
-    title: 'Solana Network Experiences Brief Outage, Developers Working on Fix',
-    date: 'October 25, 2025 | 15:42 WIB',
-    category: 'News',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 5,
-    title: 'Cardano Announces Major Partnership with African Governments for Digital Identity',
-    date: 'October 24, 2025 | 10:20 WIB',
-    category: 'News',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 6,
-    title: 'Polygon Launches New Zero-Knowledge Proof Solution for Enhanced Privacy',
-    date: 'October 24, 2025 | 09:05 WIB',
-    category: 'Technology',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 7,
-    title: 'Chainlink Integrates with Major Cloud Providers for Enterprise Adoption',
-    date: 'October 23, 2025 | 16:30 WIB',
-    category: 'Technology',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 8,
-    title: 'Uniswap V4 Goes Live with Customizable Hooks and Improved Gas Efficiency',
-    date: 'October 23, 2025 | 14:00 WIB',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 9,
-    title: 'Aave Protocol Introduces New Lending Features for Institutional Investors',
-    date: 'October 22, 2025 | 11:45 WIB',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 10,
-    title: 'OpenAI Releases GPT-5 with Enhanced Blockchain Analysis Capabilities',
-    date: 'October 22, 2025 | 08:30 WIB',
-    category: 'AI',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 11,
-    title: 'Machine Learning Models Predict Bitcoin Price Surge in Q4 2025',
-    date: 'October 21, 2025 | 20:15 WIB',
-    category: 'AI',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 12,
-    title: 'Dogecoin Surges 25% After Elon Musk Announces New Payment Integration',
-    date: 'October 21, 2025 | 17:00 WIB',
-    category: 'Altcoins',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 13,
-    title: 'Shiba Inu Community Burns 10 Billion Tokens in Record-Breaking Event',
-    date: 'October 20, 2025 | 13:20 WIB',
-    category: 'Altcoins',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 14,
-    title: 'SEC Approves New Framework for Cryptocurrency Exchange Regulations',
-    date: 'October 20, 2025 | 10:10 WIB',
-    category: 'Regulation',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 15,
-    title: 'European Union Finalizes MiCA Regulations for Crypto Asset Markets',
-    date: 'October 19, 2025 | 15:30 WIB',
-    category: 'Regulation',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 16,
-    title: 'Bitcoin Reaches New All-Time High Above $150,000 Amid Institutional Demand',
-    date: 'October 19, 2025 | 12:00 WIB',
-    category: 'News - Breaking News',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 17,
-    title: 'NFT Marketplace OpenSea Launches New Creator Royalty Protection System',
-    date: 'October 18, 2025 | 19:45 WIB',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 18,
-    title: 'MetaMask Introduces Snaps Feature for Enhanced Wallet Functionality',
-    date: 'October 18, 2025 | 16:20 WIB',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 19,
-    title: 'Artificial Intelligence Helps Detect Smart Contract Vulnerabilities',
-    date: 'October 17, 2025 | 14:00 WIB',
-    category: 'AI',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 20,
-    title: 'Avalanche Network Processes Record 1 Million Transactions in Single Day',
-    date: 'October 17, 2025 | 11:30 WIB',
-    category: 'Technology',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 21,
-    title: 'Litecoin Halving Event Completed Successfully, Miners Adjust Operations',
-    date: 'October 16, 2025 | 09:15 WIB',
-    category: 'Altcoins',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 22,
-    title: 'Binance Announces New Compliance Measures Following Regulatory Review',
-    date: 'October 16, 2025 | 07:00 WIB',
-    category: 'Regulation',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 23,
-    title: 'Decentralized Social Media Platform Mastodon Integrates Crypto Payments',
-    date: 'October 15, 2025 | 18:30 WIB',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 24,
-    title: 'Google Cloud Partners with Polygon for Enterprise Blockchain Solutions',
-    date: 'October 15, 2025 | 15:45 WIB',
-    category: 'Technology',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 25,
-    title: 'ChatGPT Now Supports Real-Time Cryptocurrency Price Analysis',
-    date: 'October 14, 2025 | 13:20 WIB',
-    category: 'AI',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 26,
-    title: 'Ripple XRP Gains Momentum as SEC Lawsuit Nears Resolution',
-    date: 'October 14, 2025 | 10:00 WIB',
-    category: 'Altcoins',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 27,
-    title: 'Japan Updates Cryptocurrency Regulations to Attract Global Exchanges',
-    date: 'October 13, 2025 | 17:15 WIB',
-    category: 'Regulation',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 28,
-    title: 'Ethereum Name Service ENS Sees Record Domain Registrations',
-    date: 'October 13, 2025 | 14:30 WIB',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 29,
-    title: 'Stablecoin Market Cap Surpasses $200 Billion Milestone',
-    date: 'October 12, 2025 | 12:00 WIB',
-    category: 'News',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 30,
-    title: 'Layer 2 Solutions Process More Transactions Than Ethereum Mainnet',
-    date: 'October 12, 2025 | 09:45 WIB',
-    category: 'Technology',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 31,
-    title: 'AI-Powered Trading Bots Generate 30% Returns in Q3 2025',
-    date: 'October 11, 2025 | 20:00 WIB',
-    category: 'AI',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 32,
-    title: 'Cosmos Hub Implements Major Upgrade for Inter-Blockchain Communication',
-    date: 'October 11, 2025 | 16:30 WIB',
-    category: 'Technology',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 33,
-    title: 'DeFi Total Value Locked Reaches $100 Billion After Market Recovery',
-    date: 'October 10, 2025 | 11:20 WIB',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 34,
-    title: 'Monero Privacy Features Enhanced with New Ring Signature Algorithm',
-    date: 'October 10, 2025 | 08:15 WIB',
-    category: 'Altcoins',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 35,
-    title: 'UK Government Proposes New Crypto Tax Guidelines for 2026',
-    date: 'October 9, 2025 | 19:00 WIB',
-    category: 'Regulation',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 36,
-    title: 'Arbitrum Network Processes 10 Million Transactions in Record Time',
-    date: 'October 9, 2025 | 15:45 WIB',
-    category: 'Technology',
-    image: '/images/carousel/featured-article-2.png',
-  },
-];
-
-const trendingArticles = [
-  {
-    id: 1,
-    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 2,
-    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 3,
-    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-  {
-    id: 4,
-    title: 'SynFutures Luncurkan Kontrak Perpetual untu...',
-    category: 'Web3',
-    image: '/images/carousel/featured-article-2.png',
-  },
-];
-
-// Sort options
-const sortOptions = [
-  { value: 'latest', label: 'Latest' },
-  { value: 'oldest', label: 'Oldest' },
-  { value: 'title-asc', label: 'Title A-Z' },
-  { value: 'title-desc', label: 'Title Z-A' },
-];
-
-// Date filter options
-const dateFilterOptions = [
-  { value: 'all', label: 'All' },
-  { value: 'today', label: 'Today' },
-  { value: 'this-week', label: 'This Week' },
-  { value: 'this-month', label: 'This Month' },
-  { value: 'this-year', label: 'This Year' },
-];
-
-// Utility function to parse date string
-const parseDate = (dateString: string): Date => {
-  // Format: "October 26, 2025 | 14:51 WIB"
-  const datePart = dateString.split(' | ')[0];
-  return new Date(datePart);
-};
-
-// Utility function to check if date is within range
-const isDateInRange = (articleDate: Date, filter: string): boolean => {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  
-  switch (filter) {
-    case 'today':
-      return articleDate >= today;
-    case 'this-week':
-      const weekAgo = new Date(today);
-      weekAgo.setDate(weekAgo.getDate() - 7);
-      return articleDate >= weekAgo;
-    case 'this-month':
-      const monthAgo = new Date(today);
-      monthAgo.setMonth(monthAgo.getMonth() - 1);
-      return articleDate >= monthAgo;
-    case 'this-year':
-      const yearAgo = new Date(today);
-      yearAgo.setFullYear(yearAgo.getFullYear() - 1);
-      return articleDate >= yearAgo;
-    case 'all':
-    default:
-      return true;
-  }
-};
-
-// Map category ID to article category patterns
-const getCategoryPattern = (categoryId: string): string[] => {
-  const categoryMap: Record<string, string[]> = {
-    'all': [],
-    'breaking': ['Breaking News'],
-    'trending': ['Trending'],
-    'news': ['News'],
-    'altcoins': ['Altcoins'],
-    'technology': ['Technology'],
-    'web3': ['Web3'],
-    'regulation': ['Regulation'],
-    'ai': ['AI'],
-  };
-  return categoryMap[categoryId] || [];
-};
-
-// Articles per page
-const ARTICLES_PER_PAGE = 6;
-
-export default function Home() {
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('latest');
-  const [dateFilter, setDateFilter] = useState('all');
-  const [showSortDropdown, setShowSortDropdown] = useState(false);
-  const [showDateDropdown, setShowDateDropdown] = useState(false);
-
-  // Reset to page 1 when filters change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [activeCategory, searchQuery, dateFilter, sortBy]);
-
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (!target.closest('.sort-dropdown-container') && !target.closest('.date-dropdown-container')) {
-        setShowSortDropdown(false);
-        setShowDateDropdown(false);
-      }
+    const updateContainerSize = () => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      setContainerSize({ width, height });
+      setIsMobile(width < 768);
     };
 
-    if (showSortDropdown || showDateDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => {
-        document.removeEventListener('mousedown', handleClickOutside);
-      };
-    }
-  }, [showSortDropdown, showDateDropdown]);
+    updateContainerSize();
+    
+    let timeoutId: NodeJS.Timeout;
+    const handleResize = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(updateContainerSize, 150);
+    };
 
-  // Filter and sort articles
-  const filteredAndSortedArticles = useMemo(() => {
-    let filtered = [...articles];
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', updateContainerSize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', updateContainerSize);
+      clearTimeout(timeoutId);
+    };
+  }, []);
 
-    // Filter by search query
-    if (searchQuery.trim()) {
-      filtered = filtered.filter((article) =>
-        article.title.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
+  // Generate 5 fragments that form a fractured rectangular card
+  const generateShards = (): Shard[] => {
+    const cardWidth = containerSize.width;
+    const cardHeight = containerSize.height;
+    // Mobile: smaller padding, desktop: larger padding
+    const padding = isMobile 
+      ? Math.min(cardWidth * 0.03, cardHeight * 0.03, 15)
+      : Math.min(cardWidth * 0.02, cardHeight * 0.02, 40);
+    const startX = padding;
+    const startY = padding;
+    const endX = startX + cardWidth - (padding * 2);
+    const endY = startY + cardHeight - (padding * 2);
+    
+    // Create a rectangle broken into 5 fragments with diagonal cuts
+    // Arrange fragments in a fractured card pattern
+    const centerX = startX + (endX - startX) / 2;
+    const centerY = startY + (endY - startY) / 2;
+    const quarterX1 = startX + (endX - startX) * 0.25;
+    const quarterX2 = startX + (endX - startX) * 0.75;
+    const quarterY = startY + (endY - startY) * 0.5;
+    
+    const shards: Shard[] = [
+      // Top-left fragment - Events
+      {
+        id: 'events',
+        label: 'Events',
+        image: '/images/carousel/featured-article-1.png',
+        gradientId: 'eventsGradient',
+        points: `${startX},${startY} ${quarterX1},${startY} ${quarterX1},${quarterY} ${startX},${quarterY}`,
+      },
+      // Top-center fragment - Trading Journal
+      {
+        id: 'trading-journal',
+        label: 'Trading Journal',
+        image: '/images/carousel/featured-article-1.png',
+        gradientId: 'tradingGradient',
+        points: `${quarterX1},${startY} ${quarterX2},${startY} ${centerX},${quarterY} ${quarterX1},${quarterY}`,
+      },
+      // Top-right fragment - Masterclass
+      {
+        id: 'masterclass',
+        label: 'Masterclass',
+        image: '/images/carousel/featured-article-1.png',
+        gradientId: 'masterclassGradient',
+        points: `${quarterX2},${startY} ${endX},${startY} ${endX},${quarterY} ${centerX},${quarterY}`,
+      },
+      // Bottom-left fragment - Marketing
+      {
+        id: 'marketing',
+        label: 'Marketing',
+        image: '/images/carousel/featured-article-1.png',
+        gradientId: 'marketingGradient',
+        points: `${startX},${quarterY} ${centerX},${quarterY} ${centerX},${endY} ${startX},${endY}`,
+      },
+      // Bottom-right fragment - Professional Traders
+      {
+        id: 'professional-traders',
+        label: 'Professional Traders',
+        image: '/images/contact_us_bg.png',
+        gradientId: 'tradersGradient',
+        points: `${centerX},${quarterY} ${endX},${quarterY} ${endX},${endY} ${centerX},${endY}`,
+      },
+    ];
 
-    // Filter by category
-    if (activeCategory !== 'all') {
-      const categoryPatterns = getCategoryPattern(activeCategory);
-      filtered = filtered.filter((article) => {
-        return categoryPatterns.some((pattern) =>
-          article.category.includes(pattern)
-        );
-      });
-    }
-
-    // Filter by date
-    filtered = filtered.filter((article) => {
-      const articleDate = parseDate(article.date);
-      return isDateInRange(articleDate, dateFilter);
-    });
-
-    // Sort articles
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case 'latest':
-          return parseDate(b.date).getTime() - parseDate(a.date).getTime();
-        case 'oldest':
-          return parseDate(a.date).getTime() - parseDate(b.date).getTime();
-        case 'title-asc':
-          return a.title.localeCompare(b.title);
-        case 'title-desc':
-          return b.title.localeCompare(a.title);
-        default:
-          return 0;
-      }
-    });
-
-    return filtered;
-  }, [articles, searchQuery, activeCategory, dateFilter, sortBy]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredAndSortedArticles.length / ARTICLES_PER_PAGE);
-  const startIndex = (currentPage - 1) * ARTICLES_PER_PAGE;
-  const endIndex = startIndex + ARTICLES_PER_PAGE;
-  const paginatedArticles = filteredAndSortedArticles.slice(startIndex, endIndex);
-
-  // Generate page numbers for pagination
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= 3; i++) {
-          pages.push(i);
-        }
-        pages.push('...');
-        pages.push(totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1);
-        pages.push('...');
-        for (let i = totalPages - 2; i <= totalPages; i++) {
-          pages.push(i);
-        }
-      } else {
-        pages.push(1);
-        pages.push('...');
-        pages.push(currentPage - 1);
-        pages.push(currentPage);
-        pages.push(currentPage + 1);
-        pages.push('...');
-        pages.push(totalPages);
-      }
-    }
-    return pages;
+    return shards;
   };
 
-  const selectedSortLabel = sortOptions.find((opt) => opt.value === sortBy)?.label || 'Latest';
-  const selectedDateLabel = dateFilterOptions.find((opt) => opt.value === dateFilter)?.label || 'All';
+  const shards = generateShards();
+
+  const handleShardClick = (shard: Shard) => {
+    openModal({
+      component: (
+        <div className="text-center">
+          <h2
+            className="text-2xl font-bold mb-4"
+            style={{
+              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+              color: '#F3F4F6',
+            }}
+          >
+            {shard.label}
+          </h2>
+          <p
+            className="text-[#9CA3AF] mb-6"
+            style={{
+              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+            }}
+          >
+            You clicked on {shard.label}! This is a modal that opens when you interact with the fragments.
+          </p>
+          <Link
+            href="/demo"
+            className="inline-block px-6 py-3 rounded-[10px] transition-all hover:scale-105"
+            style={{
+              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+              fontWeight: 500,
+              fontSize: '14px',
+              background: 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
+              color: '#090B09',
+            }}
+          >
+            View Demo
+          </Link>
+        </div>
+      ),
+      maxWidth: '500px',
+    });
+  };
 
   return (
     <div 
-      className="min-h-screen lg:p-[30px]"
+      className="fixed inset-0 w-screen h-screen relative overflow-hidden flex items-center justify-center"
       style={{ backgroundColor: '#141614' }}
     >
-      <div className="container mx-auto">
-        {/* Mobile Search Section - Only visible on mobile */}
-        <div className="lg:hidden w-full" style={{ backgroundColor: '#000000', borderBottom: '1px solid #212922' }}>
-          <div className="px-5 py-2.5 pb-5">
-            {/* Search Bar Container */}
-            <div className="flex items-center gap-5 mb-5">
-              <div 
-                className="flex-1 flex items-center h-[42px] rounded-[10px] px-[18px]"
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.11)',
-                  backdropFilter: 'blur(23px)',
-                }}
-              >
-                <svg
-                  className="w-4 h-4 flex-shrink-0 mr-3"
-                  fill="none"
-                  stroke="#9CA3AF"
-                  viewBox="0 0 24 24"
-                  style={{ width: '15.31px', height: '16px' }}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-                <input
-                  type="text"
-                  placeholder="Search for something…"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="flex-1 bg-transparent outline-none text-white placeholder-[#9CA3AF] text-sm"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontSize: '14px',
-                    lineHeight: '1.43em',
-                  }}
-                />
-              </div>
-              {/* Settings Icon */}
-              <button className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity flex-shrink-0">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
-            </div>
-
-            {/* Navigation Links - Horizontal Row Layout */}
-            <div className="flex items-stretch w-full">
-              <Link
-                href="/research"
-                className="flex-1 flex items-center justify-center py-2.5 border-b-2 border-[#77BC02]"
-                style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                  fontWeight: 500,
-                  fontSize: '14px',
-                  lineHeight: '1.71em',
-                  color: '#F3F4F6',
-                }}
-              >
-                Browse Articles
-              </Link>
-              <Link
-                href="/research"
-                className="flex-1 flex items-center justify-center py-2.5 border-b-2 border-[#595959]"
-                style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                  fontWeight: 500,
-                  fontSize: '14px',
-                  lineHeight: '1.71em',
-                  color: '#595959',
-                }}
-              >
-                Research
-              </Link>
-              <Link
-                href="/course"
-                className="flex-1 flex items-center justify-center py-2.5 border-b-2 border-[#595959]"
-                style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                  fontWeight: 500,
-                  fontSize: '14px',
-                  lineHeight: '1.71em',
-                  color: '#595959',
-                }}
-              >
-                Course
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Category Filters */}
-        <div className="mb-5 px-5 lg:px-0">
-          <div className="flex gap-[10px] overflow-x-auto pb-2 scrollbar-hide -mx-5 px-5 lg:mx-0 lg:px-0">
-            {categories.map((category) => (
-              <button
-                key={category.id}
-                onClick={() => setActiveCategory(category.id)}
-                className="px-4 py-1.5 rounded-[10px] transition-all flex-shrink-0 text-sm"
-                style={{
-                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                  fontWeight: activeCategory === category.id ? 500 : 400,
-                  lineHeight: '1.7142857142857142em',
-                  textAlign: 'center',
-                  background: activeCategory === category.id
-                    ? 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)'
-                    : 'rgba(26, 38, 26, 0.8)',
-                  border: '1px solid #008b01',
-                  boxShadow: activeCategory === category.id
-                    ? '0px 0px 0px 2px rgba(212, 255, 185, 0.18)'
-                    : 'none',
-                  color: activeCategory === category.id ? '#090B09' : '#DDFFE2',
-                  textShadow: activeCategory !== category.id
-                    ? '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)'
-                    : 'none',
-                }}
-              >
-                {category.label}
-              </button>
+      {/* Fractured Card Container - Behind the content */}
+      <motion.div 
+        className="absolute inset-0"
+        style={{ 
+          width: '100%',
+          height: '100%',
+          zIndex: 1,
+        }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1, ease: "easeOut" }}
+      >
+        {/* Visual Shard Container */}
+        <svg 
+          className="absolute inset-0 w-full h-full"
+          viewBox={`0 0 ${containerSize.width} ${containerSize.height}`}
+          preserveAspectRatio="none"
+          xmlns="http://www.w3.org/2000/svg"
+          xmlnsXlink="http://www.w3.org/1999/xlink"
+          style={{ pointerEvents: 'none' }}
+        >
+          <defs>
+            {/* Base gradient definitions */}
+            <linearGradient id="shardGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.03)" />
+              <stop offset="50%" stopColor="rgba(255, 255, 255, 0.05)" />
+              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.02)" />
+            </linearGradient>
+            
+            {/* Unique gradients for each fragment */}
+            <linearGradient id="eventsGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.15)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.2)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.1)" />
+            </linearGradient>
+            <linearGradient id="tradingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.15)" />
+              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.2)" />
+              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.1)" />
+            </linearGradient>
+            <linearGradient id="masterclassGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.2)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.15)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.15)" />
+            </linearGradient>
+            <linearGradient id="marketingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.2)" />
+              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.15)" />
+              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.15)" />
+            </linearGradient>
+            <linearGradient id="tradersGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.15)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.2)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.2)" />
+            </linearGradient>
+            
+            {/* Hover gradients */}
+            <linearGradient id="shardHoverGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.4)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.35)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.3)" />
+            </linearGradient>
+            
+            <filter id="brightGlow">
+              <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <filter id="brightGlowSubtle">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            
+            {/* Clip paths for each shard to show image portions */}
+            {shards.map((shard) => (
+              <clipPath key={`clip-${shard.id}`} id={`clip-${shard.id}`}>
+                <polygon points={shard.points} />
+              </clipPath>
             ))}
-          </div>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="flex flex-col lg:flex-row gap-[18px] lg:gap-[30px] px-5 lg:px-0">
-          {/* Left Column - Main Articles */}
-          <div className="flex-1 w-full lg:w-auto lg:max-w-[767px]">
-            {/* Sort/Filter Options - Hidden on mobile */}
-            <div className="hidden lg:flex flex-col sm:flex-row gap-2 sm:gap-[10px] mb-5 w-full sm:w-auto sm:max-w-[521.66px]">
-              {/* Sort Dropdown */}
-              <div className="relative flex-1 sort-dropdown-container">
-                <button
-                  onClick={() => {
-                    setShowSortDropdown(!showSortDropdown);
-                    setShowDateDropdown(false);
+          </defs>
+          
+          {/* Background image clipped to each fragment with variety */}
+          {shards.map((shard, index) => {
+            const padding = isMobile 
+              ? Math.min(containerSize.width * 0.03, containerSize.height * 0.03, 15)
+              : Math.min(containerSize.width * 0.02, containerSize.height * 0.02, 40);
+            const cardWidth = containerSize.width - (padding * 2);
+            const cardHeight = containerSize.height - (padding * 2);
+            // Vary image position for each fragment - reduced on mobile
+            const offsetX = (index % 3) * cardWidth * (isMobile ? 0.1 : 0.15);
+            const offsetY = (index % 2) * cardHeight * (isMobile ? 0.1 : 0.15);
+            const isActive = hoveredShard === shard.id || touchedShard === shard.id;
+            
+            // Calculate fragment center for proper zoom origin
+            let centerX, centerY;
+            if (index === 0) { // Top-left
+              centerX = padding + cardWidth * 0.125;
+              centerY = padding + cardHeight * 0.25;
+            } else if (index === 1) { // Top-center
+              centerX = padding + cardWidth * 0.5;
+              centerY = padding + cardHeight * 0.25;
+            } else if (index === 2) { // Top-right
+              centerX = padding + cardWidth * 0.875;
+              centerY = padding + cardHeight * 0.25;
+            } else if (index === 3) { // Bottom-left
+              centerX = padding + cardWidth * 0.25;
+              centerY = padding + cardHeight * 0.75;
+            } else { // Bottom-right
+              centerX = padding + cardWidth * 0.75;
+              centerY = padding + cardHeight * 0.75;
+            }
+            
+            const scale = isActive ? (isMobile ? 1.15 : 1.2) : 1;
+            const imageX = padding - offsetX;
+            const imageY = padding - offsetY;
+            const imageWidth = cardWidth + offsetX * 2;
+            const imageHeight = cardHeight + offsetY * 2;
+            
+            return (
+              <g key={`img-group-${shard.id}`} clipPath={`url(#clip-${shard.id})`}>
+                <motion.g 
+                  transform={`translate(${centerX}, ${centerY})`}
+                  animate={{
+                    scale: scale,
                   }}
-                  className="w-full px-[18px] py-0 rounded-[10px] flex items-center justify-between"
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.11)',
-                    backdropFilter: 'blur(23px)',
-                    border: '1px solid',
-                    borderImage: 'linear-gradient(153deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 80%), linear-gradient(-34deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 17%) 1',
-                    height: '40px',
-                    cursor: 'pointer',
+                  initial={{
+                    scale: 1,
                   }}
-                >
-                  <span
-                    className="text-[#D1D5DB]"
-                    style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontWeight: 400,
-                      fontSize: '14px',
-                      lineHeight: '1.43em',
-                    }}
-                  >
-                    Sort by: {selectedSortLabel}
-                  </span>
-                  <svg 
-                    width="16" 
-                    height="16" 
-                    viewBox="0 0 24 24" 
-                    fill="none" 
-                    stroke="#D1D5DB" 
-                    strokeWidth="2"
-                    style={{ transform: showSortDropdown ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
-                  >
-                    <path d="M6 9l6 6 6-6" />
-                  </svg>
-                </button>
-                {showSortDropdown && (
-                  <div
-                    className="absolute top-full left-0 right-0 mt-1 rounded-[10px] z-10 overflow-hidden"
-                    style={{
-                      backgroundColor: 'rgba(20, 22, 20, 0.95)',
-                      backdropFilter: 'blur(23px)',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.3)',
-                    }}
-                  >
-                    {sortOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        onClick={() => {
-                          setSortBy(option.value);
-                          setShowSortDropdown(false);
-                        }}
-                        className="w-full px-[18px] py-2.5 text-left hover:bg-white/5 transition-colors"
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                          fontWeight: sortBy === option.value ? 500 : 400,
-                          fontSize: '14px',
-                          lineHeight: '1.43em',
-                          color: sortBy === option.value ? '#A2FE00' : '#D1D5DB',
-                        }}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {/* Date Filter Dropdown */}
-              <div className="relative flex-1 date-dropdown-container">
-                <button
-                  onClick={() => {
-                    setShowDateDropdown(!showDateDropdown);
-                    setShowSortDropdown(false);
-                  }}
-                  className="w-full px-[18px] py-0 rounded-[10px] flex items-center justify-between"
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.11)',
-                    backdropFilter: 'blur(23px)',
-                    border: '1px solid',
-                    borderImage: 'linear-gradient(153deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 80%), linear-gradient(-34deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 17%) 1',
-                    height: '40px',
-                    cursor: 'pointer',
+                  transition={{
+                    duration: 0.6,
+                    ease: [0.25, 0.46, 0.45, 0.94],
                   }}
                 >
-                  <span
-                    className="text-[#D1D5DB]"
+                  <image
+                    href={shard.image || "/images/ai_logo.png"}
+                    x={imageX - centerX}
+                    y={imageY - centerY}
+                    width={imageWidth}
+                    height={imageHeight}
+                    preserveAspectRatio="xMidYMid slice"
+                    opacity={isActive ? 0.7 : 0.3}
                     style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontWeight: 400,
-                      fontSize: '14px',
-                      lineHeight: '1.43em',
+                      transition: 'opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
                     }}
-                  >
-                    Date: {selectedDateLabel}
-                  </span>
-                  <svg 
-                    width="16" 
-                    height="16" 
-                    viewBox="0 0 24 24" 
-                    fill="none" 
-                    stroke="#D1D5DB" 
-                    strokeWidth="2"
-                    style={{ transform: showDateDropdown ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
-                  >
-                    <path d="M6 9l6 6 6-6" />
-                  </svg>
-                </button>
-                {showDateDropdown && (
-                  <div
-                    className="absolute top-full left-0 right-0 mt-1 rounded-[10px] z-10 overflow-hidden"
-                    style={{
-                      backgroundColor: 'rgba(20, 22, 20, 0.95)',
-                      backdropFilter: 'blur(23px)',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.3)',
-                    }}
-                  >
-                    {dateFilterOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        onClick={() => {
-                          setDateFilter(option.value);
-                          setShowDateDropdown(false);
-                        }}
-                        className="w-full px-[18px] py-2.5 text-left hover:bg-white/5 transition-colors"
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                          fontWeight: dateFilter === option.value ? 500 : 400,
-                          fontSize: '14px',
-                          lineHeight: '1.43em',
-                          color: dateFilter === option.value ? '#A2FE00' : '#D1D5DB',
-                        }}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Featured Carousel */}
-            <div className="-mx-5 lg:mx-0 px-5 lg:px-0">
-              <FeaturedCarousel articles={featuredArticles} />
-            </div>
-
-            {/* Articles Grid - Hidden on mobile, shown on desktop */}
-            <div className="hidden lg:block space-y-5">
-              {paginatedArticles.length > 0 ? (
-                <div className="grid grid-cols-2 gap-4">
-                  {paginatedArticles.map((article) => (
-                  <Link
-                    key={article.id}
-                    href={`/article/${article.id}`}
-                    className="rounded-[10px] overflow-hidden p-5"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      backdropFilter: 'blur(15px)',
-                    }}
-                  >
-                    <div
-                      className="rounded-[6px] mb-4 overflow-hidden h-[187px]"
-                      style={{
-                        width: '100%',
-                        backgroundColor: '#2D2D2D',
-                        position: 'relative',
-                      }}
-                    >
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          display: 'block',
-                        }}
-                      />
-                    </div>
-                    <div className="mb-1">
-                      <span
-                        className="text-[#BED8C2] text-sm"
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                          fontWeight: 400,
-                          lineHeight: '1.71em',
-                          textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
-                        }}
-                      >
-                        {article.category}
-                      </span>
-                    </div>
-                    <h3
-                      className="text-[#F3F4F6] mb-2 line-clamp-2 text-xl"
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 500,
-                        lineHeight: '1.28em',
-                      }}
-                    >
-                      {article.title}
-                    </h3>
-                    <p
-                      className="text-[#595959] text-xs"
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 400,
-                        fontSize: '12px',
-                        lineHeight: '1.67em',
-                      }}
-                    >
-                      {article.date}
-                    </p>
-                  </Link>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-10">
-                  <p
-                    className="text-[#9CA3AF]"
-                    style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontSize: '16px',
-                    }}
-                  >
-                    No articles found matching your filters.
-                  </p>
-                </div>
-              )}
-
-              {/* Pagination */}
-              {totalPages > 0 && (
-                <div className="flex items-center gap-1 justify-center mt-5">
-                  {currentPage > 1 && (
-                    <button
-                      onClick={() => setCurrentPage(currentPage - 1)}
-                      className="h-9 px-4 pl-4 pr-[10px] rounded-[6px] flex items-center gap-1"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0)',
-                        color: '#F3F4F6',
-                      }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M15 18l-6-6 6-6" />
-                      </svg>
-                      <span
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                          fontWeight: 500,
-                          fontSize: '12px',
-                          lineHeight: '1.67em',
-                        }}
-                      >
-                        Previous
-                      </span>
-                    </button>
-                  )}
-                  {getPageNumbers().map((page, index) => (
-                    page === '...' ? (
-                      <button key={`ellipsis-${index}`} className="w-9 h-9 flex items-center justify-center">
-                        <span className="text-[#F3F4F6]">...</span>
-                      </button>
-                    ) : (
-                      <button
-                        key={page}
-                        onClick={() => setCurrentPage(page as number)}
-                        className="w-10 h-9 rounded-[6px] flex items-center justify-center"
-                        style={{
-                          backgroundColor: currentPage === page ? '#A2FE00' : 'rgba(255, 255, 255, 0)',
-                          color: currentPage === page ? '#090B09' : '#F3F4F6',
-                        }}
-                      >
-                        {page}
-                      </button>
-                    )
-                  ))}
-                  {currentPage < totalPages && (
-                    <button
-                      onClick={() => setCurrentPage(currentPage + 1)}
-                      className="h-9 px-4 pl-4 pr-[10px] rounded-[6px] flex items-center gap-1"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0)',
-                        color: '#F3F4F6',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                          fontWeight: 500,
-                          fontSize: '12px',
-                          lineHeight: '1.67em',
-                        }}
-                      >
-                        Next
-                      </span>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M9 18l6-6-6-6" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Sidebar */}
-          <aside className="flex-shrink-0 w-full lg:w-auto lg:max-w-[490.66px]">
-            <div className="space-y-4 lg:space-y-[25px] mt-[18px] lg:mt-0">
-              {/* Featured Section */}
-              <div
-                className="rounded-[10px] p-5"
+                  />
+                </motion.g>
+              </g>
+            );
+          })}
+          
+          {shards.map((shard, index) => {
+            const isHovered = hoveredShard === shard.id;
+            const isTouched = touchedShard === shard.id;
+            const isActive = isHovered || isTouched;
+            return (
+              <polygon
+                key={shard.id}
+                points={shard.points}
+                fill={isActive ? "url(#shardHoverGradient)" : `url(#${shard.gradientId || 'shardGradient'})`}
+                stroke={isActive ? "rgba(155, 244, 1, 0.7)" : "rgba(255, 255, 255, 0.2)"}
+                strokeWidth={isActive ? (isMobile ? "2.5" : "3") : (isMobile ? "1.5" : "2")}
                 style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  backdropFilter: 'blur(15px)',
+                  transition: 'fill 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), stroke 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), stroke-width 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                  filter: isActive ? 'url(#brightGlow)' : 'url(#brightGlowSubtle)',
+                  opacity: isActive ? 1 : 0.95,
+                  transformOrigin: 'center',
+                  animation: `fragmentFadeIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${index * 0.1}s forwards`,
+                }}
+              />
+            );
+          })}
+          
+          {/* Text labels for each fragment */}
+          {shards.map((shard, index) => {
+            const isHovered = hoveredShard === shard.id;
+            const isTouched = touchedShard === shard.id;
+            const isActive = isHovered || isTouched;
+            const padding = isMobile 
+              ? Math.min(containerSize.width * 0.03, containerSize.height * 0.03, 15)
+              : Math.min(containerSize.width * 0.02, containerSize.height * 0.02, 40);
+            const cardWidth = containerSize.width - (padding * 2);
+            const cardHeight = containerSize.height - (padding * 2);
+            
+            // Calculate center of each fragment based on its position
+            let textX, textY;
+            if (index === 0) { // Top-left - Events
+              textX = padding + cardWidth * 0.125;
+              textY = padding + cardHeight * 0.25;
+            } else if (index === 1) { // Top-center - Trading Journal
+              textX = padding + cardWidth * 0.5;
+              textY = padding + cardHeight * 0.25;
+            } else if (index === 2) { // Top-right - Masterclass
+              textX = padding + cardWidth * 0.875;
+              textY = padding + cardHeight * 0.25;
+            } else if (index === 3) { // Bottom-left - Marketing
+              textX = padding + cardWidth * 0.25;
+              textY = padding + cardHeight * 0.75;
+            } else { // Bottom-right - Professional Traders
+              textX = padding + cardWidth * 0.75;
+              textY = padding + cardHeight * 0.75;
+            }
+            
+            // Responsive font size - bigger and more readable
+            const baseFontSize = isMobile
+              ? Math.min(containerSize.width * 0.04, containerSize.height * 0.045, 18)
+              : Math.min(containerSize.width * 0.028, containerSize.height * 0.035, 28);
+            const fontSize = isActive ? baseFontSize * 1.2 : baseFontSize;
+            
+            return (
+              <text
+                key={`text-${shard.id}`}
+                x={textX}
+                y={textY}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fontSize={fontSize}
+                fontWeight={isActive ? "700" : "600"}
+                fill={isActive ? "rgba(155, 244, 1, 1)" : "rgba(255, 255, 255, 0.9)"}
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  transition: 'font-size 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), fill 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), text-shadow 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), font-weight 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                  pointerEvents: 'none',
+                  userSelect: 'none',
+                  letterSpacing: isMobile ? '0.03em' : '0.05em',
+                  textShadow: isActive 
+                    ? '0 0 20px rgba(155, 244, 1, 0.5), 0 0 40px rgba(155, 244, 1, 0.3)' 
+                    : '0 2px 10px rgba(0, 0, 0, 0.5)',
                 }}
               >
-                <h2
-                  className="text-white mb-4 text-[22px]"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontWeight: 700,
-                    lineHeight: '1.02em',
-                  }}
-                >
-                  Featured
-                </h2>
-                <img
-                  src="/images/carousel/featured-article-3.png"
-                  alt="US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement."
-                  className="rounded-[6px] mb-4 object-cover w-full h-[187px]"
-                />
-                <div className="mb-1">
-                  <span
-                    className="text-[#BED8C2] text-sm"
-                    style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontWeight: 400,
-                      lineHeight: '1.71em',
-                      textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
-                    }}
-                  >
-                    News - Breaking News
-                  </span>
-                </div>
-                <h3
-                  className="text-[#F3F4F6] mb-2 text-xl"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontWeight: 500,
-                    lineHeight: '1.28em',
-                  }}
-                >
-                  US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement.
-                </h3>
-                <p
-                  className="text-[#595959] text-xs mb-3"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontWeight: 400,
-                    fontSize: '12px',
-                    lineHeight: '1.67em',
-                  }}
-                >
-                  October 26, 2025 | 18:35 WIB
-                </p>
-                <p
-                  className="text-[#9CA3AF] text-sm"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontWeight: 400,
-                    fontSize: '12px',
-                    lineHeight: '1.67em',
-                  }}
-                >
-                  The US and China have reached an initial consensus on issues of exports, fentanyl, and shipping tariffs, paving the way for Trump and Xi to finalize a major trade deal that could ease global tensions.
-          </p>
-        </div>
+                {shard.label}
+              </text>
+            );
+          })}
+        </svg>
 
-              {/* Top Trending Articles */}
-              <div
-                className="rounded-[10px] p-5"
+        {/* Interactive Shard Overlays - for click detection */}
+        <svg 
+          className="absolute inset-0 w-full h-full"
+          viewBox={`0 0 ${containerSize.width} ${containerSize.height}`}
+          preserveAspectRatio="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ pointerEvents: 'all', zIndex: 2 }}
+        >
+          {shards.map((shard) => {
+            return (
+              <polygon
+                key={`${shard.id}-interactive`}
+                points={shard.points}
+                fill="transparent"
                 style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  backdropFilter: 'blur(15px)',
+                  cursor: 'pointer',
+                  transition: 'all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                  touchAction: 'manipulation',
                 }}
-              >
-                <h2
-                  className="text-white mb-4 text-[22px]"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontWeight: 700,
-                    lineHeight: '1.02em',
-                  }}
-                >
-                  Top Trending Articles
-                </h2>
-                <div className="space-y-3">
-                  {trendingArticles.map((article) => (
-                    <div key={article.id} className="flex gap-3">
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        className="rounded-[8px] flex-shrink-0 w-[81px] h-[73px] object-cover"
-                        style={{
-                          backgroundColor: '#2D2D2D',
-                        }}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="mb-1">
-                          <span
-                            className="text-[#BED8C2] text-sm"
-                            style={{
-                              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                              fontWeight: 400,
-                              lineHeight: '1.71em',
-                              textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
-                            }}
-                          >
-                            {article.category}
-                          </span>
-                        </div>
-                        <h3
-                          className="text-[#F3F4F6] line-clamp-2 text-base"
-                          style={{
-                            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                            fontWeight: 500,
-                            lineHeight: '1.28em',
-                          }}
-                        >
-                          {article.title}
-                        </h3>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
+                onMouseEnter={() => !isMobile && setHoveredShard(shard.id)}
+                onMouseLeave={() => !isMobile && setHoveredShard(null)}
+                onTouchStart={() => {
+                  setTouchedShard(shard.id);
+                  setHoveredShard(shard.id);
+                }}
+                onTouchEnd={() => {
+                  setTimeout(() => {
+                    setTouchedShard(null);
+                    setHoveredShard(null);
+                  }, 100);
+                }}
+                onClick={() => handleShardClick(shard)}
+              />
+            );
+          })}
+        </svg>
+      </motion.div>
 
-        {/* Mobile Articles Grid - Appears after sidebar, before footer */}
-        <div className="lg:hidden px-5 mt-[18px]">
-          <div className="space-y-[18px]">
-            {paginatedArticles.length > 0 ? (
-              <div className="grid grid-cols-1 gap-[18px]">
-                {paginatedArticles.map((article) => (
-                <Link
-                  key={article.id}
-                  href={`/article/${article.id}`}
-                  className="rounded-[10px] overflow-hidden p-4"
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    backdropFilter: 'blur(15px)',
-                  }}
-                >
-                  <div
-                    className="rounded-[6px] mb-4 overflow-hidden h-[140px]"
-                    style={{
-                      width: '100%',
-                      backgroundColor: '#2D2D2D',
-                      position: 'relative',
-                    }}
-                  >
-                    <img
-                      src={article.image}
-                      alt={article.title}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        display: 'block',
-                      }}
-                    />
-                  </div>
-                  <div className="mb-1">
-                    <span
-                      className="text-[#BED8C2] text-xs"
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 400,
-                        lineHeight: '1.71em',
-                        textShadow: '0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)',
-                      }}
-                    >
-                      {article.category}
-                    </span>
-                  </div>
-                  <h3
-                    className="text-[#F3F4F6] mb-2 line-clamp-2 text-base"
-                    style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontWeight: 500,
-                      lineHeight: '1.28em',
-                    }}
-                  >
-                    {article.title}
-                  </h3>
-                  <p
-                    className="text-[#595959] text-xs"
-                    style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontWeight: 400,
-                      fontSize: '12px',
-                      lineHeight: '1.67em',
-                    }}
-                  >
-                    {article.date}
-                    </p>
-                </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-10">
-                <p
-                  className="text-[#9CA3AF]"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontSize: '16px',
-                  }}
-                >
-                  No articles found matching your filters.
-                </p>
-              </div>
-            )}
+      {/* Content Overlay - centered in front of the fractured card */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 3 }}>
+        <motion.div 
+          className="text-center max-w-4xl mx-auto px-5"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+        >
+          {/* Logo */}
+          <motion.div 
+            className="mb-8 flex justify-center"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ 
+              opacity: 1, 
+              scale: 1,
+              y: [0, -10, 0],
+            }}
+            transition={{ 
+              opacity: { duration: 0.6, delay: 0.2, ease: "easeOut" },
+              scale: { duration: 0.6, delay: 0.2, ease: "easeOut" },
+              y: {
+                duration: 4,
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: 1,
+              }
+            }}
+          >
+            <img
+              src="/images/ai_logo.png"
+              alt="Alpha Intel"
+              className="mb-4 px-4"
+              style={{
+                maxWidth: isMobile ? '280px' : '400px',
+                width: '100%',
+                height: 'auto',
+                filter: 'drop-shadow(0 4px 20px rgba(155, 244, 1, 0.3))',
+              }}
+            />
+          </motion.div>
 
-            {/* Pagination - Mobile */}
-            {totalPages > 0 && (
-              <div className="flex items-center gap-1 justify-center mt-5">
-                {currentPage > 1 && (
-                  <button
-                    onClick={() => setCurrentPage(currentPage - 1)}
-                    className="h-9 px-4 pl-4 pr-[10px] rounded-[6px] flex items-center gap-1"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0)',
-                      color: '#F3F4F6',
-                    }}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M15 18l-6-6 6-6" />
-                    </svg>
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 500,
-                        fontSize: '12px',
-                        lineHeight: '1.67em',
-                      }}
-                    >
-                      Previous
-                    </span>
-                  </button>
-                )}
-                {getPageNumbers().map((page, index) => (
-                  page === '...' ? (
-                    <button key={`ellipsis-mobile-${index}`} className="w-9 h-9 flex items-center justify-center">
-                      <span className="text-[#F3F4F6]">...</span>
-                    </button>
-                  ) : (
-                    <button
-                      key={page}
-                      onClick={() => setCurrentPage(page as number)}
-                      className="w-10 h-9 rounded-[6px] flex items-center justify-center"
-                      style={{
-                        backgroundColor: currentPage === page ? '#A2FE00' : 'rgba(255, 255, 255, 0)',
-                        color: currentPage === page ? '#090B09' : '#F3F4F6',
-                      }}
-                    >
-                      {page}
-                    </button>
-                  )
-                ))}
-                {currentPage < totalPages && (
-                  <button
-                    onClick={() => setCurrentPage(currentPage + 1)}
-                    className="h-9 px-4 pl-4 pr-[10px] rounded-[6px] flex items-center gap-1"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0)',
-                      color: '#F3F4F6',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 500,
-                        fontSize: '12px',
-                        lineHeight: '1.67em',
-                      }}
-                    >
-                      Next
-                    </span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M9 18l6-6-6-6" />
-                    </svg>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+          {/* Coming Soon Message */}
+          <motion.h2
+            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-white px-4"
+            style={{
+              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+              fontWeight: 700,
+              lineHeight: '1.2em',
+              letterSpacing: isMobile ? '0em' : '-0.01em',
+              textShadow: '0 2px 20px rgba(0, 0, 0, 0.5), 0 0 40px rgba(155, 244, 1, 0.2)',
+            }}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ 
+              opacity: 1, 
+              y: [0, -8, 0],
+            }}
+            transition={{ 
+              opacity: { duration: 0.8, delay: 0.4, ease: "easeOut" },
+              y: {
+                duration: 3.5,
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: 1.2,
+              }
+            }}
+          >
+            Coming Soon
+          </motion.h2>
+        </motion.div>
       </div>
     </div>
   );
