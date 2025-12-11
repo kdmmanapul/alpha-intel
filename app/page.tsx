@@ -14,6 +14,43 @@ interface Shard {
 }
 
 // ============================================
+// MODAL CONTENT CONFIGURATION
+// ============================================
+// Define the title, description, and button text for each shard's modal
+const modalContent = {
+  'events': {
+    title: 'Events',
+    description: 'Stay updated with our latest trading events, webinars, and workshops. Join our community of traders and learn from industry experts.',
+    buttonText: 'Learn More',
+    buttonLink: '/demo',
+  },
+  'news': {
+    title: 'News & Updates',
+    description: 'Get the latest news and updates from the trading world. Stay informed about market trends, analysis, and breaking news.',
+    buttonText: 'View News',
+    buttonLink: '/demo',
+  },
+  'trading-futures': {
+    title: 'Trading Futures',
+    description: 'Master the art of futures trading with our comprehensive guides and expert insights. Learn advanced strategies and techniques.',
+    buttonText: 'Explore Futures',
+    buttonLink: '/demo',
+  },
+  'trading-journal': {
+    title: 'Trading Journal',
+    description: 'Track your trades, analyze your performance, and improve your trading strategy with our advanced journaling tools.',
+    buttonText: 'Start Journaling',
+    buttonLink: '/demo',
+  },
+  'professional-traders': {
+    title: 'Professional Traders',
+    description: 'Connect with professional traders and access exclusive resources. Join our elite community and take your trading to the next level.',
+    buttonText: 'Join Community',
+    buttonLink: '/demo',
+  },
+};
+
+// ============================================
 // IMAGE POSITION & SIZE CONFIGURATION
 // ============================================
 // Adjust the position and size of each image individually
@@ -168,6 +205,9 @@ export default function ComingSoon() {
   const shards = generateShards();
 
   const handleShardClick = (shard: Shard) => {
+    // Get modal content based on shard ID, fallback to events if not found
+    const content = modalContent[shard.id as keyof typeof modalContent] || modalContent['events'];
+    
     openModal({
       component: (
         <div className="text-center">
@@ -178,18 +218,20 @@ export default function ComingSoon() {
               color: '#F3F4F6',
             }}
           >
-            {shard.label}
+            {content.title}
           </h2>
           <p
-            className="text-[#9CA3AF] mb-6"
+            className="text-[#9CA3AF] mb-6 leading-relaxed"
             style={{
               fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+              fontSize: '15px',
+              lineHeight: '1.6',
             }}
           >
-            You clicked on {shard.label}! This is a modal that opens when you interact with the fragments.
+            {content.description}
           </p>
           <Link
-            href="/demo"
+            href={content.buttonLink}
             className="inline-block px-6 py-3 rounded-[10px] transition-all hover:scale-105"
             style={{
               fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
@@ -199,7 +241,7 @@ export default function ComingSoon() {
               color: '#090B09',
             }}
           >
-            View Demo
+            {content.buttonText}
           </Link>
         </div>
       ),
