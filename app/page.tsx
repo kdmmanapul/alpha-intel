@@ -13,6 +13,59 @@ interface Shard {
   gradientId?: string;
 }
 
+// ============================================
+// IMAGE POSITION & SIZE CONFIGURATION
+// ============================================
+// Adjust the position and size of each image individually
+// Position offsets: positive values move right/down, negative values move left/up
+// Size multipliers: 1.0 = default size, >1.0 = larger, <1.0 = smaller
+// Background position: 'center', 'top', 'bottom', 'left', 'right', or custom like '30% 40%'
+// Background size: 'cover', 'contain', or custom like '150%' or '200% 150%'
+const imageConfig = {
+  'events': {
+    // Desktop SVG image settings
+    xOffset: 0,        // Horizontal position offset (pixels)
+    yOffset: 0,        // Vertical position offset (pixels)
+    widthMultiplier: 1.0,  // Size multiplier (1.0 = 100%, 1.5 = 150%, etc.)
+    heightMultiplier: 1.0,
+    // Mobile background image settings
+    backgroundPosition: 'center',  // 'center', 'top', 'bottom', 'left', 'right', or 'x% y%'
+    backgroundSize: 'cover',       // 'cover', 'contain', or custom like '150%'
+  },
+  'news': {
+    xOffset: -100,
+    yOffset: 0,
+    widthMultiplier: 0.7,
+    heightMultiplier: 0.7,
+    backgroundPosition: 'center',
+    backgroundSize: 'cover',
+  },
+  'trading-futures': {
+    xOffset: 75,
+    yOffset: 0,
+    widthMultiplier: 0.6,
+    heightMultiplier: 1.0,
+    backgroundPosition: 'center',
+    backgroundSize: 'cover',
+  },
+  'trading-journal': {
+    xOffset: 0,
+    yOffset: 0,
+    widthMultiplier: 0.85,
+    heightMultiplier: 0.85,
+    backgroundPosition: 'center',
+    backgroundSize: 'cover',
+  },
+  'professional-traders': {
+    xOffset: 0,
+    yOffset: 0,
+    widthMultiplier: 1.0,
+    heightMultiplier: 1.0,
+    backgroundPosition: 'center',
+    backgroundSize: 'cover',
+  },
+};
+
 export default function ComingSoon() {
   const [hoveredShard, setHoveredShard] = useState<string | null>(null);
   const [touchedShard, setTouchedShard] = useState<string | null>(null);
@@ -70,39 +123,39 @@ export default function ComingSoon() {
       // Top-left fragment - Events
       {
         id: 'events',
-        label: 'Events',
-        image: '/images/carousel/featured-article-1.png',
+        label: '',
+        image: '/images/comingsoon/events.jpg',
         gradientId: 'eventsGradient',
         points: `${startX},${startY} ${quarterX1},${startY} ${quarterX1},${quarterY} ${startX},${quarterY}`,
       },
       // Top-center fragment - Trading Journal
       {
-        id: 'trading-journal',
-        label: 'Trading Journal',
-        image: '/images/carousel/featured-article-1.png',
+        id: 'news',
+        label: '',
+        image: '/images/comingsoon/news.jpg',
         gradientId: 'tradingGradient',
         points: `${quarterX1},${startY} ${quarterX2},${startY} ${centerX},${quarterY} ${quarterX1},${quarterY}`,
       },
       // Top-right fragment - Masterclass
       {
-        id: 'masterclass',
-        label: 'Masterclass',
-        image: '/images/carousel/featured-article-1.png',
+        id: 'trading-futures',
+        label: '',
+        image: '/images/comingsoon/trading_futures.jpg',
         gradientId: 'masterclassGradient',
         points: `${quarterX2},${startY} ${endX},${startY} ${endX},${quarterY} ${centerX},${quarterY}`,
       },
       // Bottom-left fragment - Marketing
       {
-        id: 'marketing',
-        label: 'Marketing',
-        image: '/images/carousel/featured-article-1.png',
+        id: 'trading-journal',
+        label: '',
+        image: '/images/comingsoon/trading_journal.jpg',
         gradientId: 'marketingGradient',
         points: `${startX},${quarterY} ${centerX},${quarterY} ${centerX},${endY} ${startX},${endY}`,
       },
       // Bottom-right fragment - Professional Traders
       {
         id: 'professional-traders',
-        label: 'Professional Traders',
+        label: '',
         image: '/images/contact_us_bg.png',
         gradientId: 'tradersGradient',
         points: `${centerX},${quarterY} ${endX},${quarterY} ${endX},${endY} ${centerX},${endY}`,
@@ -249,7 +302,7 @@ export default function ComingSoon() {
                 <motion.div
                   className="absolute inset-0"
                   animate={{
-                    scale: isActive ? 1.1 : 1,
+                    scale: isActive ? 1.15 : 1,
                   }}
                   transition={{
                     duration: 0.6,
@@ -257,9 +310,9 @@ export default function ComingSoon() {
                   }}
                   style={{
                     backgroundImage: `url(${shard.image || "/images/ai_logo.png"})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    opacity: isActive ? 0.4 : 0.2,
+                    backgroundSize: (imageConfig[shard.id as keyof typeof imageConfig] || imageConfig['events']).backgroundSize,
+                    backgroundPosition: (imageConfig[shard.id as keyof typeof imageConfig] || imageConfig['events']).backgroundPosition,
+                    opacity: 1.0,
                   }}
                 />
                 
@@ -267,7 +320,9 @@ export default function ComingSoon() {
                 <div 
                   className="absolute inset-0"
                   style={{
-                    background: `linear-gradient(135deg, ${gradientMap[shard.gradientId || 'eventsGradient']} 0%, rgba(0, 0, 0, 0.5) 100%)`,
+                    background: `linear-gradient(135deg, ${gradientMap[shard.gradientId || 'eventsGradient']} 0%, rgba(0, 0, 0, 0.3) 100%)`,
+                    opacity: isActive ? 0.3 : 0.5,
+                    transition: 'opacity 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
                   }}
                 />
                 
@@ -337,29 +392,29 @@ export default function ComingSoon() {
             
             {/* Unique gradients for each fragment */}
             <linearGradient id="eventsGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.15)" />
-              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.2)" />
-              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.1)" />
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.08)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.1)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.05)" />
             </linearGradient>
             <linearGradient id="tradingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.15)" />
-              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.2)" />
-              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.1)" />
+              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.08)" />
+              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.1)" />
+              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.05)" />
             </linearGradient>
             <linearGradient id="masterclassGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.2)" />
-              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.15)" />
-              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.15)" />
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.1)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.08)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.08)" />
             </linearGradient>
             <linearGradient id="marketingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.2)" />
-              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.15)" />
-              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.15)" />
+              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.1)" />
+              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.08)" />
+              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.08)" />
             </linearGradient>
             <linearGradient id="tradersGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.15)" />
-              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.2)" />
-              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.2)" />
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.08)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.1)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.1)" />
             </linearGradient>
             
             {/* Hover gradients */}
@@ -392,71 +447,44 @@ export default function ComingSoon() {
             ))}
           </defs>
           
-          {/* Background image clipped to each fragment with variety */}
+          {/* Background image clipped to each fragment - each image fits its shard */}
           {shards.map((shard, index) => {
-            const padding = isMobile 
-              ? Math.min(containerSize.width * 0.03, containerSize.height * 0.03, 15)
-              : Math.min(containerSize.width * 0.02, containerSize.height * 0.02, 40);
-            const cardWidth = containerSize.width - (padding * 2);
-            const cardHeight = containerSize.height - (padding * 2);
-            // Vary image position for each fragment - reduced on mobile
-            const offsetX = (index % 3) * cardWidth * (isMobile ? 0.1 : 0.15);
-            const offsetY = (index % 2) * cardHeight * (isMobile ? 0.1 : 0.15);
-            const isActive = hoveredShard === shard.id || touchedShard === shard.id;
+            // Parse polygon points to calculate bounding box
+            const points = shard.points.split(' ').map(p => {
+              const [x, y] = p.split(',').map(Number);
+              return { x, y };
+            });
             
-            // Calculate fragment center for proper zoom origin
-            let centerX, centerY;
-            if (index === 0) { // Top-left
-              centerX = padding + cardWidth * 0.125;
-              centerY = padding + cardHeight * 0.25;
-            } else if (index === 1) { // Top-center
-              centerX = padding + cardWidth * 0.5;
-              centerY = padding + cardHeight * 0.25;
-            } else if (index === 2) { // Top-right
-              centerX = padding + cardWidth * 0.875;
-              centerY = padding + cardHeight * 0.25;
-            } else if (index === 3) { // Bottom-left
-              centerX = padding + cardWidth * 0.25;
-              centerY = padding + cardHeight * 0.75;
-            } else { // Bottom-right
-              centerX = padding + cardWidth * 0.75;
-              centerY = padding + cardHeight * 0.75;
-            }
+            // Calculate bounding box
+            const minX = Math.min(...points.map(p => p.x));
+            const maxX = Math.max(...points.map(p => p.x));
+            const minY = Math.min(...points.map(p => p.y));
+            const maxY = Math.max(...points.map(p => p.y));
             
-            const scale = isActive ? (isMobile ? 1.15 : 1.2) : 1;
-            const imageX = padding - offsetX;
-            const imageY = padding - offsetY;
-            const imageWidth = cardWidth + offsetX * 2;
-            const imageHeight = cardHeight + offsetY * 2;
+            // Calculate center and dimensions
+            const centerX = (minX + maxX) / 2;
+            const centerY = (minY + maxY) / 2;
+            const baseWidth = maxX - minX;
+            const baseHeight = maxY - minY;
+            
+            // Apply individual image configuration
+            const config = imageConfig[shard.id as keyof typeof imageConfig] || imageConfig['events'];
+            const width = baseWidth * config.widthMultiplier;
+            const height = baseHeight * config.heightMultiplier;
+            const x = minX + (baseWidth - width) / 2 + config.xOffset;
+            const y = minY + (baseHeight - height) / 2 + config.yOffset;
             
             return (
               <g key={`img-group-${shard.id}`} clipPath={`url(#clip-${shard.id})`}>
-                <motion.g 
-                  transform={`translate(${centerX}, ${centerY})`}
-                  animate={{
-                    scale: scale,
-                  }}
-                  initial={{
-                    scale: 1,
-                  }}
-                  transition={{
-                    duration: 0.6,
-                    ease: [0.25, 0.46, 0.45, 0.94],
-                  }}
-                >
-                  <image
-                    href={shard.image || "/images/ai_logo.png"}
-                    x={imageX - centerX}
-                    y={imageY - centerY}
-                    width={imageWidth}
-                    height={imageHeight}
-                    preserveAspectRatio="xMidYMid slice"
-                    opacity={isActive ? 0.7 : 0.3}
-                    style={{
-                      transition: 'opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
-                    }}
-                  />
-                </motion.g>
+                <image
+                  href={shard.image || "/images/ai_logo.png"}
+                  x={x}
+                  y={y}
+                  width={width}
+                  height={height}
+                  preserveAspectRatio="xMidYMid slice"
+                  opacity={1.0}
+                />
               </g>
             );
           })}
@@ -475,7 +503,7 @@ export default function ComingSoon() {
                 style={{
                   transition: 'fill 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), stroke 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), stroke-width 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
                   filter: isActive ? 'url(#brightGlow)' : 'url(#brightGlowSubtle)',
-                  opacity: isActive ? 1 : 0.95,
+                  opacity: isActive ? 0.4 : 0.15,
                   transformOrigin: 'center',
                   animation: `fragmentFadeIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${index * 0.1}s forwards`,
                 }}
