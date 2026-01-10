@@ -16,9 +16,9 @@ export async function GET(request: NextRequest) {
 
   let query = supabase.from("articles").select("*");
 
-  if (status) {
+  if (status && status !== "all") {
     query = query.eq("status", status);
-  } else {
+  } else if (!status) {
     query = query.eq("status", "published");
   }
 

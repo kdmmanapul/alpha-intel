@@ -774,29 +774,41 @@ export default function Demo() {
             {/* Admin Create Button and Sort/Filter Options - Hidden on mobile */}
             <div className="hidden lg:flex flex-col sm:flex-row gap-2 sm:gap-[10px] mb-5 w-full sm:w-auto items-center justify-between">
               {isAdmin && (
-                <Link
-                  href="/article/create"
-                  className="px-4 py-2 rounded-lg text-black font-medium text-sm transition-colors flex items-center gap-2"
-                  style={{
-                    background:
-                      "linear-gradient(90deg, #008B01 0%, #9BF401 100%)",
-                    fontFamily:
-                      "var(--font-space-grotesk), system-ui, sans-serif",
-                  }}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/article/manage"
+                    className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                    style={{
+                      backgroundColor: "rgba(162, 254, 0, 0.1)",
+                      border: "1px solid #A2FE00",
+                      color: "#A2FE00",
+                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    }}
                   >
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                  </svg>
-                  Create Article
-                </Link>
+                    Manage Articles
+                  </Link>
+                  <Link
+                    href="/article/create"
+                    className="px-4 py-2 rounded-lg text-black font-medium text-sm transition-colors flex items-center gap-2"
+                    style={{
+                      background: "linear-gradient(90deg, #008B01 0%, #9BF401 100%)",
+                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    }}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Create Article
+                  </Link>
+                </div>
               )}
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-[10px] sm:max-w-[521.66px]">
                 {/* Sort Dropdown */}
