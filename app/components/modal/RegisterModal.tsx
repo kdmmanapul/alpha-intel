@@ -41,7 +41,7 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "discord",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/demo`,
       },
     });
 
