@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useModal } from "./modal/ModalProvider";
+import { useAuthContext } from "./auth/AuthProvider";
 import LoginModalContent from "./modal/LoginModal";
 import RegisterModalContent from "./modal/RegisterModal";
 
@@ -14,6 +15,7 @@ interface LeftSideNavProps {
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const [darkMode, setDarkMode] = useState(false);
   const { openModal, closeModal } = useModal();
+  const { user, loading, signOut } = useAuthContext();
 
   const handleDarkModeToggle = () => {
     setDarkMode(!darkMode);
@@ -66,119 +68,180 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
       )}
       <div className="flex flex-col h-full">
         {/* User Section */}
-        <div className="pt-[30px] px-5 pb-0" style={{ width: "256px", height: "194px" }}>
-          {/* User Avatar and Welcome */}
-          <div className="flex items-start gap-[6px] mb-6">
-            <div className="relative flex-shrink-0">
-              <div className="w-[42px] h-[42px] rounded-full flex items-center justify-center">
-                <div className="w-[35px] h-[35px] rounded-full flex items-center justify-center relative overflow-hidden">
-                  <Image
-                    src="/images/login_icon.png"
-                    alt="Login Icon"
-                    fill
-                    className="object-contain"
-                  />
+        <div className="pt-[30px] px-5 pb-0" style={{ width: "256px", minHeight: "194px" }}>
+          {!loading && user ? (
+            <>
+              {/* Logged In State */}
+              <div className="flex items-start gap-[6px] mb-6">
+                <div className="relative flex-shrink-0">
+                  <div className="w-[42px] h-[42px] rounded-full bg-[#A2FE00] flex items-center justify-center">
+                    <span className="text-[#090B09] font-bold text-lg">
+                      {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-col">
+                  <p
+                    className="text-[#F3F4F6] mb-0"
+                    style={{
+                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                      fontWeight: 500,
+                      fontSize: "16px",
+                      lineHeight: "1.75em",
+                    }}>
+                    Welcome, {user.user_metadata?.name?.split(' ')[0] || 'User'}!
+                  </p>
+                  <p
+                    className="text-[#9CA3AF] truncate max-w-[160px]"
+                    style={{
+                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                      fontWeight: 400,
+                      fontSize: "12px",
+                      lineHeight: "1.67em",
+                    }}>
+                    {user.email}
+                  </p>
                 </div>
               </div>
-            </div>
-            <div className="flex flex-col">
-              <p
-                className="text-[#F3F4F6] mb-0"
-                style={{
-                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                  fontWeight: 500,
-                  fontSize: "16px",
-                  lineHeight: "1.75em",
-                }}>
-                Welcome, Guest!
-              </p>
-              <p
-                className="text-[#9CA3AF]"
-                style={{
-                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                  fontWeight: 400,
-                  fontSize: "12px",
-                  lineHeight: "1.67em",
-                }}>
-                Please Log in or Register
-              </p>
-            </div>
-          </div>
 
-          {/* Log In Button */}
-          <button
-            onClick={handleLoginClick}
-            className="block mb-2 w-[216px] rounded-[10px] text-center flex items-center justify-center"
-            style={{
-              background:
-                "linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)",
-              // border: '1px solid',
-              borderImage:
-                "linear-gradient(0deg, rgba(49, 130, 0, 1) 0%, rgba(45, 115, 2, 1) 100%) 1",
-              boxShadow:
-                "0px 0px 0px 2px rgba(212, 255, 185, 0.18), inset 0px -2px 1px 0px rgba(39, 103, 0, 1), inset 0px 1px 1px 0px rgba(255, 255, 255, 0.4)",
-              padding: "8px 20px",
-            }}>
-            <span
-              className="text-[#090B09]"
-              style={{
-                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                fontWeight: 500,
-                fontSize: "14px",
-                lineHeight: "1.7142857142857142em",
-                textAlign: "center",
-              }}>
-              Log In
-            </span>
-          </button>
+              {/* Sign Out Button */}
+              <button
+                onClick={() => {
+                  signOut();
+                  if (onClose) onClose();
+                }}
+                className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
+                style={{
+                  border: "1px solid #ef4444",
+                  padding: "8px 20px",
+                  height: "36px",
+                }}>
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background: "rgba(239, 68, 68, 0.1)",
+                  }}
+                />
+                <span
+                  className="text-red-400 relative z-10"
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "1.7142857142857142em",
+                    textAlign: "center",
+                  }}>
+                  Sign Out
+                </span>
+              </button>
+            </>
+          ) : (
+            <>
+              {/* Guest State */}
+              <div className="flex items-start gap-[6px] mb-6">
+                <div className="relative flex-shrink-0">
+                  <div className="w-[42px] h-[42px] rounded-full flex items-center justify-center">
+                    <div className="w-[35px] h-[35px] rounded-full flex items-center justify-center relative overflow-hidden">
+                      <Image
+                        src="/images/login_icon.png"
+                        alt="Login Icon"
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col">
+                  <p
+                    className="text-[#F3F4F6] mb-0"
+                    style={{
+                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                      fontWeight: 500,
+                      fontSize: "16px",
+                      lineHeight: "1.75em",
+                    }}>
+                    Welcome, Guest!
+                  </p>
+                  <p
+                    className="text-[#9CA3AF]"
+                    style={{
+                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                      fontWeight: 400,
+                      fontSize: "12px",
+                      lineHeight: "1.67em",
+                    }}>
+                    Please Log in or Register
+                  </p>
+                </div>
+              </div>
 
-          {/* Register Button */}
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              openModal({
-                component: <RegisterModalContent onClose={closeModal} />,
-                maxWidth: "440px",
-              });
-              if (onClose) {
-                onClose();
-              }
-            }}
-            className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
-            style={{
-              border: "1px solid #008b01",
-              // borderImage: 'linear-gradient(28deg, hsl(120, 100.00%, 27.30%) 0%, rgba(155, 244, 1, 1) 100%) 1',
-              padding: "8px 20px",
-              height: "36px",
-            }}>
-            <div
-              className="absolute inset-0"
-              style={{
-                background: "rgba(26, 38, 26, 0.8)",
-              }}
-            />
-            <div
-              className="absolute inset-0"
-              style={
-                {
-                  // background: 'linear-gradient(23deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
-                }
-              }
-            />
-            <span
-              className="text-[#DDFFE2] relative z-10"
-              style={{
-                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                fontWeight: 700,
-                fontSize: "14px",
-                lineHeight: "1.7142857142857142em",
-                textAlign: "center",
-                textShadow:
-                  "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)",
-              }}>
-              Register
-            </span>
-          </button>
+              {/* Log In Button */}
+              <button
+                onClick={handleLoginClick}
+                className="block mb-2 w-[216px] rounded-[10px] text-center flex items-center justify-center"
+                style={{
+                  background:
+                    "linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)",
+                  borderImage:
+                    "linear-gradient(0deg, rgba(49, 130, 0, 1) 0%, rgba(45, 115, 2, 1) 100%) 1",
+                  boxShadow:
+                    "0px 0px 0px 2px rgba(212, 255, 185, 0.18), inset 0px -2px 1px 0px rgba(39, 103, 0, 1), inset 0px 1px 1px 0px rgba(255, 255, 255, 0.4)",
+                  padding: "8px 20px",
+                }}>
+                <span
+                  className="text-[#090B09]"
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "1.7142857142857142em",
+                    textAlign: "center",
+                  }}>
+                  Log In
+                </span>
+              </button>
+
+              {/* Register Button */}
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  openModal({
+                    component: <RegisterModalContent onClose={closeModal} />,
+                    maxWidth: "440px",
+                  });
+                  if (onClose) {
+                    onClose();
+                  }
+                }}
+                className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
+                style={{
+                  border: "1px solid #008b01",
+                  padding: "8px 20px",
+                  height: "36px",
+                }}>
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background: "rgba(26, 38, 26, 0.8)",
+                  }}
+                />
+                <div className="absolute inset-0" />
+                <span
+                  className="text-[#DDFFE2] relative z-10"
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 700,
+                    fontSize: "14px",
+                    lineHeight: "1.7142857142857142em",
+                    textAlign: "center",
+                    textShadow:
+                      "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)",
+                  }}>
+                  Register
+                </span>
+              </button>
+            </>
+          )}
         </div>
 
         {/* Separator */}

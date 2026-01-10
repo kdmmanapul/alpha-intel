@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,13 +10,16 @@ import { useModal } from "./ModalProvider";
 import LoginModalContent from "./LoginModal";
 import SuccessModalContent from "./SuccessModal";
 import { forgotPasswordSchema, type ForgotPasswordFormData } from "@/lib/validations/auth";
+import { createClient } from "@/lib/supabase/client";
 
 interface ForgotPasswordModalContentProps {
   onClose: () => void;
 }
 
 export default function ForgotPasswordModalContent({ onClose }: ForgotPasswordModalContentProps) {
+  const [authError, setAuthError] = useState<string | null>(null);
   const { openModal, closeModal } = useModal();
+  const supabase = createClient();
 
   const {
     register,
@@ -25,6 +29,35 @@ export default function ForgotPasswordModalContent({ onClose }: ForgotPasswordMo
     resolver: zodResolver(forgotPasswordSchema),
   });
 
+  const onSubmit = async (data: ForgotPasswordFormData) => {
+    if (!supabase) {
+      setAuthError("Authentication is not configured");
+      return;
+    }
+    setAuthError(null);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
+      redirectTo: `${window.location.origin}/auth/reset-password`,
+    });
+
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+
+    onClose();
+    openModal({
+      component: (
+        <SuccessModalContent
+          onClose={closeModal}
+          message="Password reset link has been sent to your email!"
+          buttonText="OK"
+        />
+      ),
+      maxWidth: "fit-content",
+    });
+  };
+
   return (
     <>
       {/* Back button */}
@@ -32,7 +65,6 @@ export default function ForgotPasswordModalContent({ onClose }: ForgotPasswordMo
         onClick={(e) => {
           e.preventDefault();
           onClose();
-          // Open login modal
           openModal({
             component: <LoginModalContent onClose={closeModal} />,
             maxWidth: "440px",
@@ -78,44 +110,15 @@ export default function ForgotPasswordModalContent({ onClose }: ForgotPasswordMo
         </div>
       </div>
 
-      {/* Forgot Password Form */}
-      <form
-        className=""
-        onSubmit={handleSubmit(async (data) => {
-          try {
-            // Handle forgot password logic here
-            console.log("Forgot password data:", data); // Remove this when implementing actual API call
-            // Example: const response = await sendPasswordResetLink(data.email);
-            // Example API call:
-            // const response = await fetch("/api/auth/forgot-password", {
-            //   method: "POST",
-            //   headers: { "Content-Type": "application/json" },
-            //   body: JSON.stringify(data),
-            // });
-            // if (!response.ok) throw new Error("Failed to send reset link");
+      {/* Auth Error */}
+      {authError && (
+        <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+          {authError}
+        </div>
+      )}
 
-            // After successful send:
-            onClose();
-            openModal({
-              component: (
-                <SuccessModalContent
-                  onClose={closeModal}
-                  message="Password reset link has been sent to your email!"
-                  buttonText="OK"
-                  onButtonClick={async () => {
-                    // Optional: Add any additional logic after success
-                    // Example: redirect to login, show notification, etc.
-                    console.log("Password reset link sent successfully");
-                  }}
-                />
-              ),
-              maxWidth: "fit-content",
-            });
-          } catch (error) {
-            // Handle error (you can show error toast/modal here)
-            console.error("Forgot password error:", error);
-          }
-        })}>
+      {/* Forgot Password Form */}
+      <form onSubmit={handleSubmit(onSubmit)}>
         {/* Email Field */}
         <Input
           type="email"
