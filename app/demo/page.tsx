@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import FeaturedCarousel from "../components/FeaturedCarousel";
-import { useAuthContext } from "../components/auth/AuthProvider";
 import type { Article } from "@/lib/types/article";
 
 const categories = [
@@ -440,8 +439,6 @@ const getCategoryPattern = (categoryId: string): string[] => {
 const ARTICLES_PER_PAGE = 6;
 
 export default function Demo() {
-  const { isAdmin } = useAuthContext();
-
   const [activeCategory, setActiveCategory] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -771,46 +768,8 @@ export default function Demo() {
         <div className="flex flex-col lg:flex-row gap-[18px] lg:gap-[30px] px-5 lg:px-0">
           {/* Left Column - Main Articles */}
           <div className="flex-1 w-full lg:w-auto lg:max-w-[767px]">
-            {/* Admin Create Button and Sort/Filter Options - Hidden on mobile */}
-            <div className="hidden lg:flex flex-col sm:flex-row gap-2 sm:gap-[10px] mb-5 w-full sm:w-auto items-center justify-between">
-              {isAdmin && (
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/article/manage"
-                    className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                    style={{
-                      backgroundColor: "rgba(162, 254, 0, 0.1)",
-                      border: "1px solid #A2FE00",
-                      color: "#A2FE00",
-                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                    }}
-                  >
-                    Manage Articles
-                  </Link>
-                  <Link
-                    href="/article/create"
-                    className="px-4 py-2 rounded-lg text-black font-medium text-sm transition-colors flex items-center gap-2"
-                    style={{
-                      background: "linear-gradient(90deg, #008B01 0%, #9BF401 100%)",
-                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                    }}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <line x1="12" y1="5" x2="12" y2="19"></line>
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    Create Article
-                  </Link>
-                </div>
-              )}
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-[10px] sm:max-w-[521.66px]">
+            {/* Sort/Filter Options - Hidden on mobile */}
+            <div className="hidden lg:flex flex-col sm:flex-row gap-2 sm:gap-[10px] mb-5 w-full sm:w-auto sm:max-w-[521.66px]">
                 {/* Sort Dropdown */}
                 <div className="relative flex-1 sort-dropdown-container">
                   <button
@@ -975,7 +934,6 @@ export default function Demo() {
                     </div>
                   )}
                 </div>
-              </div>
             </div>
 
             {/* Featured Carousel */}
@@ -1170,7 +1128,7 @@ export default function Demo() {
           </div>
 
           {/* Right Sidebar */}
-          <aside className="flex-shrink-0 w-full lg:w-auto lg:max-w-[490.66px]">
+          <aside className="shrink-0 w-full lg:w-[350px] xl:w-[400px] overflow-hidden">
             <div className="space-y-4 lg:space-y-[25px] mt-[18px] lg:mt-0">
               {/* Featured Section */}
               <div

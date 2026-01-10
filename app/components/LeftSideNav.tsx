@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useModal } from "./modal/ModalProvider";
 import { useAuthContext } from "./auth/AuthProvider";
 import LoginModalContent from "./modal/LoginModal";
@@ -15,7 +16,13 @@ interface LeftSideNavProps {
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const [darkMode, setDarkMode] = useState(false);
   const { openModal, closeModal } = useModal();
-  const { user, loading, signOut } = useAuthContext();
+  const { user, loading, signOut, isAdmin } = useAuthContext();
+  const pathname = usePathname();
+
+  const isActive = (href: string) => {
+    if (href === '/demo') return pathname === '/demo' || pathname === '/';
+    return pathname.startsWith(href);
+  };
 
   const handleDarkModeToggle = () => {
     setDarkMode(!darkMode);
@@ -257,17 +264,19 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
 
         {/* Navigation Section */}
         <div className="flex-1 flex flex-col gap-2 pb-4">
-          {/* Browse Articles Header */}
-          <div
+          {/* Browse Articles Link */}
+          <Link
+            href="/demo"
+            onClick={handleLinkClick}
             className="flex items-center px-[18px]"
             style={{
               height: "40px",
-              backgroundColor: "rgba(255, 255, 255, 0.11)",
-              backdropFilter: "blur(23px)",
-              borderLeft: "2px solid #77BC02",
+              backgroundColor: isActive('/demo') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+              backdropFilter: isActive('/demo') ? "blur(23px)" : "none",
+              borderLeft: isActive('/demo') ? "2px solid #77BC02" : "2px solid transparent",
             }}>
             <span
-              className="text-[#F3F4F6]"
+              className={isActive('/demo') ? "text-[#F3F4F6]" : "text-[#595959]"}
               style={{
                 fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
@@ -276,14 +285,21 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               }}>
               Browse Articles
             </span>
-          </div>
+          </Link>
 
           {/* Navigation List */}
-          <div className="px-4 pb-1">
-            <Link
-              href="/research"
-              onClick={handleLinkClick}
-              className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
+          <Link
+            href="/research"
+            onClick={handleLinkClick}
+            className="flex items-center px-[18px]"
+            style={{
+              height: "40px",
+              backgroundColor: isActive('/research') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+              backdropFilter: isActive('/research') ? "blur(23px)" : "none",
+              borderLeft: isActive('/research') ? "2px solid #77BC02" : "2px solid transparent",
+            }}>
+            <span
+              className={isActive('/research') ? "text-[#F3F4F6]" : "text-[#595959]"}
               style={{
                 fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
@@ -291,11 +307,20 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 lineHeight: "1.71em",
               }}>
               Research
-            </Link>
-            <Link
-              href="/course"
-              onClick={handleLinkClick}
-              className="block py-2 text-[#595959] hover:text-[#F3F4F6] transition-colors"
+            </span>
+          </Link>
+          <Link
+            href="/course"
+            onClick={handleLinkClick}
+            className="flex items-center px-[18px]"
+            style={{
+              height: "40px",
+              backgroundColor: isActive('/course') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+              backdropFilter: isActive('/course') ? "blur(23px)" : "none",
+              borderLeft: isActive('/course') ? "2px solid #77BC02" : "2px solid transparent",
+            }}>
+            <span
+              className={isActive('/course') ? "text-[#F3F4F6]" : "text-[#595959]"}
               style={{
                 fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
@@ -303,8 +328,46 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 lineHeight: "1.71em",
               }}>
               Course
-            </Link>
-          </div>
+            </span>
+          </Link>
+
+          {/* Admin Section */}
+          {isAdmin && (
+            <>
+              <div className="px-[18px] pt-3 pb-1">
+                <span
+                  className="text-[#595959] uppercase tracking-wider"
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "11px",
+                  }}>
+                  Admin
+                </span>
+              </div>
+              <Link
+                href="/article/manage"
+                onClick={handleLinkClick}
+                className="flex items-center px-[18px]"
+                style={{
+                  height: "40px",
+                  backgroundColor: isActive('/article') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                  backdropFilter: isActive('/article') ? "blur(23px)" : "none",
+                  borderLeft: isActive('/article') ? "2px solid #77BC02" : "2px solid transparent",
+                }}>
+                <span
+                  className={isActive('/article') ? "text-[#F3F4F6]" : "text-[#595959]"}
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "1.71em",
+                  }}>
+                  Articles
+                </span>
+              </Link>
+            </>
+          )}
 
           {/* Separator */}
           <div
