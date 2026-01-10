@@ -1,0 +1,148 @@
+-- Seed script for articles table
+-- Run this in Supabase SQL Editor to populate sample data
+
+-- Clear existing articles (optional - uncomment if needed)
+-- TRUNCATE articles;
+
+INSERT INTO articles (title, content, excerpt, category, author_name, status, created_at, updated_at)
+VALUES
+  (
+    'Bitcoin Surges Past $100K as Institutional Adoption Accelerates',
+    'Bitcoin has broken through the $100,000 barrier for the first time in history, marking a significant milestone in cryptocurrency adoption. Major financial institutions including BlackRock and Fidelity have reported record inflows into their Bitcoin ETFs, signaling growing mainstream acceptance of digital assets.
+
+The surge comes amid increasing concerns about inflation and currency devaluation globally. Analysts suggest that Bitcoin''s fixed supply of 21 million coins makes it an attractive hedge against monetary expansion.
+
+"We''re seeing unprecedented institutional demand," said one market analyst. "This isn''t retail-driven FOMO anymore - it''s calculated portfolio allocation by sophisticated investors."',
+    'Bitcoin breaks $100K milestone as institutional investors pour billions into cryptocurrency ETFs.',
+    'Breaking News',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '2 hours',
+    NOW() - INTERVAL '2 hours'
+  ),
+  (
+    'Ethereum Layer 2 Solutions See Record Transaction Volume',
+    'Ethereum''s Layer 2 scaling solutions have processed over 10 million transactions in a single day, setting a new record for the ecosystem. Arbitrum, Optimism, and Base have emerged as leading platforms for decentralized applications seeking lower fees and faster confirmations.
+
+The growth in L2 adoption reflects the broader trend of blockchain scalability improvements. Developers are increasingly building on these networks to provide better user experiences while maintaining Ethereum''s security guarantees.
+
+Gas fees on mainnet Ethereum have dropped significantly as more activity migrates to Layer 2 networks, making DeFi and NFT applications more accessible to everyday users.',
+    'Layer 2 networks process record transactions as Ethereum ecosystem scales.',
+    'Technology',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '1 day',
+    NOW() - INTERVAL '1 day'
+  ),
+  (
+    'SEC Approves First Spot Ethereum ETF Applications',
+    'The U.S. Securities and Exchange Commission has approved the first wave of spot Ethereum ETF applications, following the success of Bitcoin ETFs earlier this year. Asset managers including Grayscale, BlackRock, and Fidelity are among the first to receive approval.
+
+This regulatory milestone is expected to unlock billions in institutional investment into Ethereum. Market analysts predict significant price appreciation as traditional finance gains easier access to the second-largest cryptocurrency by market cap.
+
+The approval comes after months of deliberation and represents a shift in the SEC''s approach to cryptocurrency regulation.',
+    'SEC greenlights spot Ethereum ETFs, opening doors for institutional investment.',
+    'Regulation',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '3 days',
+    NOW() - INTERVAL '3 days'
+  ),
+  (
+    'DeFi Protocol Launches AI-Powered Trading Strategies',
+    'A leading DeFi protocol has introduced artificial intelligence-driven trading strategies, allowing users to automate their investment decisions based on machine learning models. The platform analyzes market trends, on-chain data, and social sentiment to optimize portfolio allocations.
+
+Early users report significant improvements in risk-adjusted returns compared to manual trading. The AI system can execute trades 24/7, taking advantage of opportunities across multiple chains and protocols.
+
+This integration of AI and DeFi represents a new frontier in decentralized finance, potentially democratizing sophisticated trading strategies previously available only to institutional investors.',
+    'New DeFi platform combines AI and blockchain for automated trading.',
+    'AI',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '4 days',
+    NOW() - INTERVAL '4 days'
+  ),
+  (
+    'Solana Ecosystem Expands with New Gaming Partnerships',
+    'The Solana blockchain has announced partnerships with several major gaming studios, positioning itself as the go-to platform for blockchain gaming. The high-throughput network can handle thousands of transactions per second, making it ideal for real-time gaming applications.
+
+New games launching on Solana will feature true ownership of in-game assets through NFTs, along with play-to-earn mechanics that reward players with cryptocurrency. The partnerships include both AAA studios and indie developers.
+
+Gaming is seen as a key driver of mainstream blockchain adoption, as it provides compelling use cases beyond speculation and trading.',
+    'Solana partners with gaming studios to drive blockchain gaming adoption.',
+    'Altcoins',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '5 days',
+    NOW() - INTERVAL '5 days'
+  ),
+  (
+    'Central Banks Explore Wholesale CBDC for Cross-Border Payments',
+    'A consortium of central banks has completed a successful pilot program for wholesale central bank digital currencies (CBDCs) in cross-border payments. The project demonstrated significant improvements in settlement speed and cost reduction compared to traditional correspondent banking.
+
+Participating countries included Singapore, Switzerland, and France, with transactions settling in seconds rather than days. The pilot used distributed ledger technology while maintaining central bank control over monetary policy.
+
+While retail CBDCs remain controversial, wholesale applications for institutional settlements are gaining traction globally.',
+    'Central banks test wholesale CBDCs for faster international settlements.',
+    'Regulation',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '6 days',
+    NOW() - INTERVAL '6 days'
+  ),
+  (
+    'Web3 Social Platforms Challenge Traditional Social Media',
+    'Decentralized social media platforms are gaining momentum as users seek alternatives to centralized networks. New Web3 social applications offer users ownership of their data, content, and social graphs through blockchain technology.
+
+Platforms like Farcaster and Lens Protocol have seen exponential growth in user registrations. These networks allow users to monetize their content directly and take their followers with them if they switch platforms.
+
+The trend reflects growing concerns about data privacy, algorithmic manipulation, and platform censorship on traditional social media.',
+    'Web3 social networks gain users seeking data ownership and decentralization.',
+    'Web3',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '1 week',
+    NOW() - INTERVAL '1 week'
+  ),
+  (
+    'Bitcoin Mining Industry Shifts to Renewable Energy Sources',
+    'The Bitcoin mining industry has reached a milestone with over 60% of network hashrate now powered by renewable energy sources. Major mining operations in North America and Northern Europe are leading the transition to sustainable energy.
+
+This shift addresses one of the primary criticisms of Bitcoin - its environmental impact. Mining companies are increasingly locating near hydroelectric, solar, and wind power facilities to reduce costs and carbon footprint.
+
+Some miners are even helping stabilize electrical grids by providing flexible load that can be curtailed during peak demand periods.',
+    'Bitcoin mining goes green as majority of hashrate uses renewable energy.',
+    'News',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '8 days',
+    NOW() - INTERVAL '8 days'
+  ),
+  (
+    'NFT Market Evolves Beyond Digital Art to Real-World Assets',
+    'The NFT market is experiencing a transformation as focus shifts from digital collectibles to tokenization of real-world assets. Real estate, luxury goods, and intellectual property rights are increasingly being represented as NFTs on blockchain networks.
+
+This evolution brings greater utility to NFT technology, enabling fractional ownership and easier transfer of traditionally illiquid assets. Several platforms now specialize in real-world asset tokenization with proper legal frameworks.
+
+Industry experts predict this sector could eventually dwarf the digital art market that originally popularized NFTs.',
+    'NFTs expand beyond art into real estate and physical asset tokenization.',
+    'Trending',
+    'Alpha Intel Research',
+    'published',
+    NOW() - INTERVAL '9 days',
+    NOW() - INTERVAL '9 days'
+  ),
+  (
+    'Upcoming Protocol Upgrade Promises Major Scalability Improvements',
+    'A highly anticipated protocol upgrade is scheduled for next month, promising to significantly improve transaction throughput and reduce fees. The upgrade introduces new consensus mechanisms and data availability solutions.
+
+Development teams have been testing the changes on testnets for several months, with positive results. The upgrade is expected to enable new use cases that were previously impractical due to cost or speed limitations.
+
+The community is closely watching the rollout, as successful implementation could trigger renewed interest and investment in the ecosystem.',
+    'Major blockchain upgrade promises faster transactions and lower fees.',
+    'Technology',
+    'Alpha Intel Research',
+    'draft',
+    NOW() - INTERVAL '10 days',
+    NOW() - INTERVAL '10 days'
+  );
