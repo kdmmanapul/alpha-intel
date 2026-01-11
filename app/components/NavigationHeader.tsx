@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useAuthContext } from './auth/AuthProvider';
+import { useModal } from './modal/ModalProvider';
+import LoginModalContent from './modal/LoginModal';
 
 interface NavigationHeaderProps {
   onMobileMenuToggle?: () => void;
@@ -11,6 +14,9 @@ interface NavigationHeaderProps {
 
 export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeaderProps) {
   const pathname = usePathname();
+  const { user, loading, signOut } = useAuthContext();
+  const { openModal, closeModal } = useModal();
+  const [showUserMenu, setShowUserMenu] = useState(false);
   
   // Pages where sidebar should not be shown (hide hamburger menu)
   const hideSidebarPages = [
@@ -120,6 +126,61 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
               >
                 Contact
               </Link>
+
+              {!loading && (
+                user ? (
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowUserMenu(!showUserMenu)}
+                      className="flex items-center gap-2 text-white hover:opacity-80 transition-opacity"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-[#A2FE00] flex items-center justify-center text-black font-medium text-sm">
+                        {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
+                      </div>
+                    </button>
+                    {showUserMenu && (
+                      <div
+                        className="absolute right-0 top-full mt-2 w-48 rounded-lg py-2 z-50"
+                        style={{
+                          backgroundColor: 'rgba(20, 22, 20, 0.95)',
+                          border: '1px solid rgba(255, 255, 255, 0.1)',
+                          backdropFilter: 'blur(10px)',
+                        }}
+                      >
+                        <div className="px-4 py-2 border-b border-gray-700">
+                          <p className="text-white text-sm font-medium truncate">
+                            {user.user_metadata?.name || user.email}
+                          </p>
+                          <p className="text-gray-400 text-xs truncate">{user.email}</p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            signOut();
+                            setShowUserMenu(false);
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-white/5 transition-colors"
+                        >
+                          Sign Out
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => openModal({
+                      component: <LoginModalContent onClose={closeModal} />,
+                      maxWidth: "440px",
+                    })}
+                    className="px-4 py-2 rounded-lg text-black font-medium text-sm transition-colors"
+                    style={{
+                      background: 'linear-gradient(90deg, #008B01 0%, #9BF401 100%)',
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    }}
+                  >
+                    Login
+                  </button>
+                )
+              )}
             </nav>
           </div>
         </div>
@@ -184,25 +245,71 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
           </Link>
 
           {/* User Icon */}
-          <button
-            className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity"
-            aria-label="User menu"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10"></circle>
-              <circle cx="12" cy="10" r="3"></circle>
-              <path d="M7 20.5c.5-2.5 2-4.5 5-4.5s4.5 2 5 4.5"></path>
-            </svg>
-          </button>
+          {!loading && (
+            user ? (
+              <div className="relative">
+                <button
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="w-[22px] h-[22px] flex items-center justify-center"
+                  aria-label="User menu"
+                >
+                  <div className="w-6 h-6 rounded-full bg-[#A2FE00] flex items-center justify-center text-black font-medium text-xs">
+                    {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
+                  </div>
+                </button>
+                {showUserMenu && (
+                  <div
+                    className="absolute right-0 top-full mt-2 w-48 rounded-lg py-2 z-50"
+                    style={{
+                      backgroundColor: 'rgba(20, 22, 20, 0.95)',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      backdropFilter: 'blur(10px)',
+                    }}
+                  >
+                    <div className="px-4 py-2 border-b border-gray-700">
+                      <p className="text-white text-sm font-medium truncate">
+                        {user.user_metadata?.name || user.email}
+                      </p>
+                      <p className="text-gray-400 text-xs truncate">{user.email}</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        signOut();
+                        setShowUserMenu(false);
+                      }}
+                      className="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-white/5 transition-colors"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                onClick={() => openModal({
+                  component: <LoginModalContent onClose={closeModal} />,
+                  maxWidth: "440px",
+                })}
+                className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity"
+                aria-label="Login"
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <circle cx="12" cy="10" r="3"></circle>
+                  <path d="M7 20.5c.5-2.5 2-4.5 5-4.5s4.5 2 5 4.5"></path>
+                </svg>
+              </button>
+            )
+          )}
         </div>
       </header>
     </>

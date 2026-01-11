@@ -12,6 +12,7 @@ import RegisterModalContent from "./RegisterModal";
 import ForgotPasswordModalContent from "./ForgotPasswordModal";
 import SuccessModalContent from "./SuccessModal";
 import { loginSchema, type LoginFormData } from "@/lib/validations/auth";
+import { createClient } from "@/lib/supabase/client";
 
 interface LoginModalContentProps {
   onClose: () => void;
@@ -19,7 +20,9 @@ interface LoginModalContentProps {
 
 export default function LoginModalContent({ onClose }: LoginModalContentProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const { openModal, closeModal } = useModal();
+  const supabase = createClient();
 
   const {
     register,
@@ -28,6 +31,54 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
+
+  const handleDiscordLogin = async () => {
+    if (!supabase) {
+      setAuthError("Authentication is not configured");
+      return;
+    }
+    setAuthError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/demo`,
+      },
+    });
+
+    if (error) {
+      setAuthError(error.message);
+    }
+  };
+
+  const onSubmit = async (data: LoginFormData) => {
+    if (!supabase) {
+      setAuthError("Authentication is not configured");
+      return;
+    }
+    setAuthError(null);
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: data.email,
+      password: data.password,
+    });
+
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+
+    onClose();
+    openModal({
+      component: (
+        <SuccessModalContent
+          onClose={closeModal}
+          message="You have successfully logged in!"
+          buttonText="OK"
+        />
+      ),
+      maxWidth: "fit-content",
+    });
+  };
 
   return (
     <>
@@ -50,44 +101,34 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
         </div>
       </div>
 
-      {/* Login Form */}
-      <form
-        className=""
-        onSubmit={handleSubmit(async (data) => {
-          try {
-            // Handle login logic here
-            console.log("Login data:", data); // Remove this when implementing actual API call
-            // Example: const response = await loginUser(data.email, data.password);
-            // Example API call:
-            // const response = await fetch("/api/auth/login", {
-            //   method: "POST",
-            //   headers: { "Content-Type": "application/json" },
-            //   body: JSON.stringify(data),
-            // });
-            // if (!response.ok) throw new Error("Login failed");
+      {/* Discord OAuth Button */}
+      <button
+        type="button"
+        onClick={handleDiscordLogin}
+        disabled={isSubmitting}
+        className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] transition-colors text-white font-medium text-sm disabled:opacity-50 mb-4">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.317 4.369a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037 19.736 19.736 0 00-4.885 1.515.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.027c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.009c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028z" />
+        </svg>
+        Continue with Discord
+      </button>
 
-            // After successful login:
-            onClose();
-            openModal({
-              component: (
-                <SuccessModalContent
-                  onClose={closeModal}
-                  message="You have successfully logged in!"
-                  buttonText="OK"
-                  onButtonClick={async () => {
-                    // Optional: Add any additional logic after success
-                    // Example: redirect to dashboard, refresh user data, etc.
-                    console.log("Login successful, redirecting...");
-                  }}
-                />
-              ),
-              maxWidth: "fit-content",
-            });
-          } catch (error) {
-            // Handle error (you can show error toast/modal here)
-            console.error("Login error:", error);
-          }
-        })}>
+      {/* Divider */}
+      <div className="flex items-center gap-4 mb-4">
+        <div className="flex-1 h-px bg-gray-700"></div>
+        <span className="text-sm text-gray-400">or</span>
+        <div className="flex-1 h-px bg-gray-700"></div>
+      </div>
+
+      {/* Auth Error */}
+      {authError && (
+        <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+          {authError}
+        </div>
+      )}
+
+      {/* Login Form */}
+      <form onSubmit={handleSubmit(onSubmit)}>
         {/* Email Field */}
         <Input
           type="email"
@@ -145,7 +186,6 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
             onClick={(e) => {
               e.preventDefault();
               onClose();
-              // Open forgot password modal
               openModal({
                 component: <ForgotPasswordModalContent onClose={closeModal} />,
                 maxWidth: "440px",
@@ -168,7 +208,6 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
           onClick={(e) => {
             e.preventDefault();
             onClose();
-            // Open register modal
             openModal({
               component: <RegisterModalContent onClose={closeModal} />,
               maxWidth: "440px",
