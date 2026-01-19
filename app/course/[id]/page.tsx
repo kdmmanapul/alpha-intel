@@ -9,11 +9,17 @@ import { useAuthContext } from '@/app/components/auth/AuthProvider';
 export default function CourseDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { isAdmin } = useAuthContext();
+  const { isAdmin, hasCoursesAccess, loading: authLoading } = useAuthContext();
   const [course, setCourse] = useState<Course | null>(null);
   const [relatedCourses, setRelatedCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && !hasCoursesAccess) {
+      router.push('/no-access');
+    }
+  }, [authLoading, hasCoursesAccess, router]);
 
   useEffect(() => {
     const fetchCourse = async () => {
@@ -51,10 +57,10 @@ export default function CourseDetailPage() {
     });
   };
 
-  if (loading) {
+  if (authLoading || loading || !hasCoursesAccess) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#141614' }}>
-        <div className="text-white">Loading...</div>
+        <div className="text-white">{authLoading ? 'Checking access...' : 'Loading...'}</div>
       </div>
     );
   }

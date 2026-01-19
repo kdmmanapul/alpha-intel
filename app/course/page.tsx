@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { Course } from '@/lib/types/course';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
@@ -24,7 +25,8 @@ const levels = [
 ];
 
 export default function CoursePage() {
-  const { isAdmin } = useAuthContext();
+  const { isAdmin, hasCoursesAccess, loading: authLoading } = useAuthContext();
+  const router = useRouter();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
@@ -35,6 +37,12 @@ export default function CoursePage() {
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   const ITEMS_PER_PAGE = 9;
+
+  useEffect(() => {
+    if (!authLoading && !hasCoursesAccess) {
+      router.push('/no-access');
+    }
+  }, [authLoading, hasCoursesAccess, router]);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -181,10 +189,10 @@ export default function CoursePage() {
     });
   };
 
-  if (loading) {
+  if (authLoading || loading || !hasCoursesAccess) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#141614' }}>
-        <div className="text-white">Loading courses...</div>
+        <div className="text-white">{authLoading ? 'Checking access...' : 'Loading courses...'}</div>
       </div>
     );
   }

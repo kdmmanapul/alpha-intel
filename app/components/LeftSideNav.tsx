@@ -16,7 +16,7 @@ interface LeftSideNavProps {
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const [darkMode, setDarkMode] = useState(false);
   const { openModal, closeModal } = useModal();
-  const { user, loading, signOut, isAdmin } = useAuthContext();
+  const { user, loading, signOut, isAdmin, hasCoursesAccess } = useAuthContext();
   const pathname = usePathname();
 
   const isActive = (href: string) => {
@@ -312,27 +312,29 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               Research
             </span>
           </Link>
-          <Link
-            href="/course"
-            onClick={handleLinkClick}
-            className="flex items-center px-[18px]"
-            style={{
-              height: "40px",
-              backgroundColor: isCoursePublicActive ? "rgba(255, 255, 255, 0.11)" : "transparent",
-              backdropFilter: isCoursePublicActive ? "blur(23px)" : "none",
-              borderLeft: isCoursePublicActive ? "2px solid #77BC02" : "2px solid transparent",
-            }}>
-            <span
-              className={isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959]"}
+          {hasCoursesAccess && (
+            <Link
+              href="/course"
+              onClick={handleLinkClick}
+              className="flex items-center px-[18px]"
               style={{
-                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                fontWeight: 500,
-                fontSize: "14px",
-                lineHeight: "1.71em",
+                height: "40px",
+                backgroundColor: isCoursePublicActive ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                backdropFilter: isCoursePublicActive ? "blur(23px)" : "none",
+                borderLeft: isCoursePublicActive ? "2px solid #77BC02" : "2px solid transparent",
               }}>
-              Course
-            </span>
-          </Link>
+              <span
+                className={isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959]"}
+                style={{
+                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                  fontWeight: 500,
+                  fontSize: "14px",
+                  lineHeight: "1.71em",
+                }}>
+                Course
+              </span>
+            </Link>
+          )}
 
           {/* Admin Section */}
           {isAdmin && (

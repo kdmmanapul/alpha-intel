@@ -42,6 +42,7 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
       provider: "discord",
       options: {
         redirectTo: `${window.location.origin}/auth/callback?next=/demo`,
+        scopes: "identify email guilds.members.read",
       },
     });
 

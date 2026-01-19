@@ -17,6 +17,8 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   role: string | null;
   isAdmin: boolean;
+  isPremium: boolean;
+  hasCoursesAccess: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -50,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ...auth,
     role,
     isAdmin: role === "admin",
+    isPremium: role === "premium",
+    hasCoursesAccess: role === "admin" || role === "premium",
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
