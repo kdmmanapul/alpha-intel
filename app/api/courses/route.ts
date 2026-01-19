@@ -106,5 +106,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  const filePaths = [body.video_path, body.thumbnail_path].filter(Boolean);
+  if (filePaths.length > 0) {
+    await supabase
+      .from("pending_uploads")
+      .update({
+        status: "confirmed",
+        course_id: data.id,
+        confirmed_at: new Date().toISOString(),
+      })
+      .in("file_path", filePaths);
+  }
+
   return NextResponse.json(data as Course, { status: 201 });
 }

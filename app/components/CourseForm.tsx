@@ -7,6 +7,7 @@ import type { Course, CourseFormData } from '@/lib/types/course';
 import { COURSE_CATEGORIES, COURSE_LEVELS } from '@/lib/types/course';
 import VideoUploader from './VideoUploader';
 import ThumbnailUploader from './ThumbnailUploader';
+import { useUploadQueue } from '@/app/hooks/useUploadQueue';
 
 interface CourseFormProps {
   course?: Course;
@@ -18,6 +19,11 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
+
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+
+  const { startUpload } = useUploadQueue();
 
   const [formData, setFormData] = useState<CourseFormData>({
     title: course?.title || '',
@@ -43,13 +49,33 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
     setError(null);
 
     try {
+      const coursePayload: CourseFormData = { ...formData };
+
+      if (videoFile) {
+        const timestamp = Date.now();
+        const sanitizedFilename = videoFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+        const videoPath = `videos/${timestamp}-${sanitizedFilename}`;
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        coursePayload.video_path = videoPath;
+        coursePayload.video_url = `${supabaseUrl}/storage/v1/object/public/courses/${videoPath}`;
+      }
+
+      if (thumbnailFile) {
+        const timestamp = Date.now();
+        const sanitizedFilename = thumbnailFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+        const thumbnailPath = `thumbnails/${timestamp}-${sanitizedFilename}`;
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        coursePayload.thumbnail_path = thumbnailPath;
+        coursePayload.thumbnail_url = `${supabaseUrl}/storage/v1/object/public/courses/${thumbnailPath}`;
+      }
+
       const url = isEdit ? `/api/courses/${course?.id}` : '/api/courses';
       const method = isEdit ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(coursePayload),
       });
 
       if (!response.ok) {
@@ -58,7 +84,22 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
       }
 
       const savedCourse = await response.json();
-      router.push(`/course/${savedCourse.id}`);
+
+      const hasUploads = videoFile || thumbnailFile;
+
+      if (videoFile) {
+        await startUpload(videoFile, 'video', savedCourse.id);
+      }
+
+      if (thumbnailFile) {
+        await startUpload(thumbnailFile, 'thumbnail', savedCourse.id);
+      }
+
+      if (hasUploads && !isEdit) {
+        router.push('/course/manage');
+      } else {
+        router.push(`/course/${savedCourse.id}`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save course');
     } finally {
@@ -176,35 +217,19 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <label className="block text-[#9CA3AF] text-sm mb-2" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
-            Instructor Name *
-          </label>
-          <input
-            type="text"
-            required
-            value={formData.instructor}
-            onChange={(e) => setFormData({ ...formData, instructor: e.target.value })}
-            className="w-full px-4 py-3 rounded-lg text-white placeholder-[#595959] focus:outline-none focus:ring-2 focus:ring-[#A2FE00]"
-            style={inputStyle}
-            placeholder="Instructor name"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[#9CA3AF] text-sm mb-2" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
-            Duration (e.g., 45:30 or 1:15:30)
-          </label>
-          <input
-            type="text"
-            value={formData.duration}
-            onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-            className="w-full px-4 py-3 rounded-lg text-white placeholder-[#595959] focus:outline-none focus:ring-2 focus:ring-[#A2FE00]"
-            style={inputStyle}
-            placeholder="Video duration"
-          />
-        </div>
+      <div>
+        <label className="block text-[#9CA3AF] text-sm mb-2" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
+          Instructor Name *
+        </label>
+        <input
+          type="text"
+          required
+          value={formData.instructor}
+          onChange={(e) => setFormData({ ...formData, instructor: e.target.value })}
+          className="w-full px-4 py-3 rounded-lg text-white placeholder-[#595959] focus:outline-none focus:ring-2 focus:ring-[#A2FE00]"
+          style={inputStyle}
+          placeholder="Instructor name"
+        />
       </div>
 
       <div>
@@ -226,12 +251,14 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
           Course Thumbnail
         </label>
         <ThumbnailUploader
-          courseId={course?.id}
           existingUrl={formData.thumbnail_url || undefined}
-          onUploadComplete={(url, path) => {
-            setFormData({ ...formData, thumbnail_url: url, thumbnail_path: path });
+          selectedFile={thumbnailFile}
+          onFileSelect={(file) => {
+            setThumbnailFile(file);
+            if (!file) {
+              setFormData({ ...formData, thumbnail_url: '', thumbnail_path: '' });
+            }
           }}
-          onUploadError={(err) => setError(err)}
         />
       </div>
 
@@ -240,12 +267,14 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
           Course Video
         </label>
         <VideoUploader
-          courseId={course?.id}
           existingUrl={formData.video_url || undefined}
-          onUploadComplete={(url, path) => {
-            setFormData({ ...formData, video_url: url, video_path: path });
+          selectedFile={videoFile}
+          onFileSelect={(file) => {
+            setVideoFile(file);
+            if (!file) {
+              setFormData({ ...formData, video_url: '', video_path: '' });
+            }
           }}
-          onUploadError={(err) => setError(err)}
         />
       </div>
 

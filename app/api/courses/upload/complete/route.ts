@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
-  const { courseId, filePath, uploadType } = await request.json();
+  const { courseId, filePath, uploadType, fileSize } = await request.json();
 
   if (!filePath || !uploadType) {
     return NextResponse.json({ error: "Missing filePath or uploadType" }, { status: 400 });
@@ -37,6 +37,20 @@ export async function POST(request: NextRequest) {
     .getPublicUrl(filePath);
 
   const publicUrl = publicUrlData.publicUrl;
+
+  await supabase.from("pending_uploads").upsert(
+    {
+      user_id: user.id,
+      file_path: filePath,
+      bucket: "courses",
+      upload_type: uploadType,
+      file_size: fileSize || null,
+      course_id: courseId || null,
+      status: courseId ? "confirmed" : "pending",
+      confirmed_at: courseId ? new Date().toISOString() : null,
+    },
+    { onConflict: "file_path" }
+  );
 
   if (courseId) {
     const updateData =

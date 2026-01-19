@@ -58,6 +58,33 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
   const body: Partial<CourseFormData> = await request.json();
 
+  const { data: existingCourse } = await supabase
+    .from("courses")
+    .select("video_path, thumbnail_path")
+    .eq("id", id)
+    .single();
+
+  const oldFilesToDelete: string[] = [];
+  const newFilesToConfirm: string[] = [];
+
+  if (body.video_path !== undefined && existingCourse?.video_path !== body.video_path) {
+    if (existingCourse?.video_path) {
+      oldFilesToDelete.push(existingCourse.video_path);
+    }
+    if (body.video_path) {
+      newFilesToConfirm.push(body.video_path);
+    }
+  }
+
+  if (body.thumbnail_path !== undefined && existingCourse?.thumbnail_path !== body.thumbnail_path) {
+    if (existingCourse?.thumbnail_path) {
+      oldFilesToDelete.push(existingCourse.thumbnail_path);
+    }
+    if (body.thumbnail_path) {
+      newFilesToConfirm.push(body.thumbnail_path);
+    }
+  }
+
   const { data, error } = await supabase
     .from("courses")
     .update({
@@ -73,6 +100,22 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Course not found" }, { status: 404 });
     }
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (oldFilesToDelete.length > 0) {
+    await supabase.storage.from("courses").remove(oldFilesToDelete);
+    await supabase.from("pending_uploads").delete().in("file_path", oldFilesToDelete);
+  }
+
+  if (newFilesToConfirm.length > 0) {
+    await supabase
+      .from("pending_uploads")
+      .update({
+        status: "confirmed",
+        course_id: id,
+        confirmed_at: new Date().toISOString(),
+      })
+      .in("file_path", newFilesToConfirm);
   }
 
   return NextResponse.json(data as Course);
