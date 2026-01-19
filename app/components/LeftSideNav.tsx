@@ -366,6 +366,27 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   Articles
                 </span>
               </Link>
+              <Link
+                href="/course/manage"
+                onClick={handleLinkClick}
+                className="flex items-center px-[18px]"
+                style={{
+                  height: "40px",
+                  backgroundColor: pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || pathname.endsWith('/edit') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                  backdropFilter: pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || pathname.endsWith('/edit') ? "blur(23px)" : "none",
+                  borderLeft: pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || pathname.endsWith('/edit') ? "2px solid #77BC02" : "2px solid transparent",
+                }}>
+                <span
+                  className={pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || pathname.endsWith('/edit') ? "text-[#F3F4F6]" : "text-[#595959]"}
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "1.71em",
+                  }}>
+                  Courses
+                </span>
+              </Link>
             </>
           )}
 

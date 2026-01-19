@@ -1,0 +1,261 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useAuthContext } from '@/app/components/auth/AuthProvider';
+import type { Course } from '@/lib/types/course';
+
+export default function ManageCoursesPage() {
+  const router = useRouter();
+  const { loading: authLoading, isAdmin } = useAuthContext();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'published' | 'draft'>('all');
+
+  useEffect(() => {
+    if (!authLoading && !isAdmin) {
+      router.push('/course');
+    }
+  }, [authLoading, isAdmin, router]);
+
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const params = new URLSearchParams();
+        if (filter !== 'all') {
+          params.set('status', filter);
+        } else {
+          params.set('status', 'all');
+        }
+        const response = await fetch(`/api/courses?${params}`);
+        if (response.ok) {
+          const data = await response.json();
+          setCourses(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch courses:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isAdmin) {
+      fetchCourses();
+    }
+  }, [isAdmin, filter]);
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this course? This will also delete associated video and thumbnail files.')) return;
+
+    try {
+      const response = await fetch(`/api/courses/${id}`, { method: 'DELETE' });
+      if (response.ok) {
+        setCourses(courses.filter((c) => c.id !== id));
+      } else {
+        alert('Failed to delete course');
+      }
+    } catch {
+      alert('Failed to delete course');
+    }
+  };
+
+  const handleToggleStatus = async (course: Course) => {
+    const newStatus = course.status === 'published' ? 'draft' : 'published';
+    try {
+      const response = await fetch(`/api/courses/${course.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (response.ok) {
+        setCourses(courses.map((c) =>
+          c.id === course.id ? { ...c, status: newStatus } : c
+        ));
+      } else {
+        alert('Failed to update course status');
+      }
+    } catch {
+      alert('Failed to update course status');
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#141614' }}>
+        <div className="text-white">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen lg:p-[30px]" style={{ backgroundColor: '#141614' }}>
+      <div className="container mx-auto max-w-[1200px] px-5 lg:px-0">
+        <div className="flex items-center justify-between mb-8">
+          <h1
+            className="text-[#F3F4F6] text-3xl"
+            style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif', fontWeight: 700 }}
+          >
+            Manage Courses
+          </h1>
+          <Link
+            href="/course/create"
+            className="px-4 py-2 rounded-lg text-black font-medium text-sm transition-colors flex items-center gap-2"
+            style={{
+              background: 'linear-gradient(90deg, #008B01 0%, #9BF401 100%)',
+              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Create Course
+          </Link>
+        </div>
+
+        <div className="flex gap-2 mb-6">
+          {(['all', 'published', 'draft'] as const).map((status) => (
+            <button
+              key={status}
+              onClick={() => setFilter(status)}
+              className="px-4 py-2 rounded-lg text-sm capitalize transition-colors"
+              style={{
+                backgroundColor: filter === status ? '#A2FE00' : 'rgba(255, 255, 255, 0.1)',
+                color: filter === status ? '#090B09' : '#F3F4F6',
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+              }}
+            >
+              {status}
+            </button>
+          ))}
+        </div>
+
+        {courses.length === 0 ? (
+          <div
+            className="text-center py-12 rounded-lg"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}
+          >
+            <p className="text-[#9CA3AF]" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
+              No courses found. Create your first course!
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {courses.map((course) => (
+              <div
+                key={course.id}
+                className="flex items-center justify-between p-4 rounded-lg"
+                style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}
+              >
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  {course.thumbnail_url && (
+                    <div
+                      className="w-20 h-14 rounded-lg overflow-hidden flex-shrink-0"
+                      style={{ backgroundColor: '#2D2D2D' }}
+                    >
+                      <img
+                        src={course.thumbnail_url}
+                        alt={course.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0 mr-4">
+                    <div className="flex items-center gap-3 mb-1">
+                      <h3
+                        className="text-[#F3F4F6] text-lg truncate"
+                        style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif', fontWeight: 500 }}
+                      >
+                        {course.title}
+                      </h3>
+                      <span
+                        className="px-2 py-0.5 rounded text-xs flex-shrink-0"
+                        style={{
+                          backgroundColor: course.status === 'published' ? 'rgba(162, 254, 0, 0.1)' : 'rgba(251, 191, 36, 0.1)',
+                          border: `1px solid ${course.status === 'published' ? '#A2FE00' : '#fbbf24'}`,
+                          color: course.status === 'published' ? '#A2FE00' : '#fbbf24',
+                        }}
+                      >
+                        {course.status}
+                      </span>
+                      {course.video_url && (
+                        <span
+                          className="px-2 py-0.5 rounded text-xs flex-shrink-0 flex items-center gap-1"
+                          style={{
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            border: '1px solid rgba(59, 130, 246, 0.5)',
+                            color: '#3b82f6',
+                          }}
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <polygon points="5 3 19 12 5 21 5 3" />
+                          </svg>
+                          Video
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-4 text-sm text-[#9CA3AF]">
+                      <span>{course.category}</span>
+                      <span>{course.level}</span>
+                      {course.duration && <span>{course.duration}</span>}
+                      <span>{formatDate(course.created_at)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <button
+                    onClick={() => handleToggleStatus(course)}
+                    className="px-3 py-1.5 rounded text-sm transition-colors hover:bg-white/10"
+                    style={{
+                      color: course.status === 'draft' ? '#A2FE00' : '#9CA3AF',
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                    }}
+                  >
+                    {course.status === 'draft' ? 'Publish' : 'Unpublish'}
+                  </button>
+                  <span className="text-[#595959]">·</span>
+                  <Link
+                    href={`/course/${course.id}`}
+                    className="px-3 py-1.5 rounded text-sm text-[#9CA3AF] hover:bg-white/10 transition-colors"
+                    style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
+                  >
+                    View
+                  </Link>
+                  <span className="text-[#595959]">·</span>
+                  <Link
+                    href={`/course/${course.id}/edit`}
+                    className="px-3 py-1.5 rounded text-sm text-[#9CA3AF] hover:bg-white/10 transition-colors"
+                    style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
+                  >
+                    Edit
+                  </Link>
+                  <span className="text-[#595959]">·</span>
+                  <button
+                    onClick={() => handleDelete(course.id)}
+                    className="px-3 py-1.5 rounded text-sm text-[#ef4444] hover:bg-red-500/10 transition-colors"
+                    style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
