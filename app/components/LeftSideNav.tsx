@@ -16,13 +16,16 @@ interface LeftSideNavProps {
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const [darkMode, setDarkMode] = useState(false);
   const { openModal, closeModal } = useModal();
-  const { user, loading, signOut, isAdmin } = useAuthContext();
+  const { user, loading, signOut, isAdmin, hasCoursesAccess } = useAuthContext();
   const pathname = usePathname();
 
   const isActive = (href: string) => {
     if (href === '/demo') return pathname === '/demo' || pathname === '/';
     return pathname.startsWith(href);
   };
+
+  const isCoursePublicActive = pathname === '/course' || (pathname.startsWith('/course/') && !pathname.includes('/manage') && !pathname.includes('/create') && !pathname.includes('/edit'));
+  const isCourseAdminActive = pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || pathname.includes('/edit');
 
   const handleDarkModeToggle = () => {
     setDarkMode(!darkMode);
@@ -309,27 +312,29 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               Research
             </span>
           </Link>
-          <Link
-            href="/course"
-            onClick={handleLinkClick}
-            className="flex items-center px-[18px]"
-            style={{
-              height: "40px",
-              backgroundColor: isActive('/course') ? "rgba(255, 255, 255, 0.11)" : "transparent",
-              backdropFilter: isActive('/course') ? "blur(23px)" : "none",
-              borderLeft: isActive('/course') ? "2px solid #77BC02" : "2px solid transparent",
-            }}>
-            <span
-              className={isActive('/course') ? "text-[#F3F4F6]" : "text-[#595959]"}
+          {hasCoursesAccess && (
+            <Link
+              href="/course"
+              onClick={handleLinkClick}
+              className="flex items-center px-[18px]"
               style={{
-                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                fontWeight: 500,
-                fontSize: "14px",
-                lineHeight: "1.71em",
+                height: "40px",
+                backgroundColor: isCoursePublicActive ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                backdropFilter: isCoursePublicActive ? "blur(23px)" : "none",
+                borderLeft: isCoursePublicActive ? "2px solid #77BC02" : "2px solid transparent",
               }}>
-              Course
-            </span>
-          </Link>
+              <span
+                className={isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959]"}
+                style={{
+                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                  fontWeight: 500,
+                  fontSize: "14px",
+                  lineHeight: "1.71em",
+                }}>
+                Course
+              </span>
+            </Link>
+          )}
 
           {/* Admin Section */}
           {isAdmin && (
@@ -364,6 +369,27 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                     lineHeight: "1.71em",
                   }}>
                   Articles
+                </span>
+              </Link>
+              <Link
+                href="/course/manage"
+                onClick={handleLinkClick}
+                className="flex items-center px-[18px]"
+                style={{
+                  height: "40px",
+                  backgroundColor: isCourseAdminActive ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                  backdropFilter: isCourseAdminActive ? "blur(23px)" : "none",
+                  borderLeft: isCourseAdminActive ? "2px solid #77BC02" : "2px solid transparent",
+                }}>
+                <span
+                  className={isCourseAdminActive ? "text-[#F3F4F6]" : "text-[#595959]"}
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "1.71em",
+                  }}>
+                  Courses
                 </span>
               </Link>
             </>

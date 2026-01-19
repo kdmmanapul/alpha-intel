@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { courseItems, CourseItem } from './data';
+import type { Course } from '@/lib/types/course';
+import { useAuthContext } from '@/app/components/auth/AuthProvider';
 
 const categories = [
   { id: 'all', label: 'All' },
@@ -17,21 +19,18 @@ const categories = [
 
 const levels = [
   { id: 'all', label: 'All Levels' },
-  { id: 'beginner', label: 'Beginner' },
-  { id: 'intermediate', label: 'Intermediate' },
-  { id: 'advanced', label: 'Advanced' },
-];
-
-const types = [
-  { id: 'all', label: 'All Types' },
-  { id: 'video', label: 'Videos' },
-  { id: 'article', label: 'Articles' },
+  { id: 'Beginner', label: 'Beginner' },
+  { id: 'Intermediate', label: 'Intermediate' },
+  { id: 'Advanced', label: 'Advanced' },
 ];
 
 export default function CoursePage() {
+  const { isAdmin, hasCoursesAccess, loading: authLoading } = useAuthContext();
+  const router = useRouter();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
   const [activeLevel, setActiveLevel] = useState('all');
-  const [activeType, setActiveType] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [sortBy, setSortBy] = useState('latest');
@@ -39,12 +38,34 @@ export default function CoursePage() {
 
   const ITEMS_PER_PAGE = 9;
 
-  // Reset to page 1 when filters change
+  useEffect(() => {
+    if (!authLoading && !hasCoursesAccess) {
+      router.push('/no-access');
+    }
+  }, [authLoading, hasCoursesAccess, router]);
+
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const response = await fetch('/api/courses?status=published');
+        if (response.ok) {
+          const data = await response.json();
+          setCourses(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch courses:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCourses();
+  }, []);
+
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeCategory, activeLevel, activeType, searchQuery, sortBy]);
+  }, [activeCategory, activeLevel, searchQuery, sortBy]);
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
@@ -61,11 +82,9 @@ export default function CoursePage() {
     }
   }, [showSortDropdown]);
 
-  // Filter and sort course items
   const filteredAndSortedItems = useMemo(() => {
-    let filtered = [...courseItems];
+    let filtered = [...courses];
 
-    // Filter by search query
     if (searchQuery.trim()) {
       filtered = filtered.filter((item) =>
         item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -73,7 +92,6 @@ export default function CoursePage() {
       );
     }
 
-    // Filter by category
     if (activeCategory !== 'all') {
       filtered = filtered.filter((item) => {
         const categoryMap: Record<string, string> = {
@@ -89,25 +107,16 @@ export default function CoursePage() {
       });
     }
 
-    // Filter by level
     if (activeLevel !== 'all') {
-      filtered = filtered.filter((item) =>
-        item.level.toLowerCase() === activeLevel.toLowerCase()
-      );
+      filtered = filtered.filter((item) => item.level === activeLevel);
     }
 
-    // Filter by type
-    if (activeType !== 'all') {
-      filtered = filtered.filter((item) => item.type === activeType);
-    }
-
-    // Sort items
     filtered.sort((a, b) => {
       switch (sortBy) {
         case 'latest':
-          return new Date(b.date).getTime() - new Date(a.date).getTime();
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         case 'oldest':
-          return new Date(a.date).getTime() - new Date(b.date).getTime();
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
         case 'title-asc':
           return a.title.localeCompare(b.title);
         case 'title-desc':
@@ -122,15 +131,13 @@ export default function CoursePage() {
     });
 
     return filtered;
-  }, [courseItems, searchQuery, activeCategory, activeLevel, activeType, sortBy]);
+  }, [courses, searchQuery, activeCategory, activeLevel, sortBy]);
 
-  // Pagination
   const totalPages = Math.ceil(filteredAndSortedItems.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
   const paginatedItems = filteredAndSortedItems.slice(startIndex, endIndex);
 
-  // Generate page numbers
   const getPageNumbers = () => {
     const pages: (number | string)[] = [];
     if (totalPages <= 5) {
@@ -174,36 +181,68 @@ export default function CoursePage() {
 
   const selectedSortLabel = sortOptions.find((opt) => opt.value === sortBy)?.label || 'Latest';
 
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  };
+
+  if (authLoading || loading || !hasCoursesAccess) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#141614' }}>
+        <div className="text-white">{authLoading ? 'Checking access...' : 'Loading courses...'}</div>
+      </div>
+    );
+  }
+
   return (
     <div
       className="min-h-screen lg:p-[30px]"
       style={{ backgroundColor: '#141614' }}
     >
       <div className="container mx-auto">
-        {/* Page Header */}
-        <div className="px-5 lg:px-0 mb-8 lg:mb-10">
-          <h1
-            className="text-white mb-2 text-3xl lg:text-4xl"
-            style={{
-              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-              fontWeight: 700,
-              lineHeight: '1.2em',
-            }}
-          >
-            Courses
-          </h1>
-          <p
-            className="text-[#9CA3AF] text-base lg:text-lg"
-            style={{
-              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-              fontWeight: 400,
-            }}
-          >
-            Learn from expert instructors with our comprehensive collection of videos and articles
-          </p>
+        <div className="px-5 lg:px-0 mb-8 lg:mb-10 flex items-start justify-between">
+          <div>
+            <h1
+              className="text-white mb-2 text-3xl lg:text-4xl"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontWeight: 700,
+                lineHeight: '1.2em',
+              }}
+            >
+              Courses
+            </h1>
+            <p
+              className="text-[#9CA3AF] text-base lg:text-lg"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                fontWeight: 400,
+              }}
+            >
+              Learn from expert instructors with our comprehensive collection of video courses
+            </p>
+          </div>
+          {isAdmin && (
+            <Link
+              href="/course/manage"
+              className="px-4 py-2 rounded-lg text-sm text-[#A2FE00] hover:bg-white/5 transition-colors flex items-center gap-2"
+              style={{
+                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                border: '1px solid rgba(162, 254, 0, 0.3)',
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+              Manage
+            </Link>
+          )}
         </div>
 
-        {/* Search Bar - Desktop */}
         <div className="hidden lg:block mb-6 px-0">
           <div
             className="flex items-center h-[42px] rounded-[10px] px-[18px] max-w-[600px]"
@@ -241,7 +280,6 @@ export default function CoursePage() {
           </div>
         </div>
 
-        {/* Search Bar - Mobile */}
         <div className="lg:hidden mb-5 px-5">
           <div
             className="flex items-center h-[42px] rounded-[10px] px-[18px]"
@@ -279,10 +317,8 @@ export default function CoursePage() {
           </div>
         </div>
 
-        {/* Filters */}
         <div className="px-5 lg:px-0 mb-6">
           <div className="flex flex-col lg:flex-row gap-4">
-            {/* Category Filters */}
             <div className="flex gap-[10px] overflow-x-auto pb-2 scrollbar-hide -mx-5 px-5 lg:mx-0 lg:px-0">
               {categories.map((category) => (
                 <button
@@ -312,9 +348,7 @@ export default function CoursePage() {
               ))}
             </div>
 
-            {/* Level and Type Filters - Desktop */}
             <div className="hidden lg:flex gap-2 items-center">
-              {/* Level Filter */}
               <div className="flex gap-2">
                 {levels.map((level) => (
                   <button
@@ -335,28 +369,6 @@ export default function CoursePage() {
                   </button>
                 ))}
               </div>
-              {/* Type Filter */}
-              <div className="flex gap-2">
-                {types.map((type) => (
-                  <button
-                    key={type.id}
-                    onClick={() => setActiveType(type.id)}
-                    className="px-3 py-1.5 rounded-[10px] transition-all text-sm"
-                    style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontWeight: activeType === type.id ? 500 : 400,
-                      background: activeType === type.id
-                        ? 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)'
-                        : 'rgba(26, 38, 26, 0.8)',
-                      border: '1px solid #008b01',
-                      color: activeType === type.id ? '#090B09' : '#DDFFE2',
-                    }}
-                  >
-                    {type.label}
-                  </button>
-                ))}
-              </div>
-              {/* Sort Dropdown */}
               <div className="relative sort-dropdown-container">
                 <button
                   onClick={() => setShowSortDropdown(!showSortDropdown)}
@@ -429,7 +441,6 @@ export default function CoursePage() {
             </div>
           </div>
 
-          {/* Level and Type Filters - Mobile */}
           <div className="lg:hidden flex gap-2 mt-4">
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide -mx-5 px-5">
               {levels.map((level) => (
@@ -452,31 +463,8 @@ export default function CoursePage() {
               ))}
             </div>
           </div>
-          <div className="lg:hidden flex gap-2 mt-2">
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide -mx-5 px-5">
-              {types.map((type) => (
-                <button
-                  key={type.id}
-                  onClick={() => setActiveType(type.id)}
-                  className="px-3 py-1.5 rounded-[10px] transition-all flex-shrink-0 text-xs"
-                  style={{
-                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    fontWeight: activeType === type.id ? 500 : 400,
-                    background: activeType === type.id
-                      ? 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)'
-                      : 'rgba(26, 38, 26, 0.8)',
-                    border: '1px solid #008b01',
-                    color: activeType === type.id ? '#090B09' : '#DDFFE2',
-                  }}
-                >
-                  {type.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
-        {/* Course Items Grid */}
         <div className="px-5 lg:px-0">
           {paginatedItems.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
@@ -490,23 +478,29 @@ export default function CoursePage() {
                     backdropFilter: 'blur(15px)',
                   }}
                 >
-                  {/* Image */}
                   <div
                     className="relative w-full h-[200px] overflow-hidden"
                     style={{
                       backgroundColor: '#2D2D2D',
                     }}
                   >
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                      }}
-                    />
-                    {/* Type Badge */}
+                    {item.thumbnail_url ? (
+                      <img
+                        src={item.thumbnail_url}
+                        alt={item.title}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="1.5">
+                          <polygon points="5 3 19 12 5 21 5 3" />
+                        </svg>
+                      </div>
+                    )}
                     <div
                       className="absolute top-3 right-3 px-2.5 py-1 rounded-[6px] flex items-center gap-1.5"
                       style={{
@@ -514,16 +508,9 @@ export default function CoursePage() {
                         backdropFilter: 'blur(10px)',
                       }}
                     >
-                      {item.type === 'video' ? (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
-                          <polygon points="5 3 19 12 5 21 5 3" />
-                        </svg>
-                      ) : (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
-                          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                        </svg>
-                      )}
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
+                        <polygon points="5 3 19 12 5 21 5 3" />
+                      </svg>
                       <span
                         className="text-[#A2FE00] text-xs"
                         style={{
@@ -531,10 +518,9 @@ export default function CoursePage() {
                           fontWeight: 500,
                         }}
                       >
-                        {item.type === 'video' ? item.duration : item.readTime}
+                        {item.duration || 'Video'}
                       </span>
                     </div>
-                    {/* Level Badge */}
                     <div
                       className="absolute top-3 left-3 px-2.5 py-1 rounded-[6px]"
                       style={{
@@ -554,9 +540,7 @@ export default function CoursePage() {
                     </div>
                   </div>
 
-                  {/* Content */}
                   <div className="p-5">
-                    {/* Category */}
                     <div className="mb-2">
                       <span
                         className="text-[#BED8C2] text-xs"
@@ -570,7 +554,6 @@ export default function CoursePage() {
                       </span>
                     </div>
 
-                    {/* Title */}
                     <h3
                       className="text-[#F3F4F6] mb-2 line-clamp-2 text-lg"
                       style={{
@@ -582,7 +565,6 @@ export default function CoursePage() {
                       {item.title}
                     </h3>
 
-                    {/* Description */}
                     <p
                       className="text-[#9CA3AF] mb-4 line-clamp-2 text-sm"
                       style={{
@@ -594,7 +576,6 @@ export default function CoursePage() {
                       {item.description}
                     </p>
 
-                    {/* Meta Info */}
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span
@@ -607,7 +588,7 @@ export default function CoursePage() {
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        {item.views && (
+                        {item.views > 0 && (
                           <div className="flex items-center gap-1">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2">
                               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -642,7 +623,6 @@ export default function CoursePage() {
                       </div>
                     </div>
 
-                    {/* Date */}
                     <div className="mt-3 pt-3 border-t border-[#212922]">
                       <p
                         className="text-[#595959] text-xs"
@@ -651,7 +631,7 @@ export default function CoursePage() {
                           fontWeight: 400,
                         }}
                       >
-                        {item.date}
+                        {formatDate(item.created_at)}
                       </p>
                     </div>
                   </div>
@@ -671,7 +651,6 @@ export default function CoursePage() {
             </div>
           )}
 
-          {/* Pagination */}
           {totalPages > 0 && (
             <div className="flex items-center gap-1 justify-center mt-8 lg:mt-10">
               {currentPage > 1 && (
@@ -748,4 +727,3 @@ export default function CoursePage() {
     </div>
   );
 }
-
