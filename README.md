@@ -26,12 +26,18 @@ This project uses Supabase for the database and authentication.
 
 ### Environment Variables
 
-Create a `.env.local` file with your Supabase credentials:
+Create a `.env.local` file with your credentials:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+
+DISCORD_GUILD_ID=your_discord_server_id
 ```
+
+- `SUPABASE_SERVICE_ROLE_KEY`: Found in Supabase Dashboard > Settings > API Keys > `service_role`. Required for Discord role sync.
+- `DISCORD_GUILD_ID`: Your Discord server ID. Required for Discord authentication and role sync.
 
 ### Running Migrations
 
@@ -55,30 +61,88 @@ To clear existing articles before seeding, uncomment the `TRUNCATE articles;` li
 TRUNCATE articles;
 ```
 
-### Setting Up Admin Users
+## User Roles & Permissions
 
-Admin users can create, edit, and delete articles. To make a user an admin:
+The app uses a role-based access system with the following roles:
 
-1. First, register a user account through the app
-2. Go to Supabase Dashboard > Authentication > Users
-3. Find your user and copy their UUID
-4. Go to SQL Editor and run:
+| Role | Permissions |
+|------|-------------|
+| `user` | Default role, basic access |
+| `premium` | Access to courses |
+| `admin` | Full access (courses, articles, management) |
 
-```sql
-INSERT INTO user_roles (user_id, role)
-VALUES ('your-user-uuid-here', 'admin');
+### Method 1: Discord Role Sync (Recommended)
+
+**Discord is the source of truth for roles.** When users log in via Discord, their roles are automatically synced based on their Discord server roles.
+
+#### How It Works
+
+1. User logs in with Discord OAuth
+2. App fetches user's Discord roles from your server
+3. Discord roles are mapped to app roles and saved to database
+4. Role updates on every login (add/remove Discord role = add/remove app access)
+
+#### Configuring Discord Role Mappings
+
+Edit the role mapping in `app/auth/callback/route.ts`:
+
+```typescript
+const DISCORD_ROLE_MAPPING: Record<string, string> = {
+  "YOUR_DISCORD_ADMIN_ROLE_ID": "admin",
+  "YOUR_DISCORD_PREMIUM_ROLE_ID": "premium",
+};
 ```
 
-To verify the role was added:
+To find Discord role IDs:
+1. Enable Developer Mode in Discord (Settings > Advanced > Developer Mode)
+2. Go to Server Settings > Roles
+3. Right-click a role > Copy Role ID
+
+#### Managing Access via Discord
+
+- **Grant admin access:** Assign the admin Discord role to the user in your Discord server
+- **Revoke admin access:** Remove the Discord role from the user
+- **Changes take effect:** On the user's next login
+
+### Method 2: Manual SQL (For Non-Discord Users)
+
+For users who don't use Discord authentication, set roles directly in the database.
+
+#### Add Admin by Email
 
 ```sql
-SELECT * FROM user_roles;
+-- Find user ID by email
+SELECT id, email FROM auth.users WHERE email = 'user@example.com';
+
+-- Set user as admin (replace USER_ID with actual UUID)
+INSERT INTO user_roles (user_id, role, updated_at)
+VALUES ('USER_ID', 'admin', NOW())
+ON CONFLICT (user_id)
+DO UPDATE SET role = 'admin', updated_at = NOW();
 ```
 
-To remove admin access:
+#### View All User Roles
 
 ```sql
-DELETE FROM user_roles WHERE user_id = 'your-user-uuid-here';
+SELECT
+  ur.user_id,
+  au.email,
+  ur.role,
+  ur.discord_roles,
+  ur.updated_at
+FROM user_roles ur
+JOIN auth.users au ON ur.user_id = au.id;
+```
+
+#### Remove User Role
+
+```sql
+-- Reset to default 'user' role
+UPDATE user_roles SET role = 'user', updated_at = NOW()
+WHERE user_id = 'USER_ID';
+
+-- Or delete entirely (user will get 'user' role on next login)
+DELETE FROM user_roles WHERE user_id = 'USER_ID';
 ```
 
 ## Learn More
