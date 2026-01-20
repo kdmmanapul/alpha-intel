@@ -188,9 +188,9 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
             className="w-full px-4 py-3 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#A2FE00]"
             style={inputStyle}
           >
-            <option value="">Select a category</option>
+            <option value="" className="text-black">Select a category</option>
             {COURSE_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
+              <option key={cat} value={cat} className="text-black">
                 {cat}
               </option>
             ))}
@@ -209,7 +209,7 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
             style={inputStyle}
           >
             {COURSE_LEVELS.map((level) => (
-              <option key={level} value={level}>
+              <option key={level} value={level} className="text-black">
                 {level}
               </option>
             ))}
@@ -354,8 +354,8 @@ export default function CourseForm({ course, isEdit = false }: CourseFormProps) 
           className="w-full px-4 py-3 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#A2FE00]"
           style={inputStyle}
         >
-          <option value="draft">Draft</option>
-          <option value="published">Published</option>
+          <option value="draft" className="text-black">Draft</option>
+          <option value="published" className="text-black">Published</option>
         </select>
       </div>
 
