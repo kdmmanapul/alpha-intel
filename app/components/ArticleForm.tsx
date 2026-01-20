@@ -70,6 +70,16 @@ export default function ArticleForm({ article, isEdit = false }: ArticleFormProp
     border: '1px solid rgba(255, 255, 255, 0.1)',
   };
 
+  const selectStyle = {
+    ...inputStyle,
+    appearance: 'none' as const,
+    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'right 16px center',
+    backgroundSize: '16px',
+    paddingRight: '48px',
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
@@ -133,8 +143,8 @@ export default function ArticleForm({ article, isEdit = false }: ArticleFormProp
           <select
             value={formData.category}
             onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            className="w-full px-4 py-3 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#A2FE00]"
-            style={inputStyle}
+            className="w-full px-4 py-3 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#A2FE00] cursor-pointer"
+            style={selectStyle}
           >
             <option value="" className="text-black">Select a category</option>
             {categories.map((cat) => (
@@ -152,8 +162,8 @@ export default function ArticleForm({ article, isEdit = false }: ArticleFormProp
           <select
             value={formData.status}
             onChange={(e) => setFormData({ ...formData, status: e.target.value as 'draft' | 'published' })}
-            className="w-full px-4 py-3 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#A2FE00]"
-            style={inputStyle}
+            className="w-full px-4 py-3 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#A2FE00] cursor-pointer"
+            style={selectStyle}
           >
             <option value="draft" className="text-black">Draft</option>
             <option value="published" className="text-black">Published</option>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import { useModal } from "./modal/ModalProvider";
 import { useAuthContext } from "./auth/AuthProvider";
 import LoginModalContent from "./modal/LoginModal";
@@ -266,20 +267,41 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
         </div>
 
         {/* Navigation Section */}
-        <div className="flex-1 flex flex-col gap-2 pb-4">
+        <div className="flex-1 flex flex-col gap-1 pb-4">
           {/* Browse Articles Link */}
           <Link
             href="/demo"
             onClick={handleLinkClick}
-            className="flex items-center px-[18px]"
+            className="flex items-center px-[18px] relative group"
             style={{
               height: "40px",
-              backgroundColor: isActive('/demo') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+              backgroundColor: isActive('/demo') ? "rgba(255, 255, 255, 0.08)" : "transparent",
               backdropFilter: isActive('/demo') ? "blur(23px)" : "none",
-              borderLeft: isActive('/demo') ? "2px solid #77BC02" : "2px solid transparent",
+              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
             }}>
+            {/* Animated left border indicator */}
+            <motion.div
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{
+                height: isActive('/demo') ? "60%" : 0,
+                opacity: isActive('/demo') ? 1 : 0,
+              }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{
+                background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
+                boxShadow: isActive('/demo') ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
+              }}
+            />
+            {/* Hover gradient background */}
+            <div
+              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              style={{
+                background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
+              }}
+            />
             <span
-              className={isActive('/demo') ? "text-[#F3F4F6]" : "text-[#595959]"}
+              className={`relative z-10 transition-colors duration-200 ${isActive('/demo') ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
               style={{
                 fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
@@ -294,15 +316,34 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
           <Link
             href="/research"
             onClick={handleLinkClick}
-            className="flex items-center px-[18px]"
+            className="flex items-center px-[18px] relative group"
             style={{
               height: "40px",
-              backgroundColor: isActive('/research') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+              backgroundColor: isActive('/research') ? "rgba(255, 255, 255, 0.08)" : "transparent",
               backdropFilter: isActive('/research') ? "blur(23px)" : "none",
-              borderLeft: isActive('/research') ? "2px solid #77BC02" : "2px solid transparent",
+              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
             }}>
+            <motion.div
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{
+                height: isActive('/research') ? "60%" : 0,
+                opacity: isActive('/research') ? 1 : 0,
+              }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{
+                background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
+                boxShadow: isActive('/research') ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
+              }}
+            />
+            <div
+              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              style={{
+                background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
+              }}
+            />
             <span
-              className={isActive('/research') ? "text-[#F3F4F6]" : "text-[#595959]"}
+              className={`relative z-10 transition-colors duration-200 ${isActive('/research') ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
               style={{
                 fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                 fontWeight: 500,
@@ -316,15 +357,34 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
             <Link
               href="/course"
               onClick={handleLinkClick}
-              className="flex items-center px-[18px]"
+              className="flex items-center px-[18px] relative group"
               style={{
                 height: "40px",
-                backgroundColor: isCoursePublicActive ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                backgroundColor: isCoursePublicActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
                 backdropFilter: isCoursePublicActive ? "blur(23px)" : "none",
-                borderLeft: isCoursePublicActive ? "2px solid #77BC02" : "2px solid transparent",
+                transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
               }}>
+              <motion.div
+                className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{
+                  height: isCoursePublicActive ? "60%" : 0,
+                  opacity: isCoursePublicActive ? 1 : 0,
+                }}
+                transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                style={{
+                  background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
+                  boxShadow: isCoursePublicActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
+                }}
+              />
+              <div
+                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                style={{
+                  background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
+                }}
+              />
               <span
-                className={isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959]"}
+                className={`relative z-10 transition-colors duration-200 ${isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
                 style={{
                   fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                   fontWeight: 500,
@@ -339,13 +399,14 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
           {/* Admin Section */}
           {isAdmin && (
             <>
-              <div className="px-[18px] pt-3 pb-1">
+              <div className="px-[18px] pt-4 pb-2">
                 <span
-                  className="text-[#595959] uppercase tracking-wider"
+                  className="text-[#4a4a4a] uppercase tracking-wider"
                   style={{
                     fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                    fontWeight: 500,
-                    fontSize: "11px",
+                    fontWeight: 600,
+                    fontSize: "10px",
+                    letterSpacing: "0.1em",
                   }}>
                   Admin
                 </span>
@@ -353,15 +414,34 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               <Link
                 href="/article/manage"
                 onClick={handleLinkClick}
-                className="flex items-center px-[18px]"
+                className="flex items-center px-[18px] relative group"
                 style={{
                   height: "40px",
-                  backgroundColor: isActive('/article') ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                  backgroundColor: isActive('/article') ? "rgba(255, 255, 255, 0.08)" : "transparent",
                   backdropFilter: isActive('/article') ? "blur(23px)" : "none",
-                  borderLeft: isActive('/article') ? "2px solid #77BC02" : "2px solid transparent",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
                 }}>
+                <motion.div
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{
+                    height: isActive('/article') ? "60%" : 0,
+                    opacity: isActive('/article') ? 1 : 0,
+                  }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  style={{
+                    background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
+                    boxShadow: isActive('/article') ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
+                  }}
+                />
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  style={{
+                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
+                  }}
+                />
                 <span
-                  className={isActive('/article') ? "text-[#F3F4F6]" : "text-[#595959]"}
+                  className={`relative z-10 transition-colors duration-200 ${isActive('/article') ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
                   style={{
                     fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                     fontWeight: 500,
@@ -374,15 +454,34 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               <Link
                 href="/course/manage"
                 onClick={handleLinkClick}
-                className="flex items-center px-[18px]"
+                className="flex items-center px-[18px] relative group"
                 style={{
                   height: "40px",
-                  backgroundColor: isCourseAdminActive ? "rgba(255, 255, 255, 0.11)" : "transparent",
+                  backgroundColor: isCourseAdminActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
                   backdropFilter: isCourseAdminActive ? "blur(23px)" : "none",
-                  borderLeft: isCourseAdminActive ? "2px solid #77BC02" : "2px solid transparent",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
                 }}>
+                <motion.div
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{
+                    height: isCourseAdminActive ? "60%" : 0,
+                    opacity: isCourseAdminActive ? 1 : 0,
+                  }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  style={{
+                    background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
+                    boxShadow: isCourseAdminActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
+                  }}
+                />
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  style={{
+                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
+                  }}
+                />
                 <span
-                  className={isCourseAdminActive ? "text-[#F3F4F6]" : "text-[#595959]"}
+                  className={`relative z-10 transition-colors duration-200 ${isCourseAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
                   style={{
                     fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                     fontWeight: 500,

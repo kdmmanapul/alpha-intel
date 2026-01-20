@@ -730,12 +730,12 @@ export default function Demo() {
 
         {/* Category Filters */}
         <div className="mb-5 px-5 lg:px-0">
-          <div className="flex gap-[10px] overflow-x-auto pb-2 scrollbar-hide -mx-5 px-5 lg:mx-0 lg:px-0">
+          <div className="flex gap-[10px] overflow-x-auto pb-2 scrollbar-hide -mx-5 px-5 lg:mx-0 lg:px-0 lg:flex-wrap">
             {categories.map((category) => (
               <button
                 key={category.id}
                 onClick={() => setActiveCategory(category.id)}
-                className="px-4 py-1.5 rounded-[10px] transition-all flex-shrink-0 text-sm"
+                className="px-4 py-1.5 rounded-[10px] transition-all flex-shrink-0 text-sm whitespace-nowrap"
                 style={{
                   fontFamily:
                     "var(--font-space-grotesk), system-ui, sans-serif",
@@ -767,7 +767,7 @@ export default function Demo() {
         {/* Main Content Area */}
         <div className="flex flex-col lg:flex-row gap-[18px] lg:gap-[30px] px-5 lg:px-0">
           {/* Left Column - Main Articles */}
-          <div className="flex-1 w-full lg:w-auto lg:max-w-[767px]">
+          <div className="flex-1 w-full min-w-0">
             {/* Sort/Filter Options - Hidden on mobile */}
             <div className="hidden lg:flex flex-col sm:flex-row gap-2 sm:gap-[10px] mb-5 w-full sm:w-auto sm:max-w-[521.66px]">
                 {/* Sort Dropdown */}
@@ -937,7 +937,7 @@ export default function Demo() {
             </div>
 
             {/* Featured Carousel */}
-            <div className="-mx-5 lg:mx-0 px-5 lg:px-0">
+            <div className="-mx-5 lg:mx-0">
               <FeaturedCarousel articles={featuredArticles} />
             </div>
 
@@ -1128,7 +1128,7 @@ export default function Demo() {
           </div>
 
           {/* Right Sidebar */}
-          <aside className="shrink-0 w-full lg:w-[350px] xl:w-[400px] overflow-hidden">
+          <aside className="shrink-0 w-full lg:w-[300px] xl:w-[350px] overflow-hidden">
             <div className="space-y-4 lg:space-y-[25px] mt-[18px] lg:mt-0">
               {/* Featured Section */}
               <div
