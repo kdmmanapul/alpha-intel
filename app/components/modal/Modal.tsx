@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import GradientBorder from "../ui/GradientBorder";
 
 interface ModalProps {
@@ -20,11 +21,9 @@ export default function Modal({
 }: ModalProps) {
   const [isAnimating, setIsAnimating] = useState(false);
 
-  // Prevent body scroll when modal is open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
-      // Trigger animation after mount
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           setIsAnimating(true);
@@ -41,7 +40,6 @@ export default function Modal({
     };
   }, [isOpen]);
 
-  // Handle ESC key to close modal
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -52,138 +50,186 @@ export default function Modal({
     return () => document.removeEventListener("keydown", handleEscape);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   return (
-    <>
-      {/* Overlay - dims the background */}
-      <div
-        className="fixed inset-0 z-[9998] transition-opacity duration-300 ease-out"
-        style={{
-          backgroundColor: "rgba(0, 0, 0, 0.6)",
-          backdropFilter: "blur(4px)",
-          opacity: isOpen ? 1 : 0,
-        }}
-        onClick={onClose}
-      />
-
-      {/* Modal Container - bottom sheet on mobile, centered on desktop */}
-      <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center md:p-4 pointer-events-none overflow-hidden">
-        {/* Mobile bottom sheet styling */}
-        <div
-          className={`md:hidden w-full relative pointer-events-auto overflow-hidden transition-transform duration-300 ease-out ${
-            isAnimating ? "translate-y-0" : "translate-y-full"
-          }`}
-          style={{
-            maxHeight: "90vh",
-            minHeight: "50vh",
-          }}
-          onClick={(e) => e.stopPropagation()}>
-          <div
-            className="w-full h-full p-px"
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Overlay */}
+          <motion.div
+            className="fixed inset-0 z-[9998]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.25, 0.46, 0.45, 0.94] }}
             style={{
-              background:
-                "linear-gradient(113.18deg, rgba(255, 255, 255, 0.5) -5.09%, rgba(255, 255, 255, 0) 55.69%), linear-gradient(287.9deg, rgba(255, 255, 255, 0.5) -11.39%, rgba(255, 255, 255, 0) 19.35%)",
-              borderRadius: "1rem 1rem 0 0",
-            }}>
-            <div
-              className="w-full h-full rounded-t-2xl p-5 overflow-y-auto"
+              backgroundColor: "rgba(0, 0, 0, 0.7)",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+            }}
+            onClick={onClose}
+          />
+
+          {/* Modal Container */}
+          <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center md:p-4 pointer-events-none overflow-hidden">
+            {/* Mobile bottom sheet */}
+            <motion.div
+              className="md:hidden w-full relative pointer-events-auto overflow-hidden"
+              initial={{ y: "100%" }}
+              animate={{ y: isAnimating ? 0 : "100%" }}
+              exit={{ y: "100%" }}
+              transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
               style={{
-                backgroundColor: "rgba(32, 34, 32, 0.95)",
                 maxHeight: "90vh",
                 minHeight: "50vh",
-              }}>
-              {/* Close button */}
-              <button
-                onClick={onClose}
-                className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors z-10"
-                aria-label="Close modal">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-
-              {/* Title if provided */}
-              {title && (
-                <div className="mb-6">
-                  <h2
-                    className="text-2xl font-bold"
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="w-full h-full p-px"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.1) 100%)",
+                  borderRadius: "1rem 1rem 0 0",
+                }}
+              >
+                <div
+                  className="w-full h-full rounded-t-2xl p-5 overflow-y-auto"
+                  style={{
+                    background: "linear-gradient(145deg, rgba(32, 34, 32, 0.98) 0%, rgba(20, 22, 20, 0.98) 100%)",
+                    maxHeight: "90vh",
+                    minHeight: "50vh",
+                    boxShadow: "0px -8px 40px rgba(0, 0, 0, 0.5), inset 0px 1px 0px rgba(255, 255, 255, 0.05)",
+                  }}
+                >
+                  <button
+                    onClick={onClose}
+                    className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors z-10 w-8 h-8 flex items-center justify-center rounded-full"
                     style={{
-                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                      color: "#F3F4F6",
-                    }}>
-                    {title}
-                  </h2>
+                      background: "rgba(255, 255, 255, 0.08)",
+                    }}
+                    aria-label="Close modal"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+
+                  {title && (
+                    <div className="mb-6">
+                      <h2
+                        className="text-2xl font-bold"
+                        style={{
+                          fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                          color: "#F3F4F6",
+                        }}
+                      >
+                        {title}
+                      </h2>
+                    </div>
+                  )}
+
+                  {children}
                 </div>
-              )}
+              </div>
+            </motion.div>
 
-              {/* Modal Content */}
-              {children}
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop modal styling - using GradientBorder */}
-        <div
-          className="hidden md:block w-full backdrop-blur-[23px] relative pointer-events-auto"
-          style={{
-            maxWidth: maxWidth,
-          }}
-          onClick={(e) => e.stopPropagation()}>
-          <GradientBorder borderWidth="1.5px" className="w-full">
-            <div
-              className="w-full h-full rounded-lg p-5"
+            {/* Desktop modal */}
+            <motion.div
+              className="hidden md:block w-full relative pointer-events-auto"
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
               style={{
-                backgroundColor: "rgba(32, 34, 32, 0.95)",
-              }}>
-              {/* Close button */}
-              <button
-                onClick={onClose}
-                className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
-                aria-label="Close modal">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
+                maxWidth: maxWidth,
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Enhanced glassmorphism wrapper */}
+              <div
+                className="absolute inset-0 rounded-lg pointer-events-none"
+                style={{
+                  background: "linear-gradient(135deg, rgba(162, 254, 0, 0.05) 0%, transparent 50%, rgba(0, 139, 1, 0.05) 100%)",
+                  filter: "blur(40px)",
+                  transform: "scale(1.1)",
+                }}
+              />
 
-              {/* Title if provided */}
-              {title && (
-                <div className="mb-6">
-                  <h2
-                    className="text-2xl font-bold"
+              <GradientBorder borderWidth="1.5px" className="w-full">
+                <div
+                  className="w-full h-full rounded-lg p-5 relative"
+                  style={{
+                    background: "linear-gradient(145deg, rgba(32, 34, 32, 0.98) 0%, rgba(20, 22, 20, 0.98) 100%)",
+                    backdropFilter: "blur(30px)",
+                    WebkitBackdropFilter: "blur(30px)",
+                    boxShadow:
+                      "0px 20px 60px rgba(0, 0, 0, 0.5), 0px 8px 24px rgba(0, 0, 0, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.05)",
+                  }}
+                >
+                  {/* Inner highlight */}
+                  <div
+                    className="absolute inset-0 rounded-lg pointer-events-none"
                     style={{
-                      fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                      color: "#F3F4F6",
-                    }}>
-                    {title}
-                  </h2>
-                </div>
-              )}
+                      background: "linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, transparent 50%)",
+                    }}
+                  />
 
-              {/* Modal Content */}
-              {children}
-            </div>
-          </GradientBorder>
-        </div>
-      </div>
-    </>
+                  <motion.button
+                    onClick={onClose}
+                    className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-full z-10"
+                    style={{
+                      background: "rgba(255, 255, 255, 0.06)",
+                    }}
+                    whileHover={{ scale: 1.1, backgroundColor: "rgba(255, 255, 255, 0.1)" }}
+                    whileTap={{ scale: 0.95 }}
+                    aria-label="Close modal"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </motion.button>
+
+                  {title && (
+                    <div className="mb-6 relative">
+                      <h2
+                        className="text-2xl font-bold"
+                        style={{
+                          fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                          color: "#F3F4F6",
+                        }}
+                      >
+                        {title}
+                      </h2>
+                    </div>
+                  )}
+
+                  <div className="relative">{children}</div>
+                </div>
+              </GradientBorder>
+            </motion.div>
+          </div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }

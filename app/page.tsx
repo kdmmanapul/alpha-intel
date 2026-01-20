@@ -249,16 +249,42 @@ export default function ComingSoon() {
     });
   };
 
-  // Mobile view - Card-based layout
+  // Mobile view - Card-based layout with enhanced effects
   if (isMobile) {
     return (
-      <div 
+      <div
         className="min-h-screen w-full relative overflow-y-auto"
         style={{ backgroundColor: '#141614' }}
       >
+        {/* Mobile ambient background */}
+        <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
+          <div
+            className="absolute"
+            style={{
+              top: '-10%',
+              right: '-20%',
+              width: '300px',
+              height: '300px',
+              background: 'radial-gradient(circle, rgba(162, 254, 0, 0.1) 0%, transparent 70%)',
+              filter: 'blur(60px)',
+            }}
+          />
+          <div
+            className="absolute"
+            style={{
+              bottom: '10%',
+              left: '-10%',
+              width: '250px',
+              height: '250px',
+              background: 'radial-gradient(circle, rgba(0, 139, 1, 0.12) 0%, transparent 70%)',
+              filter: 'blur(70px)',
+            }}
+          />
+        </div>
+
         {/* Mobile Header */}
-        <div className="sticky top-0 z-20 pt-8 pb-4 px-4 text-center" style={{ backgroundColor: '#141614' }}>
-          <motion.div 
+        <div className="sticky top-0 z-20 pt-8 pb-4 px-4 text-center" style={{ backgroundColor: 'rgba(20, 22, 20, 0.95)', backdropFilter: 'blur(20px)' }}>
+          <motion.div
             className="flex justify-center mb-4"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -274,7 +300,7 @@ export default function ComingSoon() {
                 maxHeight: '100px',
                 objectFit: 'contain',
                 imageRendering: 'crisp-edges',
-                filter: 'drop-shadow(0 2px 15px rgba(155, 244, 1, 0.3))',
+                filter: 'drop-shadow(0 2px 20px rgba(155, 244, 1, 0.4))',
               }}
             />
           </motion.div>
@@ -283,7 +309,7 @@ export default function ComingSoon() {
             style={{
               fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
               fontWeight: 700,
-              textShadow: '0 2px 20px rgba(0, 0, 0, 0.5), 0 0 40px rgba(155, 244, 1, 0.2)',
+              textShadow: '0 2px 20px rgba(0, 0, 0, 0.5), 0 0 40px rgba(155, 244, 1, 0.25)',
             }}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -294,24 +320,25 @@ export default function ComingSoon() {
         </div>
 
         {/* Mobile Cards Container */}
-        <div className="px-4 pb-8 space-y-4">
+        <div className="px-4 pb-8 space-y-4 relative z-10">
           {shards.map((shard, index) => {
             const isActive = hoveredShard === shard.id || touchedShard === shard.id;
             const gradientMap: { [key: string]: string } = {
-              'eventsGradient': 'rgba(155, 244, 1, 0.15)',
-              'tradingGradient': 'rgba(0, 139, 1, 0.15)',
-              'masterclassGradient': 'rgba(155, 244, 1, 0.2)',
-              'marketingGradient': 'rgba(0, 139, 1, 0.2)',
-              'tradersGradient': 'rgba(155, 244, 1, 0.15)',
+              'eventsGradient': 'rgba(155, 244, 1, 0.18)',
+              'tradingGradient': 'rgba(0, 139, 1, 0.18)',
+              'masterclassGradient': 'rgba(155, 244, 1, 0.22)',
+              'marketingGradient': 'rgba(0, 139, 1, 0.22)',
+              'tradersGradient': 'rgba(155, 244, 1, 0.18)',
             };
-            
+
             return (
               <motion.div
                 key={shard.id}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ 
-                  duration: 0.5, 
+                whileTap={{ scale: 0.97 }}
+                transition={{
+                  duration: 0.5,
                   delay: index * 0.1,
                   ease: [0.25, 0.46, 0.45, 0.94]
                 }}
@@ -329,25 +356,24 @@ export default function ComingSoon() {
                 className="relative overflow-hidden rounded-2xl cursor-pointer"
                 style={{
                   height: '200px',
-                  background: `linear-gradient(135deg, ${gradientMap[shard.gradientId || 'eventsGradient']} 0%, rgba(0, 0, 0, 0.3) 100%)`,
-                  border: isActive 
-                    ? '2px solid rgba(155, 244, 1, 0.6)' 
-                    : '1px solid rgba(255, 255, 255, 0.1)',
+                  background: `linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%)`,
+                  border: isActive
+                    ? '1.5px solid rgba(155, 244, 1, 0.7)'
+                    : '1px solid rgba(255, 255, 255, 0.12)',
                   boxShadow: isActive
-                    ? '0 8px 32px rgba(155, 244, 1, 0.3), 0 0 40px rgba(155, 244, 1, 0.2)'
-                    : '0 4px 16px rgba(0, 0, 0, 0.3)',
-                  transform: isActive ? 'scale(0.98)' : 'scale(1)',
-                  transition: 'all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                    ? '0 12px 40px rgba(155, 244, 1, 0.25), 0 0 60px rgba(155, 244, 1, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+                    : '0 4px 20px rgba(0, 0, 0, 0.4), 0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05)',
+                  backdropFilter: 'blur(20px)',
                 }}
               >
                 {/* Background Image */}
                 <motion.div
                   className="absolute inset-0"
                   animate={{
-                    scale: isActive ? 1.15 : 1,
+                    scale: isActive ? 1.12 : 1,
                   }}
                   transition={{
-                    duration: 0.6,
+                    duration: 0.5,
                     ease: [0.25, 0.46, 0.45, 0.94],
                   }}
                   style={{
@@ -357,17 +383,30 @@ export default function ComingSoon() {
                     opacity: 1.0,
                   }}
                 />
-                
-                {/* Gradient Overlay */}
-                <div 
+
+                {/* Enhanced gradient overlay with glassmorphism */}
+                <div
                   className="absolute inset-0"
                   style={{
-                    background: `linear-gradient(135deg, ${gradientMap[shard.gradientId || 'eventsGradient']} 0%, rgba(0, 0, 0, 0.3) 100%)`,
-                    opacity: isActive ? 0.3 : 0.5,
+                    background: `linear-gradient(145deg, ${gradientMap[shard.gradientId || 'eventsGradient']} 0%, rgba(0, 0, 0, 0.5) 100%)`,
+                    opacity: isActive ? 0.25 : 0.45,
                     transition: 'opacity 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
                   }}
                 />
-                
+
+                {/* Radial glow on active */}
+                {isActive && (
+                  <motion.div
+                    className="absolute inset-0"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.3 }}
+                    style={{
+                      background: 'radial-gradient(circle at center, rgba(162, 254, 0, 0.2) 0%, transparent 70%)',
+                    }}
+                  />
+                )}
+
                 {/* Content */}
                 <div className="relative z-10 h-full flex items-center justify-center p-6">
                   <motion.h3
@@ -375,7 +414,9 @@ export default function ComingSoon() {
                     style={{
                       fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                       fontWeight: 700,
-                      textShadow: '0 2px 20px rgba(0, 0, 0, 0.8), 0 0 30px rgba(155, 244, 1, 0.4)',
+                      textShadow: isActive
+                        ? '0 2px 20px rgba(0, 0, 0, 0.9), 0 0 40px rgba(155, 244, 1, 0.5)'
+                        : '0 2px 20px rgba(0, 0, 0, 0.8), 0 0 30px rgba(155, 244, 1, 0.3)',
                       letterSpacing: '0.02em',
                     }}
                     animate={{
@@ -389,6 +430,20 @@ export default function ComingSoon() {
                     {shard.label}
                   </motion.h3>
                 </div>
+
+                {/* Bottom accent line */}
+                <motion.div
+                  className="absolute bottom-0 left-0 right-0 h-[2px]"
+                  style={{
+                    background: 'linear-gradient(90deg, rgba(0, 139, 1, 0.8), rgba(162, 254, 0, 1), rgba(0, 139, 1, 0.8))',
+                    transformOrigin: 'center',
+                  }}
+                  animate={{
+                    scaleX: isActive ? 1 : 0,
+                    opacity: isActive ? 1 : 0,
+                  }}
+                  transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+                />
               </motion.div>
             );
           })}
@@ -399,14 +454,91 @@ export default function ComingSoon() {
 
   // Desktop view - Original fractured card layout
   return (
-    <div 
+    <div
       className="fixed inset-0 w-screen h-screen relative overflow-hidden flex items-center justify-center"
       style={{ backgroundColor: '#141614' }}
     >
+      {/* Ambient background effects */}
+      <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 0 }}>
+        {/* Noise texture overlay */}
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+            opacity: 0.02,
+            mixBlendMode: 'overlay',
+          }}
+        />
+
+        {/* Ambient gradient orbs */}
+        <motion.div
+          className="absolute"
+          animate={{
+            scale: [1, 1.1, 1],
+            opacity: [0.5, 0.7, 0.5],
+          }}
+          transition={{
+            duration: 8,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          style={{
+            top: '5%',
+            right: '10%',
+            width: '500px',
+            height: '500px',
+            background: 'radial-gradient(circle, rgba(162, 254, 0, 0.12) 0%, rgba(155, 244, 1, 0.05) 40%, transparent 70%)',
+            filter: 'blur(80px)',
+          }}
+        />
+        <motion.div
+          className="absolute"
+          animate={{
+            scale: [1, 1.15, 1],
+            opacity: [0.4, 0.6, 0.4],
+          }}
+          transition={{
+            duration: 10,
+            repeat: Infinity,
+            ease: "easeInOut",
+            delay: 2,
+          }}
+          style={{
+            bottom: '10%',
+            left: '5%',
+            width: '450px',
+            height: '450px',
+            background: 'radial-gradient(circle, rgba(0, 139, 1, 0.15) 0%, rgba(0, 139, 1, 0.05) 40%, transparent 70%)',
+            filter: 'blur(100px)',
+          }}
+        />
+        <motion.div
+          className="absolute"
+          animate={{
+            scale: [1, 1.08, 1],
+            opacity: [0.3, 0.5, 0.3],
+          }}
+          transition={{
+            duration: 12,
+            repeat: Infinity,
+            ease: "easeInOut",
+            delay: 4,
+          }}
+          style={{
+            top: '40%',
+            left: '30%',
+            width: '350px',
+            height: '350px',
+            background: 'radial-gradient(circle, rgba(155, 244, 1, 0.08) 0%, transparent 70%)',
+            filter: 'blur(90px)',
+          }}
+        />
+      </div>
+
       {/* Fractured Card Container - Behind the content */}
-      <motion.div 
+      <motion.div
         className="absolute inset-0"
-        style={{ 
+        style={{
           width: '100%',
           height: '100%',
           zIndex: 1,
@@ -416,7 +548,7 @@ export default function ComingSoon() {
         transition={{ duration: 1, ease: "easeOut" }}
       >
         {/* Visual Shard Container */}
-        <svg 
+        <svg
           className="absolute inset-0 w-full h-full"
           viewBox={`0 0 ${containerSize.width} ${containerSize.height}`}
           preserveAspectRatio="none"
@@ -425,56 +557,79 @@ export default function ComingSoon() {
           style={{ pointerEvents: 'none' }}
         >
           <defs>
-            {/* Base gradient definitions */}
+            {/* Base gradient definitions - Enhanced with more color depth */}
             <linearGradient id="shardGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.03)" />
-              <stop offset="50%" stopColor="rgba(255, 255, 255, 0.05)" />
-              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.02)" />
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.04)" />
+              <stop offset="30%" stopColor="rgba(255, 255, 255, 0.06)" />
+              <stop offset="70%" stopColor="rgba(255, 255, 255, 0.04)" />
+              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.03)" />
             </linearGradient>
-            
-            {/* Unique gradients for each fragment */}
+
+            {/* Enhanced unique gradients for each fragment with more color depth */}
             <linearGradient id="eventsGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.08)" />
-              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.1)" />
-              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.05)" />
-            </linearGradient>
-            <linearGradient id="tradingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.08)" />
-              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.1)" />
-              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.05)" />
-            </linearGradient>
-            <linearGradient id="masterclassGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.1)" />
-              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.08)" />
-              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.08)" />
-            </linearGradient>
-            <linearGradient id="marketingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.1)" />
-              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.08)" />
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.12)" />
+              <stop offset="25%" stopColor="rgba(162, 254, 0, 0.08)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.12)" />
+              <stop offset="75%" stopColor="rgba(155, 244, 1, 0.06)" />
               <stop offset="100%" stopColor="rgba(0, 139, 1, 0.08)" />
             </linearGradient>
-            <linearGradient id="tradersGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.08)" />
+            <linearGradient id="tradingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.12)" />
+              <stop offset="25%" stopColor="rgba(39, 103, 0, 0.08)" />
+              <stop offset="50%" stopColor="rgba(155, 244, 1, 0.14)" />
+              <stop offset="75%" stopColor="rgba(0, 139, 1, 0.06)" />
+              <stop offset="100%" stopColor="rgba(162, 254, 0, 0.08)" />
+            </linearGradient>
+            <linearGradient id="masterclassGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.14)" />
+              <stop offset="25%" stopColor="rgba(162, 254, 0, 0.1)" />
               <stop offset="50%" stopColor="rgba(0, 139, 1, 0.1)" />
-              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.1)" />
+              <stop offset="75%" stopColor="rgba(155, 244, 1, 0.08)" />
+              <stop offset="100%" stopColor="rgba(0, 139, 1, 0.1)" />
             </linearGradient>
-            
-            {/* Hover gradients */}
+            <linearGradient id="marketingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(0, 139, 1, 0.14)" />
+              <stop offset="25%" stopColor="rgba(155, 244, 1, 0.1)" />
+              <stop offset="50%" stopColor="rgba(162, 254, 0, 0.08)" />
+              <stop offset="75%" stopColor="rgba(0, 139, 1, 0.1)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.12)" />
+            </linearGradient>
+            <linearGradient id="tradersGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.12)" />
+              <stop offset="25%" stopColor="rgba(0, 139, 1, 0.1)" />
+              <stop offset="50%" stopColor="rgba(162, 254, 0, 0.12)" />
+              <stop offset="75%" stopColor="rgba(0, 139, 1, 0.08)" />
+              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.14)" />
+            </linearGradient>
+
+            {/* Enhanced hover gradients with more intensity */}
             <linearGradient id="shardHoverGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.4)" />
-              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.35)" />
-              <stop offset="100%" stopColor="rgba(155, 244, 1, 0.3)" />
+              <stop offset="0%" stopColor="rgba(155, 244, 1, 0.5)" />
+              <stop offset="25%" stopColor="rgba(162, 254, 0, 0.4)" />
+              <stop offset="50%" stopColor="rgba(0, 139, 1, 0.45)" />
+              <stop offset="75%" stopColor="rgba(155, 244, 1, 0.35)" />
+              <stop offset="100%" stopColor="rgba(162, 254, 0, 0.4)" />
             </linearGradient>
-            
+
+            {/* Enhanced glow filters */}
             <filter id="brightGlow">
-              <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+              <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+              <feColorMatrix in="coloredBlur" type="matrix" values="1 0 0 0 0  0 1 0 0 0.2  0 0 1 0 0  0 0 0 1 0"/>
               <feMerge>
                 <feMergeNode in="coloredBlur"/>
                 <feMergeNode in="SourceGraphic"/>
               </feMerge>
             </filter>
             <filter id="brightGlowSubtle">
-              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <filter id="glowIntense">
+              <feGaussianBlur stdDeviation="12" result="coloredBlur"/>
+              <feColorMatrix in="coloredBlur" type="matrix" values="0.6 0.4 0 0 0  0.6 1 0 0 0  0 0 0.1 0 0  0 0 0 1.2 0"/>
               <feMerge>
                 <feMergeNode in="coloredBlur"/>
                 <feMergeNode in="SourceGraphic"/>
@@ -540,12 +695,12 @@ export default function ComingSoon() {
                 key={shard.id}
                 points={shard.points}
                 fill={isActive ? "url(#shardHoverGradient)" : `url(#${shard.gradientId || 'shardGradient'})`}
-                stroke={isActive ? "rgba(155, 244, 1, 0.7)" : "rgba(255, 255, 255, 0.2)"}
-                strokeWidth={isActive ? (isMobile ? "2.5" : "3") : (isMobile ? "1.5" : "2")}
+                stroke={isActive ? "rgba(162, 254, 0, 0.8)" : "rgba(255, 255, 255, 0.15)"}
+                strokeWidth={isActive ? (isMobile ? "2.5" : "3.5") : (isMobile ? "1" : "1.5")}
                 style={{
-                  transition: 'fill 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), stroke 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), stroke-width 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
-                  filter: isActive ? 'url(#brightGlow)' : 'url(#brightGlowSubtle)',
-                  opacity: isActive ? 0.4 : 0.15,
+                  transition: 'all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                  filter: isActive ? 'url(#glowIntense)' : 'url(#brightGlowSubtle)',
+                  opacity: isActive ? 0.5 : 0.12,
                   transformOrigin: 'center',
                   animation: `fragmentFadeIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${index * 0.1}s forwards`,
                 }}

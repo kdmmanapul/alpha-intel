@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { motion } from 'framer-motion';
 import { useAuthContext } from './auth/AuthProvider';
 import { useModal } from './modal/ModalProvider';
 import LoginModalContent from './modal/LoginModal';
@@ -38,16 +39,29 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
   return (
     <>
       {/* Desktop Navigation */}
-      <header 
-        className="hidden lg:block w-full border-b"
+      <header
+        className="hidden lg:block w-full relative"
         style={{
-          backgroundColor: '#070A07',
-          borderBottomColor: '#212922',
-          borderBottomWidth: '1px',
+          backgroundColor: 'rgba(7, 10, 7, 0.95)',
           height: '71px',
-          backdropFilter: 'blur(10.9px)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
         }}
       >
+        {/* Bottom border with subtle glow */}
+        <div
+          className="absolute bottom-0 left-0 right-0 h-px"
+          style={{
+            background: 'linear-gradient(90deg, transparent 0%, rgba(33, 41, 34, 0.8) 20%, rgba(162, 254, 0, 0.15) 50%, rgba(33, 41, 34, 0.8) 80%, transparent 100%)',
+          }}
+        />
+        <div
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1/3 h-px"
+          style={{
+            background: 'linear-gradient(90deg, transparent 0%, rgba(162, 254, 0, 0.2) 50%, transparent 100%)',
+            filter: 'blur(1px)',
+          }}
+        />
         <div className="container mx-auto px-5 h-full">
           <div className="flex items-center justify-center gap-8 md:gap-16 h-full flex-wrap md:flex-nowrap">
             {/* Logo */}
@@ -64,16 +78,18 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
 
             {/* Search Bar */}
             <div className="flex-shrink-0 w-[663px] max-w-[663px]">
-              <form onSubmit={handleSearch} className="relative h-full">
-                <div 
-                  className="flex items-center h-[42px] rounded-[10px] px-[18px]"
+              <form onSubmit={handleSearch} className="relative h-full group">
+                <div
+                  className="flex items-center h-[42px] rounded-[10px] px-[18px] transition-all duration-200"
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.11)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
                     backdropFilter: 'blur(23px)',
+                    WebkitBackdropFilter: 'blur(23px)',
+                    border: '1px solid rgba(255, 255, 255, 0.06)',
                   }}
                 >
                   <svg
-                    className="w-4 h-4 flex-shrink-0 mr-3"
+                    className="w-4 h-4 flex-shrink-0 mr-3 transition-colors duration-200 group-focus-within:stroke-[#A2FE00]"
                     fill="none"
                     stroke="#9CA3AF"
                     viewBox="0 0 24 24"
@@ -99,6 +115,13 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                     }}
                   />
                 </div>
+                {/* Focus glow effect */}
+                <div
+                  className="absolute inset-0 rounded-[10px] opacity-0 group-focus-within:opacity-100 transition-opacity duration-200 pointer-events-none"
+                  style={{
+                    boxShadow: '0 0 0 1px rgba(162, 254, 0, 0.3), 0 0 20px rgba(162, 254, 0, 0.1)',
+                  }}
+                />
               </form>
             </div>
 
@@ -106,25 +129,37 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
             <nav className="flex items-center gap-6 flex-shrink-0">
               <Link
                 href="/about"
-                className="text-white hover:opacity-80 transition-opacity"
+                className="text-white relative group"
                 style={{
                   fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                   fontSize: '14px',
                   lineHeight: '1.71em',
                 }}
               >
-                About
+                <span className="relative z-10 transition-colors duration-200 group-hover:text-[#A2FE00]">About</span>
+                <span
+                  className="absolute bottom-0 left-0 w-0 h-[1px] group-hover:w-full transition-all duration-300"
+                  style={{
+                    background: 'linear-gradient(90deg, rgba(162, 254, 0, 0.8), rgba(0, 139, 1, 0.6))',
+                  }}
+                />
               </Link>
               <Link
                 href="/contact"
-                className="text-white hover:opacity-80 transition-opacity"
+                className="text-white relative group"
                 style={{
                   fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                   fontSize: '14px',
                   lineHeight: '1.71em',
                 }}
               >
-                Contact
+                <span className="relative z-10 transition-colors duration-200 group-hover:text-[#A2FE00]">Contact</span>
+                <span
+                  className="absolute bottom-0 left-0 w-0 h-[1px] group-hover:w-full transition-all duration-300"
+                  style={{
+                    background: 'linear-gradient(90deg, rgba(162, 254, 0, 0.8), rgba(0, 139, 1, 0.6))',
+                  }}
+                />
               </Link>
 
               {!loading && (
@@ -166,19 +201,26 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                     )}
                   </div>
                 ) : (
-                  <button
+                  <motion.button
                     onClick={() => openModal({
                       component: <LoginModalContent onClose={closeModal} />,
                       maxWidth: "440px",
                     })}
-                    className="px-4 py-2 rounded-lg text-black font-medium text-sm transition-colors"
+                    className="px-4 py-2 rounded-lg text-black font-medium text-sm relative overflow-hidden"
                     style={{
-                      background: 'linear-gradient(90deg, #008B01 0%, #9BF401 100%)',
+                      background: 'linear-gradient(135deg, #008B01 0%, #9BF401 100%)',
                       fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      boxShadow: '0px 2px 8px rgba(162, 254, 0, 0.2)',
                     }}
+                    whileHover={{
+                      scale: 1.03,
+                      boxShadow: '0px 4px 16px rgba(162, 254, 0, 0.35)',
+                    }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
                   >
                     Login
-                  </button>
+                  </motion.button>
                 )
               )}
             </nav>
