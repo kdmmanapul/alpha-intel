@@ -454,6 +454,7 @@ export default function Demo() {
   const [dbArticles, setDbArticles] = useState<Article[]>([]);
   const [articlesLoading, setArticlesLoading] = useState(true);
   const [dbFeaturedArticles, setDbFeaturedArticles] = useState<Article[]>([]);
+  const [dbTrendingArticles, setDbTrendingArticles] = useState<Article[]>([]);
   const [showFeaturedModal, setShowFeaturedModal] = useState(false);
 
   useEffect(() => {
@@ -489,6 +490,21 @@ export default function Demo() {
       }
     };
     fetchFeaturedArticles();
+  }, []);
+
+  useEffect(() => {
+    const fetchTrendingArticles = async () => {
+      try {
+        const response = await fetch("/api/articles?trending=true");
+        if (response.ok) {
+          const data = await response.json();
+          setDbTrendingArticles(data);
+        }
+      } catch {
+        console.error("Failed to fetch trending articles");
+      }
+    };
+    fetchTrendingArticles();
   }, []);
 
   // Reset to page 1 when filters change
@@ -568,9 +584,8 @@ export default function Demo() {
 
   // Transform database articles for trending section
   const trendingDisplayArticles = useMemo(() => {
-    if (dbArticles.length > 0) {
-      // Use articles 5-9 for trending (skip first 5 used in carousel)
-      return dbArticles.slice(5, 9).map((article) => ({
+    if (dbTrendingArticles.length > 0) {
+      return dbTrendingArticles.slice(0, 4).map((article) => ({
         id: article.id,
         title: article.title.length > 45 ? article.title.substring(0, 45) + "..." : article.title,
         category: article.category || "News",
@@ -578,7 +593,7 @@ export default function Demo() {
       }));
     }
     return trendingArticles;
-  }, [dbArticles]);
+  }, [dbTrendingArticles]);
 
   // Filter and sort articles
   const filteredAndSortedArticles = useMemo(() => {

@@ -39,6 +39,7 @@ export default function ArticleForm({ article, isEdit = false }: ArticleFormProp
     image_url: article?.image_url || '',
     status: article?.status || 'draft',
     is_featured: article?.is_featured || false,
+    is_trending: article?.is_trending || false,
   });
 
   const processImageFile = useCallback((file: File) => {
@@ -402,6 +403,33 @@ export default function ArticleForm({ article, isEdit = false }: ArticleFormProp
         {formData.is_featured && (
           <span className="text-xs text-[#A2FE00]" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
             This article will appear in the Featured Articles popup
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setFormData({ ...formData, is_trending: !formData.is_trending })}
+          className="relative w-12 h-6 rounded-full transition-colors"
+          style={{
+            backgroundColor: formData.is_trending ? '#f59e0b' : 'rgba(255, 255, 255, 0.1)',
+          }}
+        >
+          <span
+            className="absolute top-1 w-4 h-4 rounded-full transition-all"
+            style={{
+              left: formData.is_trending ? '26px' : '4px',
+              backgroundColor: formData.is_trending ? '#000' : '#9CA3AF',
+            }}
+          />
+        </button>
+        <label className="text-[#F3F4F6] text-sm" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
+          Mark as Trending
+        </label>
+        {formData.is_trending && (
+          <span className="text-xs text-[#f59e0b]" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
+            This article will appear in the Top Trending section
           </span>
         )}
       </div>

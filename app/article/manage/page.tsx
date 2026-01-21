@@ -205,6 +205,18 @@ export default function ManageArticlesPage() {
                           Featured
                         </span>
                       )}
+                      {article.is_trending && (
+                        <span
+                          className="px-2 py-0.5 rounded text-xs flex-shrink-0"
+                          style={{
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            border: '1px solid #f59e0b',
+                            color: '#f59e0b',
+                          }}
+                        >
+                          Trending
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-4 text-sm text-[#9CA3AF]">
                       {article.category && <span>{article.category}</span>}
