@@ -1,15 +1,15 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import Image from 'next/image';
+import ArticleImagePlaceholder from './ArticleImagePlaceholder';
 
 interface FeaturedArticle {
-  id: number;
+  id: number | string;
   title: string;
   date: string;
   category: string;
-  image: string;
-  fullTitle: string;
+  image: string | null;
+  fullTitle?: string;
 }
 
 interface FeaturedCarouselProps {
@@ -397,15 +397,17 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                 >
                   {/* Background image */}
                   <div className="absolute inset-0">
-                    <Image
-                      src={article.image}
-                      alt={article.title}
-                      fill
-                      className="object-cover"
-                      priority={index === carouselIndex}
-                    />
+                    {article.image ? (
+                      <img
+                        src={article.image}
+                        alt={article.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ArticleImagePlaceholder />
+                    )}
                   </div>
-                  
+
                   {/* Border - Only on desktop */}
                   <div
                     className="hidden sm:block absolute inset-0 rounded-[9.62px]"
@@ -452,7 +454,7 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                         textShadow: '0px 1.76px 5.27px 1.76px rgba(0, 0, 0, 0.15), 0px 0.88px 1.76px 0px rgba(0, 0, 0, 0.3)',
                       }}
                     >
-                      {article.fullTitle}
+                      {article.fullTitle || article.title}
                     </h3>
                     <p
                       className="text-[#9CA3AF] text-[10.14px] sm:text-[11.54px]"
@@ -480,12 +482,15 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                 >
                   {/* Background image */}
                   <div className="absolute inset-0">
-                    <Image
-                      src={article.image}
-                      alt={article.title}
-                      fill
-                      className="object-cover"
-                    />
+                    {article.image ? (
+                      <img
+                        src={article.image}
+                        alt={article.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ArticleImagePlaceholder />
+                    )}
                   </div>
                   
                   {/* Shadow effect */}
@@ -540,12 +545,15 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
                 >
                   {/* Background image */}
                   <div className="absolute inset-0">
-                    <Image
-                      src={article.image}
-                      alt={article.title}
-                      fill
-                      className="object-cover"
-                    />
+                    {article.image ? (
+                      <img
+                        src={article.image}
+                        alt={article.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ArticleImagePlaceholder />
+                    )}
                   </div>
                   
                   {/* Shadow effect */}

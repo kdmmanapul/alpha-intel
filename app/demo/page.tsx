@@ -3,6 +3,11 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import FeaturedCarousel from "../components/FeaturedCarousel";
+import FeaturedArticlesModal, {
+  shouldShowFeaturedModal,
+  dismissFeaturedModalForToday,
+} from "../components/modal/FeaturedArticlesModal";
+import ArticleImagePlaceholder from "../components/ArticleImagePlaceholder";
 import type { Article } from "@/lib/types/article";
 
 const categories = [
@@ -347,25 +352,25 @@ const trendingArticles = [
     id: 1,
     title: "SynFutures Luncurkan Kontrak Perpetual untu...",
     category: "Web3",
-    image: "/images/carousel/featured-article-2.png",
+    image: null,
   },
   {
     id: 2,
     title: "SynFutures Luncurkan Kontrak Perpetual untu...",
     category: "Web3",
-    image: "/images/carousel/featured-article-2.png",
+    image: null,
   },
   {
     id: 3,
     title: "SynFutures Luncurkan Kontrak Perpetual untu...",
     category: "Web3",
-    image: "/images/carousel/featured-article-2.png",
+    image: null,
   },
   {
     id: 4,
     title: "SynFutures Luncurkan Kontrak Perpetual untu...",
     category: "Web3",
-    image: "/images/carousel/featured-article-2.png",
+    image: null,
   },
 ];
 
@@ -448,6 +453,9 @@ export default function Demo() {
   const [showDateDropdown, setShowDateDropdown] = useState(false);
   const [dbArticles, setDbArticles] = useState<Article[]>([]);
   const [articlesLoading, setArticlesLoading] = useState(true);
+  const [dbFeaturedArticles, setDbFeaturedArticles] = useState<Article[]>([]);
+  const [dbTrendingArticles, setDbTrendingArticles] = useState<Article[]>([]);
+  const [showFeaturedModal, setShowFeaturedModal] = useState(false);
 
   useEffect(() => {
     const fetchArticles = async () => {
@@ -464,6 +472,39 @@ export default function Demo() {
       }
     };
     fetchArticles();
+  }, []);
+
+  useEffect(() => {
+    const fetchFeaturedArticles = async () => {
+      try {
+        const response = await fetch("/api/articles?featured=true");
+        if (response.ok) {
+          const data = await response.json();
+          setDbFeaturedArticles(data);
+          if (data.length > 0 && shouldShowFeaturedModal()) {
+            setTimeout(() => setShowFeaturedModal(true), 500);
+          }
+        }
+      } catch {
+        console.error("Failed to fetch featured articles");
+      }
+    };
+    fetchFeaturedArticles();
+  }, []);
+
+  useEffect(() => {
+    const fetchTrendingArticles = async () => {
+      try {
+        const response = await fetch("/api/articles?trending=true");
+        if (response.ok) {
+          const data = await response.json();
+          setDbTrendingArticles(data);
+        }
+      } catch {
+        console.error("Failed to fetch trending articles");
+      }
+    };
+    fetchTrendingArticles();
   }, []);
 
   // Reset to page 1 when filters change
@@ -509,11 +550,50 @@ export default function Demo() {
             minute: "2-digit",
           }),
         category: article.category || "News",
-        image: article.image_url || "/images/carousel/featured-article-2.png",
+        image: article.image_url || null,
       }));
     }
     return articles;
   }, [dbArticles]);
+
+  // Transform database articles for carousel display
+  const carouselArticles = useMemo(() => {
+    if (dbArticles.length > 0) {
+      // Use the first 5 database articles for the carousel
+      return dbArticles.slice(0, 5).map((article) => ({
+        id: article.id,
+        title: article.title.length > 60 ? article.title.substring(0, 60) + "..." : article.title,
+        fullTitle: article.title,
+        date:
+          new Date(article.created_at).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          }) +
+          " | " +
+          new Date(article.created_at).toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        category: article.category || "News",
+        image: article.image_url || null,
+      }));
+    }
+    return featuredArticles;
+  }, [dbArticles]);
+
+  // Transform database articles for trending section
+  const trendingDisplayArticles = useMemo(() => {
+    if (dbTrendingArticles.length > 0) {
+      return dbTrendingArticles.slice(0, 4).map((article) => ({
+        id: article.id,
+        title: article.title.length > 45 ? article.title.substring(0, 45) + "..." : article.title,
+        category: article.category || "News",
+        image: article.image_url || null,
+      }));
+    }
+    return trendingArticles;
+  }, [dbTrendingArticles]);
 
   // Filter and sort articles
   const filteredAndSortedArticles = useMemo(() => {
@@ -938,7 +1018,7 @@ export default function Demo() {
 
             {/* Featured Carousel */}
             <div className="-mx-5 lg:mx-0">
-              <FeaturedCarousel articles={featuredArticles} />
+              <FeaturedCarousel articles={carouselArticles} />
             </div>
 
             {/* Articles Grid - Hidden on mobile, shown on desktop */}
@@ -963,16 +1043,20 @@ export default function Demo() {
                           position: "relative",
                         }}
                       >
-                        <img
-                          src={article.image}
-                          alt={article.title}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            display: "block",
-                          }}
-                        />
+                        {article.image ? (
+                          <img
+                            src={article.image}
+                            alt={article.title}
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                              display: "block",
+                            }}
+                          />
+                        ) : (
+                          <ArticleImagePlaceholder />
+                        )}
                       </div>
                       <div className="mb-1">
                         <span
@@ -1149,65 +1233,92 @@ export default function Demo() {
                 >
                   Featured
                 </h2>
-                <img
-                  src="/images/carousel/featured-article-3.png"
-                  alt="US and China Agree to End Trade War, Trump and Xi Ready to Sign Major Agreement."
-                  className="rounded-[6px] mb-4 object-cover w-full h-[187px]"
-                />
-                <div className="mb-1">
-                  <span
-                    className="text-[#BED8C2] text-sm"
-                    style={{
-                      fontFamily:
-                        "var(--font-space-grotesk), system-ui, sans-serif",
-                      fontWeight: 400,
-                      lineHeight: "1.71em",
-                      textShadow:
-                        "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)",
-                    }}
-                  >
-                    News - Breaking News
-                  </span>
-                </div>
-                <h3
-                  className="text-[#F3F4F6] mb-2 text-xl"
-                  style={{
-                    fontFamily:
-                      "var(--font-space-grotesk), system-ui, sans-serif",
-                    fontWeight: 500,
-                    lineHeight: "1.28em",
-                  }}
-                >
-                  US and China Agree to End Trade War, Trump and Xi Ready to
-                  Sign Major Agreement.
-                </h3>
-                <p
-                  className="text-[#595959] text-xs mb-3"
-                  style={{
-                    fontFamily:
-                      "var(--font-space-grotesk), system-ui, sans-serif",
-                    fontWeight: 400,
-                    fontSize: "12px",
-                    lineHeight: "1.67em",
-                  }}
-                >
-                  October 26, 2025 | 18:35 WIB
-                </p>
-                <p
-                  className="text-[#9CA3AF] text-sm"
-                  style={{
-                    fontFamily:
-                      "var(--font-space-grotesk), system-ui, sans-serif",
-                    fontWeight: 400,
-                    fontSize: "12px",
-                    lineHeight: "1.67em",
-                  }}
-                >
-                  The US and China have reached an initial consensus on issues
-                  of exports, fentanyl, and shipping tariffs, paving the way for
-                  Trump and Xi to finalize a major trade deal that could ease
-                  global tensions.
-                </p>
+                {dbFeaturedArticles.length > 0 ? (
+                  <Link href={`/article/${dbFeaturedArticles[0].id}`}>
+                    <img
+                      src={dbFeaturedArticles[0].image_url || "/images/carousel/featured-article-3.png"}
+                      alt={dbFeaturedArticles[0].title}
+                      className="rounded-[6px] mb-4 object-cover w-full h-[187px]"
+                    />
+                    <div className="mb-1">
+                      <span
+                        className="text-[#BED8C2] text-sm"
+                        style={{
+                          fontFamily:
+                            "var(--font-space-grotesk), system-ui, sans-serif",
+                          fontWeight: 400,
+                          lineHeight: "1.71em",
+                          textShadow:
+                            "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)",
+                        }}
+                      >
+                        {dbFeaturedArticles[0].category || "News"}
+                      </span>
+                    </div>
+                    <h3
+                      className="text-[#F3F4F6] mb-2 text-xl"
+                      style={{
+                        fontFamily:
+                          "var(--font-space-grotesk), system-ui, sans-serif",
+                        fontWeight: 500,
+                        lineHeight: "1.28em",
+                      }}
+                    >
+                      {dbFeaturedArticles[0].title}
+                    </h3>
+                    <p
+                      className="text-[#595959] text-xs mb-3"
+                      style={{
+                        fontFamily:
+                          "var(--font-space-grotesk), system-ui, sans-serif",
+                        fontWeight: 400,
+                        fontSize: "12px",
+                        lineHeight: "1.67em",
+                      }}
+                    >
+                      {new Date(dbFeaturedArticles[0].created_at).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })} | {new Date(dbFeaturedArticles[0].created_at).toLocaleTimeString("en-US", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                    {dbFeaturedArticles[0].excerpt && (
+                      <p
+                        className="text-[#9CA3AF] text-sm line-clamp-3"
+                        style={{
+                          fontFamily:
+                            "var(--font-space-grotesk), system-ui, sans-serif",
+                          fontWeight: 400,
+                          fontSize: "12px",
+                          lineHeight: "1.67em",
+                        }}
+                      >
+                        {dbFeaturedArticles[0].excerpt}
+                      </p>
+                    )}
+                  </Link>
+                ) : (
+                  <>
+                    <img
+                      src="/images/carousel/featured-article-3.png"
+                      alt="No featured articles"
+                      className="rounded-[6px] mb-4 object-cover w-full h-[187px]"
+                    />
+                    <p
+                      className="text-[#9CA3AF] text-sm"
+                      style={{
+                        fontFamily:
+                          "var(--font-space-grotesk), system-ui, sans-serif",
+                        fontSize: "14px",
+                      }}
+                    >
+                      No featured articles yet.
+                    </p>
+                  </>
+                )}
               </div>
 
               {/* Top Trending Articles */}
@@ -1230,16 +1341,23 @@ export default function Demo() {
                   Top Trending Articles
                 </h2>
                 <div className="space-y-3">
-                  {trendingArticles.map((article) => (
-                    <div key={article.id} className="flex gap-3">
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        className="rounded-[8px] flex-shrink-0 w-[81px] h-[73px] object-cover"
-                        style={{
-                          backgroundColor: "#2D2D2D",
-                        }}
-                      />
+                  {trendingDisplayArticles.map((article) => (
+                    <Link
+                      key={article.id}
+                      href={`/article/${article.id}`}
+                      className="flex gap-3 hover:opacity-80 transition-opacity"
+                    >
+                      <div className="rounded-[8px] flex-shrink-0 w-[81px] h-[73px] overflow-hidden">
+                        {article.image ? (
+                          <img
+                            src={article.image}
+                            alt={article.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ArticleImagePlaceholder />
+                        )}
+                      </div>
                       <div className="flex-1 min-w-0">
                         <div className="mb-1">
                           <span
@@ -1268,7 +1386,7 @@ export default function Demo() {
                           {article.title}
                         </h3>
                       </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               </div>
@@ -1299,16 +1417,20 @@ export default function Demo() {
                         position: "relative",
                       }}
                     >
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          display: "block",
-                        }}
-                      />
+                      {article.image ? (
+                        <img
+                          src={article.image}
+                          alt={article.title}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            display: "block",
+                          }}
+                        />
+                      ) : (
+                        <ArticleImagePlaceholder />
+                      )}
                     </div>
                     <div className="mb-1">
                       <span
@@ -1463,6 +1585,14 @@ export default function Demo() {
           </div>
         </div>
       </div>
+
+      {/* Featured Articles Modal */}
+      <FeaturedArticlesModal
+        isOpen={showFeaturedModal}
+        onClose={() => setShowFeaturedModal(false)}
+        articles={dbFeaturedArticles}
+        onDontShowToday={dismissFeaturedModalForToday}
+      />
     </div>
   );
 }
