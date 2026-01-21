@@ -8,6 +8,7 @@ export interface Article {
   author_id: string | null;
   author_name: string | null;
   status: 'draft' | 'published';
+  is_featured: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -19,4 +20,5 @@ export interface ArticleFormData {
   category?: string;
   image_url?: string;
   status: 'draft' | 'published';
+  is_featured?: boolean;
 }

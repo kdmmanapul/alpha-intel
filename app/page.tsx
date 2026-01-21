@@ -107,7 +107,7 @@ export default function ComingSoon() {
   const [hoveredShard, setHoveredShard] = useState<string | null>(null);
   const [touchedShard, setTouchedShard] = useState<string | null>(null);
   const { openModal } = useModal();
-  const [containerSize, setContainerSize] = useState({ width: typeof window !== 'undefined' ? window.innerWidth : 1920, height: typeof window !== 'undefined' ? window.innerHeight : 1080 });
+  const [containerSize, setContainerSize] = useState({ width: 1920, height: 1080 });
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {

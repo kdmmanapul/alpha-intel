@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
   const status = searchParams.get("status");
   const category = searchParams.get("category");
   const limit = searchParams.get("limit");
+  const featured = searchParams.get("featured");
 
   let query = supabase.from("articles").select("*");
 
@@ -24,6 +25,10 @@ export async function GET(request: NextRequest) {
 
   if (category && category !== "all") {
     query = query.ilike("category", `%${category}%`);
+  }
+
+  if (featured === "true") {
+    query = query.eq("is_featured", true);
   }
 
   query = query.order("created_at", { ascending: false });
@@ -79,6 +84,7 @@ export async function POST(request: NextRequest) {
       author_id: user.id,
       author_name: user.user_metadata?.name || user.email,
       status: body.status || "draft",
+      is_featured: body.is_featured || false,
     })
     .select()
     .single();

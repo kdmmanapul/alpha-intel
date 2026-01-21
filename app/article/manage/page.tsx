@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
 import type { Article } from '@/lib/types/article';
+import ArticleImagePlaceholder from '@/app/components/ArticleImagePlaceholder';
 
 export default function ManageArticlesPage() {
   const router = useRouter();
@@ -160,29 +161,56 @@ export default function ManageArticlesPage() {
                 className="flex items-center justify-between p-4 rounded-lg"
                 style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}
               >
-                <div className="flex-1 min-w-0 mr-4">
-                  <div className="flex items-center gap-3 mb-1">
-                    <h3
-                      className="text-[#F3F4F6] text-lg truncate"
-                      style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif', fontWeight: 500 }}
-                    >
-                      {article.title}
-                    </h3>
-                    <span
-                      className="px-2 py-0.5 rounded text-xs flex-shrink-0"
-                      style={{
-                        backgroundColor: article.status === 'published' ? 'rgba(162, 254, 0, 0.1)' : 'rgba(251, 191, 36, 0.1)',
-                        border: `1px solid ${article.status === 'published' ? '#A2FE00' : '#fbbf24'}`,
-                        color: article.status === 'published' ? '#A2FE00' : '#fbbf24',
-                      }}
-                    >
-                      {article.status}
-                    </span>
+                <div className="flex items-center gap-4 flex-1 min-w-0 mr-4">
+                  {/* Thumbnail */}
+                  <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
+                    {article.image_url ? (
+                      <img
+                        src={article.image_url}
+                        alt={article.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ArticleImagePlaceholder />
+                    )}
                   </div>
-                  <div className="flex items-center gap-4 text-sm text-[#9CA3AF]">
-                    {article.category && <span>{article.category}</span>}
-                    <span>{formatDate(article.created_at)}</span>
-                    {article.author_name && <span>by {article.author_name}</span>}
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-1">
+                      <h3
+                        className="text-[#F3F4F6] text-lg truncate"
+                        style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif', fontWeight: 500 }}
+                      >
+                        {article.title}
+                      </h3>
+                      <span
+                        className="px-2 py-0.5 rounded text-xs flex-shrink-0"
+                        style={{
+                          backgroundColor: article.status === 'published' ? 'rgba(162, 254, 0, 0.1)' : 'rgba(251, 191, 36, 0.1)',
+                          border: `1px solid ${article.status === 'published' ? '#A2FE00' : '#fbbf24'}`,
+                          color: article.status === 'published' ? '#A2FE00' : '#fbbf24',
+                        }}
+                      >
+                        {article.status}
+                      </span>
+                      {article.is_featured && (
+                        <span
+                          className="px-2 py-0.5 rounded text-xs flex-shrink-0"
+                          style={{
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            border: '1px solid #8b5cf6',
+                            color: '#8b5cf6',
+                          }}
+                        >
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-4 text-sm text-[#9CA3AF]">
+                      {article.category && <span>{article.category}</span>}
+                      <span>{formatDate(article.created_at)}</span>
+                      {article.author_name && <span>by {article.author_name}</span>}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
