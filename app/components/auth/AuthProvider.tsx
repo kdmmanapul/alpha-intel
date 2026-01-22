@@ -14,6 +14,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  roleLoading: boolean;
   signOut: () => Promise<void>;
   role: string | null;
   isAdmin: boolean;
@@ -26,20 +27,24 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const [role, setRole] = useState<string | null>(null);
+  const [roleLoading, setRoleLoading] = useState(true);
 
   useEffect(() => {
     const fetchRole = async () => {
       if (auth.user) {
+        setRoleLoading(true);
         try {
           const response = await fetch("/api/auth/role");
           const data = await response.json();
-
           setRole(data.role);
         } catch {
           setRole(null);
+        } finally {
+          setRoleLoading(false);
         }
       } else {
         setRole(null);
+        setRoleLoading(false);
       }
     };
 
@@ -51,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = {
     ...auth,
     role,
+    roleLoading,
     isAdmin: role === "admin",
     isPremium: role === "premium",
     hasCoursesAccess: role === "admin" || role === "premium",

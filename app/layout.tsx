@@ -7,6 +7,7 @@ import { AuthProvider } from "./components/auth/AuthProvider";
 import { UploadProvider } from "./contexts/UploadContext";
 import UploadToast from "./components/UploadToast";
 import QueryProvider from "@/lib/providers/QueryProvider";
+import InitialLoadProvider from "./components/InitialLoadProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -46,12 +47,14 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} antialiased`}>
         <QueryProvider>
           <AuthProvider>
-            <UploadProvider>
-              <ModalProvider>
-                <LayoutWrapper>{children}</LayoutWrapper>
-                <UploadToast />
-              </ModalProvider>
-            </UploadProvider>
+            <InitialLoadProvider>
+              <UploadProvider>
+                <ModalProvider>
+                  <LayoutWrapper>{children}</LayoutWrapper>
+                  <UploadToast />
+                </ModalProvider>
+              </UploadProvider>
+            </InitialLoadProvider>
           </AuthProvider>
         </QueryProvider>
       </body>
