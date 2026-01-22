@@ -9,6 +9,12 @@ import FeaturedArticlesModal, {
   dismissFeaturedModalForToday,
 } from "./components/modal/FeaturedArticlesModal";
 import ArticleImagePlaceholder from "./components/ArticleImagePlaceholder";
+import {
+  ArticleCardSkeleton,
+  ArticleCardSkeletonMobile,
+  FeaturedSidebarSkeleton,
+  TrendingArticleSkeleton,
+} from "./components/Skeletons";
 import type { Article } from "@/lib/types/article";
 
 const categories = [
@@ -449,6 +455,9 @@ export default function Home() {
   const [dbFeaturedArticles, setDbFeaturedArticles] = useState<Article[]>([]);
   const [dbTrendingArticles, setDbTrendingArticles] = useState<Article[]>([]);
   const [showFeaturedModal, setShowFeaturedModal] = useState(false);
+  const [articlesLoading, setArticlesLoading] = useState(true);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [trendingLoading, setTrendingLoading] = useState(true);
 
   useEffect(() => {
     const fetchArticles = async () => {
@@ -460,6 +469,8 @@ export default function Home() {
         }
       } catch {
         console.error("Failed to fetch articles from database");
+      } finally {
+        setArticlesLoading(false);
       }
     };
     fetchArticles();
@@ -478,6 +489,8 @@ export default function Home() {
         }
       } catch {
         console.error("Failed to fetch featured articles");
+      } finally {
+        setFeaturedLoading(false);
       }
     };
     fetchFeaturedArticles();
@@ -493,6 +506,8 @@ export default function Home() {
         }
       } catch {
         console.error("Failed to fetch trending articles");
+      } finally {
+        setTrendingLoading(false);
       }
     };
     fetchTrendingArticles();
@@ -997,12 +1012,18 @@ export default function Home() {
 
             {/* Featured Carousel */}
             <div className="-mx-5 lg:mx-0">
-              <FeaturedCarousel articles={carouselArticles} />
+              <FeaturedCarousel articles={carouselArticles} loading={articlesLoading} />
             </div>
 
             {/* Articles Grid - Hidden on mobile, shown on desktop */}
             <div className="hidden lg:block space-y-5">
-              {paginatedArticles.length > 0 ? (
+              {articlesLoading ? (
+                <div className="grid grid-cols-2 gap-4">
+                  {[0, 1, 2, 3, 4, 5].map((index) => (
+                    <ArticleCardSkeleton key={`skeleton-${index}`} />
+                  ))}
+                </div>
+              ) : paginatedArticles.length > 0 ? (
                 <div className="grid grid-cols-2 gap-4">
                   {paginatedArticles.map((article, index) => (
                     <motion.div
@@ -1256,7 +1277,9 @@ export default function Home() {
                 >
                   Featured
                 </h2>
-                {dbFeaturedArticles.length > 0 ? (
+                {featuredLoading ? (
+                  <FeaturedSidebarSkeleton />
+                ) : dbFeaturedArticles.length > 0 ? (
                   <Link href={`/article/${dbFeaturedArticles[0].id}`}>
                     <img
                       src={dbFeaturedArticles[0].image_url || "/images/carousel/featured-article-3.png"}
@@ -1364,53 +1387,59 @@ export default function Home() {
                   Top Trending Articles
                 </h2>
                 <div className="space-y-3">
-                  {trendingDisplayArticles.map((article) => (
-                    <Link
-                      key={article.id}
-                      href={`/article/${article.id}`}
-                      className="flex gap-3 hover:opacity-80 transition-opacity"
-                    >
-                      <div className="rounded-[8px] flex-shrink-0 w-[81px] h-[73px] overflow-hidden">
-                        {article.image ? (
-                          <img
-                            src={article.image}
-                            alt={article.title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <ArticleImagePlaceholder />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="mb-1">
-                          <span
-                            className="text-[#BED8C2] text-sm"
+                  {trendingLoading ? (
+                    [0, 1, 2, 3].map((index) => (
+                      <TrendingArticleSkeleton key={`trending-skeleton-${index}`} />
+                    ))
+                  ) : (
+                    trendingDisplayArticles.map((article) => (
+                      <Link
+                        key={article.id}
+                        href={`/article/${article.id}`}
+                        className="flex gap-3 hover:opacity-80 transition-opacity"
+                      >
+                        <div className="rounded-[8px] shrink-0 w-[81px] h-[73px] overflow-hidden">
+                          {article.image ? (
+                            <img
+                              src={article.image}
+                              alt={article.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <ArticleImagePlaceholder />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="mb-1">
+                            <span
+                              className="text-[#BED8C2] text-sm"
+                              style={{
+                                fontFamily:
+                                  "var(--font-space-grotesk), system-ui, sans-serif",
+                                fontWeight: 400,
+                                lineHeight: "1.71em",
+                                textShadow:
+                                  "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)",
+                              }}
+                            >
+                              {article.category}
+                            </span>
+                          </div>
+                          <h3
+                            className="text-[#F3F4F6] line-clamp-2 text-base"
                             style={{
                               fontFamily:
                                 "var(--font-space-grotesk), system-ui, sans-serif",
-                              fontWeight: 400,
-                              lineHeight: "1.71em",
-                              textShadow:
-                                "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)",
+                              fontWeight: 500,
+                              lineHeight: "1.28em",
                             }}
                           >
-                            {article.category}
-                          </span>
+                            {article.title}
+                          </h3>
                         </div>
-                        <h3
-                          className="text-[#F3F4F6] line-clamp-2 text-base"
-                          style={{
-                            fontFamily:
-                              "var(--font-space-grotesk), system-ui, sans-serif",
-                            fontWeight: 500,
-                            lineHeight: "1.28em",
-                          }}
-                        >
-                          {article.title}
-                        </h3>
-                      </div>
-                    </Link>
-                  ))}
+                      </Link>
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -1420,7 +1449,13 @@ export default function Home() {
         {/* Mobile Articles Grid - Appears after sidebar, before footer */}
         <div className="lg:hidden px-5 mt-[18px]">
           <div className="space-y-[18px]">
-            {paginatedArticles.length > 0 ? (
+            {articlesLoading ? (
+              <div className="grid grid-cols-1 gap-[18px]">
+                {[0, 1, 2, 3, 4, 5].map((index) => (
+                  <ArticleCardSkeletonMobile key={`mobile-skeleton-${index}`} />
+                ))}
+              </div>
+            ) : paginatedArticles.length > 0 ? (
               <div className="grid grid-cols-1 gap-[18px]">
                 {paginatedArticles.map((article, index) => (
                   <motion.div

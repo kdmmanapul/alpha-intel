@@ -15,9 +15,79 @@ interface FeaturedArticle {
 
 interface FeaturedCarouselProps {
   articles: FeaturedArticle[];
+  loading?: boolean;
 }
 
-export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
+function SkeletonCard({ isActive }: { isActive: boolean }) {
+  return (
+    <motion.div
+      className="shrink-0 w-[400px] h-[280px] sm:h-[300px] rounded-[14px] overflow-hidden relative"
+      animate={{
+        scale: isActive ? 1 : 0.92,
+        opacity: isActive ? 1 : 0.6,
+      }}
+      transition={{
+        duration: 0.15,
+        ease: 'easeOut',
+      }}
+      style={{ backgroundColor: '#1a1c1a' }}
+    >
+      {/* Shimmer animation overlay */}
+      <div
+        className="absolute inset-0 overflow-hidden"
+        style={{ backgroundColor: '#252725' }}
+      >
+        <motion.div
+          className="absolute inset-0"
+          style={{
+            background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%)',
+          }}
+          animate={{
+            x: ['-100%', '100%'],
+          }}
+          transition={{
+            duration: 1.5,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+        />
+      </div>
+
+      {/* Content skeleton overlay */}
+      <div
+        className="absolute inset-0 flex flex-col justify-end p-5"
+        style={{
+          background: 'linear-gradient(180deg, transparent 30%, rgba(0,0,0,0.85) 100%)',
+        }}
+      >
+        {/* Title skeleton */}
+        <div className="space-y-2">
+          <div
+            className="h-5 rounded"
+            style={{ backgroundColor: 'rgba(255,255,255,0.1)', width: '90%' }}
+          />
+          <div
+            className="h-5 rounded"
+            style={{ backgroundColor: 'rgba(255,255,255,0.1)', width: '70%' }}
+          />
+        </div>
+        {/* Date skeleton */}
+        <div
+          className="h-4 rounded mt-3"
+          style={{ backgroundColor: 'rgba(255,255,255,0.06)', width: '40%' }}
+        />
+      </div>
+
+      {/* Border */}
+      <div
+        className="absolute inset-0 rounded-[14px] pointer-events-none"
+        style={{ border: '1px solid rgba(255, 255, 255, 0.1)' }}
+      />
+    </motion.div>
+  );
+}
+
+export default function FeaturedCarousel({ articles, loading = false }: FeaturedCarouselProps) {
   const [carouselIndex, setCarouselIndex] = useState(0);
   const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -119,99 +189,120 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
           }}
         >
           {/* Left spacer for centering first card */}
-          <div className="flex-shrink-0" style={{ width: 'calc(50% - 200px)' }} />
-          {articles.map((article, index) => {
-            const isActive = index === carouselIndex;
+          <div className="shrink-0" style={{ width: 'calc(50% - 200px)' }} />
+          {loading ? (
+            [0, 1, 2, 3, 4].map((index) => (
+              <SkeletonCard key={`skeleton-${index}`} isActive={index === 0} />
+            ))
+          ) : (
+            articles.map((article, index) => {
+              const isActive = index === carouselIndex;
 
-            return (
-              <motion.div
-                key={article.id}
-                data-card-index={index}
-                onClick={() => scrollToCard(index)}
-                className="flex-shrink-0 w-[400px] h-[280px] sm:h-[300px] rounded-[14px] overflow-hidden relative cursor-pointer"
-                animate={{
-                  scale: isActive ? 1 : 0.92,
-                  opacity: isActive ? 1 : 0.6,
-                }}
-                transition={{
-                  duration: 0.15,
-                  ease: 'easeOut',
-                }}
-              >
-                {/* Image */}
-                <div className="absolute inset-0">
-                  {article.image ? (
-                    <img
-                      src={article.image}
-                      alt={article.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <ArticleImagePlaceholder />
-                  )}
-                </div>
-
-                {/* Active border glow */}
+              return (
                 <motion.div
-                  className="absolute inset-0 rounded-[14px] pointer-events-none"
+                  key={article.id}
+                  data-card-index={index}
+                  onClick={() => scrollToCard(index)}
+                  className="shrink-0 w-[400px] h-[280px] sm:h-[300px] rounded-[14px] overflow-hidden relative cursor-pointer"
                   animate={{
-                    boxShadow: isActive
-                      ? 'inset 0 0 0 2px rgba(162, 254, 0, 0.4), 0 0 20px rgba(162, 254, 0, 0.2)'
-                      : 'inset 0 0 0 1px rgba(255, 255, 255, 0.1)',
+                    scale: isActive ? 1 : 0.92,
+                    opacity: isActive ? 1 : 0.6,
                   }}
-                  transition={{ duration: 0.15 }}
-                />
-
-                {/* Content overlay */}
-                <div
-                  className="absolute inset-0 flex flex-col justify-end p-5"
-                  style={{
-                    background: 'linear-gradient(180deg, transparent 30%, rgba(0,0,0,0.85) 100%)',
+                  transition={{
+                    duration: 0.15,
+                    ease: 'easeOut',
                   }}
                 >
-                  <motion.h3
-                    className="text-white line-clamp-2 text-lg sm:text-xl"
-                    animate={{ opacity: isActive ? 1 : 0.8 }}
+                  {/* Image */}
+                  <div className="absolute inset-0">
+                    {article.image ? (
+                      <img
+                        src={article.image}
+                        alt={article.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ArticleImagePlaceholder />
+                    )}
+                  </div>
+
+                  {/* Border */}
+                  <div
+                    className="absolute inset-0 rounded-[14px] pointer-events-none"
                     style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                      fontWeight: isActive ? 600 : 500,
-                      lineHeight: '1.3em',
+                      border: isActive
+                        ? '2px solid rgba(162, 254, 0, 0.5)'
+                        : '1px solid rgba(255, 255, 255, 0.1)',
+                      boxShadow: isActive ? '0 0 20px rgba(162, 254, 0, 0.2)' : 'none',
+                    }}
+                  />
+
+                  {/* Content overlay */}
+                  <div
+                    className="absolute inset-0 flex flex-col justify-end p-5"
+                    style={{
+                      background: 'linear-gradient(180deg, transparent 30%, rgba(0,0,0,0.85) 100%)',
                     }}
                   >
-                    {article.fullTitle || article.title}
-                  </motion.h3>
-                  <p
-                    className="text-[#9CA3AF] text-sm mt-2"
-                    style={{
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    }}
-                  >
-                    {article.date}
-                  </p>
-                </div>
-              </motion.div>
-            );
-          })}
+                    <motion.h3
+                      className="text-white line-clamp-2 text-lg sm:text-xl"
+                      animate={{ opacity: isActive ? 1 : 0.8 }}
+                      style={{
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                        fontWeight: isActive ? 600 : 500,
+                        lineHeight: '1.3em',
+                      }}
+                    >
+                      {article.fullTitle || article.title}
+                    </motion.h3>
+                    <p
+                      className="text-[#9CA3AF] text-sm mt-2"
+                      style={{
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      }}
+                    >
+                      {article.date}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })
+          )}
           {/* Right spacer for centering last card */}
-          <div className="flex-shrink-0" style={{ width: 'calc(50% - 200px)' }} />
+          <div className="shrink-0" style={{ width: 'calc(50% - 200px)' }} />
         </div>
 
         {/* Dots */}
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-2 z-40">
-          {articles.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => scrollToCard(index)}
-              className="transition-all duration-300"
-              style={{
-                width: index === carouselIndex ? 28 : 8,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: index === carouselIndex ? '#A2FE00' : 'rgba(156, 163, 175, 0.4)',
-              }}
-              aria-label={`Go to slide ${index + 1}`}
-            />
-          ))}
+          {loading ? (
+            [0, 1, 2, 3, 4].map((index) => (
+              <div
+                key={`skeleton-dot-${index}`}
+                className="transition-all duration-300"
+                style={{
+                  width: index === 0 ? 28 : 8,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: index === 0 ? 'rgba(162, 254, 0, 0.3)' : 'rgba(156, 163, 175, 0.2)',
+                }}
+              />
+            ))
+          ) : (
+            articles.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => scrollToCard(index)}
+                className="transition-all duration-300"
+                style={{
+                  width: index === carouselIndex ? 28 : 8,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: index === carouselIndex ? '#A2FE00' : 'rgba(156, 163, 175, 0.4)',
+                }}
+                aria-label={`Go to slide ${index + 1}`}
+              />
+            ))
+          )}
         </div>
       </div>
     </div>
