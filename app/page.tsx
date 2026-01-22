@@ -809,7 +809,7 @@ export default function Home() {
               <button
                 key={category.id}
                 onClick={() => setActiveCategory(category.id)}
-                className="px-4 py-1.5 rounded-[10px] transition-all flex-shrink-0 text-sm whitespace-nowrap"
+                className="px-4 py-1.5 rounded-[10px] shrink-0 text-sm whitespace-nowrap group transition-all duration-200 hover:brightness-110"
                 style={{
                   fontFamily:
                     "var(--font-space-grotesk), system-ui, sans-serif",
@@ -818,9 +818,11 @@ export default function Home() {
                   textAlign: "center",
                   background:
                     activeCategory === category.id
-                      ? "linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)"
-                      : "rgba(26, 38, 26, 0.8)",
-                  border: "1px solid #008b01",
+                      ? "linear-gradient(135deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)"
+                      : "linear-gradient(135deg, rgba(26, 38, 26, 0.9) 0%, rgba(20, 30, 20, 0.8) 100%)",
+                  border: activeCategory === category.id
+                    ? "1px solid rgba(162, 254, 0, 0.6)"
+                    : "1px solid rgba(0, 139, 1, 0.5)",
                   boxShadow:
                     activeCategory === category.id
                       ? "0px 0px 0px 2px rgba(212, 255, 185, 0.18)"
@@ -828,11 +830,13 @@ export default function Home() {
                   color: activeCategory === category.id ? "#090B09" : "#DDFFE2",
                   textShadow:
                     activeCategory !== category.id
-                      ? "0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3)"
+                      ? "0px 1px 3px rgba(0, 0, 0, 0.3)"
                       : "none",
                 }}
               >
-                {category.label}
+                <span className="inline-block transition-transform duration-200 group-hover:scale-105">
+                  {category.label}
+                </span>
               </button>
             ))}
           </div>
@@ -1260,7 +1264,7 @@ export default function Home() {
             <div className="space-y-4 lg:space-y-[25px] mt-[18px] lg:mt-0">
               {/* Featured Section */}
               <div
-                className="rounded-[10px] p-5"
+                className="rounded-[10px] p-5 lg:h-[386px] overflow-hidden"
                 style={{
                   backgroundColor: "rgba(255, 255, 255, 0.05)",
                   backdropFilter: "blur(15px)",
@@ -1302,7 +1306,7 @@ export default function Home() {
                       </span>
                     </div>
                     <h3
-                      className="text-[#F3F4F6] mb-2 text-xl"
+                      className="text-[#F3F4F6] mb-2 text-xl line-clamp-2 min-h-[52px]"
                       style={{
                         fontFamily:
                           "var(--font-space-grotesk), system-ui, sans-serif",

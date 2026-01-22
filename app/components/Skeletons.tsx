@@ -142,25 +142,9 @@ export function FeaturedSidebarSkeleton() {
 
       {/* Date skeleton */}
       <div
-        className="h-3 rounded mb-3"
+        className="h-3 rounded"
         style={{ backgroundColor: 'rgba(255,255,255,0.06)', width: '50%' }}
       />
-
-      {/* Excerpt skeleton */}
-      <div className="space-y-1.5">
-        <div
-          className="h-3 rounded"
-          style={{ backgroundColor: 'rgba(255,255,255,0.05)', width: '100%' }}
-        />
-        <div
-          className="h-3 rounded"
-          style={{ backgroundColor: 'rgba(255,255,255,0.05)', width: '90%' }}
-        />
-        <div
-          className="h-3 rounded"
-          style={{ backgroundColor: 'rgba(255,255,255,0.05)', width: '70%' }}
-        />
-      </div>
     </div>
   );
 }
