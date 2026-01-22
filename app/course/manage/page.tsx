@@ -276,103 +276,233 @@ export default function ManageCoursesPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3 lg:space-y-4">
             {courses.map((course) => (
               <div
                 key={course.id}
-                className="flex items-center justify-between p-4 rounded-lg"
+                className="p-3 lg:p-4 rounded-lg"
                 style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}
               >
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                  {course.thumbnail_url && (
-                    <div
-                      className="w-20 h-14 rounded-lg overflow-hidden flex-shrink-0"
-                      style={{ backgroundColor: '#2D2D2D' }}
-                    >
-                      <img
-                        src={course.thumbnail_url}
-                        alt={course.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0 mr-4">
-                    <div className="flex items-center gap-3 mb-1">
+                {/* Mobile Layout */}
+                <div className="lg:hidden">
+                  <div className="flex gap-3 mb-3">
+                    {course.thumbnail_url ? (
+                      <div
+                        className="w-[70px] h-[50px] rounded-lg overflow-hidden flex-shrink-0"
+                        style={{ backgroundColor: '#2D2D2D' }}
+                      >
+                        <img
+                          src={course.thumbnail_url}
+                          alt={course.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="w-[70px] h-[50px] rounded-lg flex-shrink-0 flex items-center justify-center"
+                        style={{ backgroundColor: '#2D2D2D' }}
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="1.5">
+                          <polygon points="5 3 19 12 5 21 5 3" />
+                        </svg>
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                        <span
+                          className="px-1.5 py-0.5 rounded text-[10px]"
+                          style={{
+                            backgroundColor: course.status === 'published' ? 'rgba(162, 254, 0, 0.1)' : 'rgba(251, 191, 36, 0.1)',
+                            border: `1px solid ${course.status === 'published' ? '#A2FE00' : '#fbbf24'}`,
+                            color: course.status === 'published' ? '#A2FE00' : '#fbbf24',
+                          }}
+                        >
+                          {course.status}
+                        </span>
+                        {course.video_url && (
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[10px] flex items-center gap-1"
+                            style={{
+                              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                              border: '1px solid rgba(59, 130, 246, 0.5)',
+                              color: '#3b82f6',
+                            }}
+                          >
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            Video
+                          </span>
+                        )}
+                      </div>
                       <h3
-                        className="text-[#F3F4F6] text-lg truncate"
+                        className="text-[#F3F4F6] text-sm leading-tight line-clamp-2"
                         style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif', fontWeight: 500 }}
                       >
                         {course.title}
                       </h3>
-                      <span
-                        className="px-2 py-0.5 rounded text-xs flex-shrink-0"
-                        style={{
-                          backgroundColor: course.status === 'published' ? 'rgba(162, 254, 0, 0.1)' : 'rgba(251, 191, 36, 0.1)',
-                          border: `1px solid ${course.status === 'published' ? '#A2FE00' : '#fbbf24'}`,
-                          color: course.status === 'published' ? '#A2FE00' : '#fbbf24',
-                        }}
-                      >
-                        {course.status}
-                      </span>
-                      {course.video_url && (
-                        <span
-                          className="px-2 py-0.5 rounded text-xs flex-shrink-0 flex items-center gap-1"
-                          style={{
-                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                            border: '1px solid rgba(59, 130, 246, 0.5)',
-                            color: '#3b82f6',
-                          }}
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <polygon points="5 3 19 12 5 21 5 3" />
-                          </svg>
-                          Video
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-[#9CA3AF]">
-                      <span>{course.category}</span>
-                      <span>{course.level}</span>
-                      {course.duration && <span>{course.duration}</span>}
-                      <span>{formatDate(course.created_at)}</span>
                     </div>
                   </div>
+                  <div className="flex items-center justify-between text-[11px] text-[#9CA3AF] mb-3 px-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span>{course.category}</span>
+                      <span>•</span>
+                      <span>{course.level}</span>
+                      {course.duration && (
+                        <>
+                          <span>•</span>
+                          <span>{course.duration}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 border-t border-white/10 pt-3">
+                    <button
+                      onClick={() => handleToggleStatus(course)}
+                      className="flex-1 py-2 rounded-md text-xs font-medium transition-colors"
+                      style={{
+                        backgroundColor: course.status === 'draft' ? 'rgba(162, 254, 0, 0.1)' : 'rgba(255, 255, 255, 0.05)',
+                        color: course.status === 'draft' ? '#A2FE00' : '#9CA3AF',
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      }}
+                    >
+                      {course.status === 'draft' ? 'Publish' : 'Unpublish'}
+                    </button>
+                    <Link
+                      href={`/course/${course.id}`}
+                      className="flex-1 py-2 rounded-md text-xs font-medium text-center text-[#9CA3AF] transition-colors"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      }}
+                    >
+                      View
+                    </Link>
+                    <Link
+                      href={`/course/${course.id}/edit`}
+                      className="flex-1 py-2 rounded-md text-xs font-medium text-center text-[#9CA3AF] transition-colors"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      }}
+                    >
+                      Edit
+                    </Link>
+                    <button
+                      onClick={() => handleDelete(course.id)}
+                      className="py-2 px-3 rounded-md text-xs font-medium text-[#ef4444] transition-colors"
+                      style={{
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
-                  <button
-                    onClick={() => handleToggleStatus(course)}
-                    className="px-3 py-1.5 rounded text-sm transition-colors hover:bg-white/10"
-                    style={{
-                      color: course.status === 'draft' ? '#A2FE00' : '#9CA3AF',
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    }}
-                  >
-                    {course.status === 'draft' ? 'Publish' : 'Unpublish'}
-                  </button>
-                  <span className="text-[#595959]">·</span>
-                  <Link
-                    href={`/course/${course.id}`}
-                    className="px-3 py-1.5 rounded text-sm text-[#9CA3AF] hover:bg-white/10 transition-colors"
-                    style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                  >
-                    View
-                  </Link>
-                  <span className="text-[#595959]">·</span>
-                  <Link
-                    href={`/course/${course.id}/edit`}
-                    className="px-3 py-1.5 rounded text-sm text-[#9CA3AF] hover:bg-white/10 transition-colors"
-                    style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                  >
-                    Edit
-                  </Link>
-                  <span className="text-[#595959]">·</span>
-                  <button
-                    onClick={() => handleDelete(course.id)}
-                    className="px-3 py-1.5 rounded text-sm text-[#ef4444] hover:bg-red-500/10 transition-colors"
-                    style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                  >
-                    Delete
-                  </button>
+
+                {/* Desktop Layout */}
+                <div className="hidden lg:flex items-center justify-between">
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                    {course.thumbnail_url ? (
+                      <div
+                        className="w-20 h-14 rounded-lg overflow-hidden flex-shrink-0"
+                        style={{ backgroundColor: '#2D2D2D' }}
+                      >
+                        <img
+                          src={course.thumbnail_url}
+                          alt={course.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="w-20 h-14 rounded-lg flex-shrink-0 flex items-center justify-center"
+                        style={{ backgroundColor: '#2D2D2D' }}
+                      >
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="1.5">
+                          <polygon points="5 3 19 12 5 21 5 3" />
+                        </svg>
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0 mr-4">
+                      <div className="flex items-center gap-3 mb-1">
+                        <h3
+                          className="text-[#F3F4F6] text-lg truncate"
+                          style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif', fontWeight: 500 }}
+                        >
+                          {course.title}
+                        </h3>
+                        <span
+                          className="px-2 py-0.5 rounded text-xs flex-shrink-0"
+                          style={{
+                            backgroundColor: course.status === 'published' ? 'rgba(162, 254, 0, 0.1)' : 'rgba(251, 191, 36, 0.1)',
+                            border: `1px solid ${course.status === 'published' ? '#A2FE00' : '#fbbf24'}`,
+                            color: course.status === 'published' ? '#A2FE00' : '#fbbf24',
+                          }}
+                        >
+                          {course.status}
+                        </span>
+                        {course.video_url && (
+                          <span
+                            className="px-2 py-0.5 rounded text-xs flex-shrink-0 flex items-center gap-1"
+                            style={{
+                              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                              border: '1px solid rgba(59, 130, 246, 0.5)',
+                              color: '#3b82f6',
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            Video
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-4 text-sm text-[#9CA3AF]">
+                        <span>{course.category}</span>
+                        <span>{course.level}</span>
+                        {course.duration && <span>{course.duration}</span>}
+                        <span>{formatDate(course.created_at)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      onClick={() => handleToggleStatus(course)}
+                      className="px-3 py-1.5 rounded text-sm transition-colors hover:bg-white/10"
+                      style={{
+                        color: course.status === 'draft' ? '#A2FE00' : '#9CA3AF',
+                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      }}
+                    >
+                      {course.status === 'draft' ? 'Publish' : 'Unpublish'}
+                    </button>
+                    <span className="text-[#595959]">·</span>
+                    <Link
+                      href={`/course/${course.id}`}
+                      className="px-3 py-1.5 rounded text-sm text-[#9CA3AF] hover:bg-white/10 transition-colors"
+                      style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
+                    >
+                      View
+                    </Link>
+                    <span className="text-[#595959]">·</span>
+                    <Link
+                      href={`/course/${course.id}/edit`}
+                      className="px-3 py-1.5 rounded text-sm text-[#9CA3AF] hover:bg-white/10 transition-colors"
+                      style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
+                    >
+                      Edit
+                    </Link>
+                    <span className="text-[#595959]">·</span>
+                    <button
+                      onClick={() => handleDelete(course.id)}
+                      className="px-3 py-1.5 rounded text-sm text-[#ef4444] hover:bg-red-500/10 transition-colors"
+                      style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

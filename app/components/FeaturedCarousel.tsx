@@ -88,34 +88,41 @@ function SkeletonCard({ isActive }: { isActive: boolean }) {
 }
 
 export default function FeaturedCarousel({ articles, loading = false }: FeaturedCarouselProps) {
-  const [carouselIndex, setCarouselIndex] = useState(0);
+  const middleIndex = Math.floor(articles.length / 2);
+  const [carouselIndex, setCarouselIndex] = useState(middleIndex);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const hasInitialized = useRef(false);
 
   // Scroll to card by index
-  const scrollToCard = (index: number) => {
+  const scrollToCard = (index: number, smooth = true) => {
     if (!carouselRef.current) return;
     const container = carouselRef.current;
     const card = container.querySelector(`[data-card-index="${index}"]`) as HTMLElement;
     if (!card) return;
 
     card.scrollIntoView({
-      behavior: 'smooth',
+      behavior: smooth ? 'smooth' : 'instant',
       block: 'nearest',
       inline: 'center'
     });
     setCarouselIndex(index);
   };
 
-  // Initial centering on mount
+  // Initial centering to middle card on mount
   useEffect(() => {
+    if (hasInitialized.current || articles.length === 0 || loading) return;
+
     const container = carouselRef.current;
     if (!container) return;
 
-    const firstCard = container.querySelector('[data-card-index="0"]') as HTMLElement;
-    if (firstCard) {
-      firstCard.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const newMiddleIndex = Math.floor(articles.length / 2);
+    const middleCard = container.querySelector(`[data-card-index="${newMiddleIndex}"]`) as HTMLElement;
+    if (middleCard) {
+      middleCard.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+      setCarouselIndex(newMiddleIndex);
+      hasInitialized.current = true;
     }
-  }, []);
+  }, [articles.length, loading]);
 
   const goToPrevious = () => {
     const newIndex = carouselIndex > 0 ? carouselIndex - 1 : articles.length - 1;
@@ -192,7 +199,7 @@ export default function FeaturedCarousel({ articles, loading = false }: Featured
           <div className="shrink-0" style={{ width: 'calc(50% - 200px)' }} />
           {loading ? (
             [0, 1, 2, 3, 4].map((index) => (
-              <SkeletonCard key={`skeleton-${index}`} isActive={index === 0} />
+              <SkeletonCard key={`skeleton-${index}`} isActive={index === 2} />
             ))
           ) : (
             articles.map((article, index) => {
@@ -280,10 +287,10 @@ export default function FeaturedCarousel({ articles, loading = false }: Featured
                 key={`skeleton-dot-${index}`}
                 className="transition-all duration-300"
                 style={{
-                  width: index === 0 ? 28 : 8,
+                  width: index === 2 ? 28 : 8,
                   height: 4,
                   borderRadius: 2,
-                  backgroundColor: index === 0 ? 'rgba(162, 254, 0, 0.3)' : 'rgba(156, 163, 175, 0.2)',
+                  backgroundColor: index === 2 ? 'rgba(162, 254, 0, 0.3)' : 'rgba(156, 163, 175, 0.2)',
                 }}
               />
             ))

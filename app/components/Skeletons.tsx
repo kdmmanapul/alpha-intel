@@ -69,7 +69,7 @@ export function ArticleCardSkeleton() {
 export function ArticleCardSkeletonMobile() {
   return (
     <div
-      className="block rounded-[12px] overflow-hidden p-4 relative"
+      className="flex gap-3 rounded-[10px] overflow-hidden p-3 relative"
       style={{
         background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%)',
         backdropFilter: 'blur(20px)',
@@ -78,35 +78,38 @@ export function ArticleCardSkeletonMobile() {
     >
       {/* Image skeleton */}
       <div
-        className="rounded-[6px] mb-4 overflow-hidden h-[140px] relative"
+        className="shrink-0 w-[100px] h-[100px] rounded-[8px] overflow-hidden relative"
         style={{ backgroundColor: '#252725' }}
       >
         <ShimmerOverlay />
       </div>
 
-      {/* Category skeleton */}
-      <div
-        className="h-3 rounded mb-2"
-        style={{ backgroundColor: 'rgba(255,255,255,0.08)', width: '25%' }}
-      />
-
-      {/* Title skeleton */}
-      <div className="space-y-2 mb-2 min-h-[42px]">
+      {/* Content skeleton */}
+      <div className="flex flex-col flex-1 min-w-0 py-0.5">
+        {/* Category skeleton */}
         <div
-          className="h-4 rounded"
-          style={{ backgroundColor: 'rgba(255,255,255,0.1)', width: '100%' }}
+          className="h-3 rounded mb-1.5"
+          style={{ backgroundColor: 'rgba(255,255,255,0.08)', width: '35%' }}
         />
+
+        {/* Title skeleton */}
+        <div className="space-y-1.5 mb-auto">
+          <div
+            className="h-4 rounded"
+            style={{ backgroundColor: 'rgba(255,255,255,0.1)', width: '100%' }}
+          />
+          <div
+            className="h-4 rounded"
+            style={{ backgroundColor: 'rgba(255,255,255,0.1)', width: '85%' }}
+          />
+        </div>
+
+        {/* Date skeleton */}
         <div
-          className="h-4 rounded"
-          style={{ backgroundColor: 'rgba(255,255,255,0.1)', width: '75%' }}
+          className="h-3 rounded mt-2"
+          style={{ backgroundColor: 'rgba(255,255,255,0.06)', width: '50%' }}
         />
       </div>
-
-      {/* Date skeleton */}
-      <div
-        className="h-3 rounded"
-        style={{ backgroundColor: 'rgba(255,255,255,0.06)', width: '40%' }}
-      />
     </div>
   );
 }
