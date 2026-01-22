@@ -65,78 +65,13 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
     setCarouselIndex(index);
     
     // Reset scrolling flag after animation completes
-    // Also record when programmatic scrolling ends to prevent handler interference
-    const animationDuration = immediate ? 0 : 600;
+    const animationDuration = immediate ? 0 : 400;
     setTimeout(() => {
-      // Verify and fine-tune centering immediately after scroll completes (only for smooth scrolls)
-      if (!immediate && carouselRef.current) {
-        requestAnimationFrame(() => {
-          const card = carouselRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement;
-          if (card && carouselRef.current) {
-            const containerRect = carouselRef.current.getBoundingClientRect();
-            const cardRect = card.getBoundingClientRect();
-            const containerCenterX = containerRect.left + containerRect.width / 2;
-            const cardCenterX = cardRect.left + cardRect.width / 2;
-            const offset = cardCenterX - containerCenterX;
-            
-            // If off-center by more than 1px, make immediate micro-adjustment
-            if (Math.abs(offset) > 1) {
-              const currentScroll = carouselRef.current.scrollLeft;
-              carouselRef.current.scrollTo({
-                left: currentScroll + offset,
-                behavior: 'auto' // Instant adjustment
-              });
-            }
-          }
-          
-          // Now allow scroll handler to work again
-          isScrollingRef.current = false;
-          // Record timestamp to prevent scroll handler from interfering for a period
-          programmaticScrollEndRef.current = Date.now();
-        });
-      } else {
-        isScrollingRef.current = false;
-        if (!immediate) {
-          programmaticScrollEndRef.current = Date.now();
-        }
-      }
+      isScrollingRef.current = false;
+      programmaticScrollEndRef.current = Date.now();
     }, animationDuration);
   }, []);
 
-  // Re-center the active card whenever carouselIndex changes (for manual scroll detection only)
-  // Skip this effect when scrolling programmatically to avoid delays
-  useEffect(() => {
-    // Skip if we just finished a programmatic scroll
-    const timeSinceProgrammaticScroll = Date.now() - programmaticScrollEndRef.current;
-    if (timeSinceProgrammaticScroll < 800) return;
-    
-    // Only re-center if we're NOT programmatically scrolling
-    // This handles cases where carouselIndex changes from manual scrolling
-    if (carouselRef.current && !isScrollingRef.current) {
-      const container = carouselRef.current;
-      const targetCard = container.querySelector(`[data-index="${carouselIndex}"]`) as HTMLElement;
-      if (targetCard) {
-        // Check if card is already centered (within 10px tolerance)
-        const containerWidth = container.clientWidth;
-        const containerCenter = containerWidth / 2;
-        const cardLeft = targetCard.offsetLeft;
-        const cardWidth = targetCard.offsetWidth;
-        const cardCenter = cardLeft + cardWidth / 2;
-        const scrollCenter = container.scrollLeft + containerCenter;
-        const offset = Math.abs(cardCenter - scrollCenter);
-        
-        // Only re-center if offset is significant (for manual scrolling)
-        if (offset > 10) {
-          const timeoutId = setTimeout(() => {
-            if (!isScrollingRef.current) {
-              scrollToCard(carouselIndex, false);
-            }
-          }, 100);
-          return () => clearTimeout(timeoutId);
-        }
-      }
-    }
-  }, [carouselIndex, scrollToCard]);
 
   // Auto-scroll and snap to center functionality
   useEffect(() => {
@@ -180,25 +115,11 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
         
         if (closestCard !== null) {
           const closestIndex = (closestCard as { element: HTMLElement; distance: number; index: number }).index;
-          
-            // Only update if different and not currently scrolling programmatically
-            // This handles manual scrolling (not button clicks)
-            if (closestIndex !== carouselIndexRef.current && !isScrollingRef.current) {
-              setCarouselIndex(closestIndex);
-              
-              // Clear existing timeout
-              if (scrollTimeoutRef.current) {
-                clearTimeout(scrollTimeoutRef.current);
-              }
-              
-              // Smooth snap to center after scrolling stops (debounce)
-              // Only do this for manual scrolling, not programmatic navigation
-              scrollTimeoutRef.current = setTimeout(() => {
-                if (!isScrollingRef.current) {
-                  scrollToCard(closestIndex, false);
-                }
-              }, 150);
-            }
+
+          // Only update index if different - no auto-centering to avoid jumps
+          if (closestIndex !== carouselIndexRef.current && !isScrollingRef.current) {
+            setCarouselIndex(closestIndex);
+          }
         }
       });
     };
@@ -382,223 +303,93 @@ export default function FeaturedCarousel({ articles }: FeaturedCarouselProps) {
           }}
         >
           {/* Left spacer to allow first card to center - Only on desktop */}
-          <div className="hidden sm:block" style={{ minWidth: '50%', flexShrink: 0 }} />
+          <div className="hidden sm:block" style={{ minWidth: 'calc(50% - 222px)', flexShrink: 0 }} />
           {articles.map((article, index) => {
             const isActive = index === carouselIndex;
-            const isAdjacent = Math.abs(index - carouselIndex) === 1;
-            
-            if (isActive) {
-              // Active/center card - Full width on mobile, normal size on desktop
-              return (
-                <div
-                  key={article.id}
-                  data-index={index}
-                  className="flex-shrink-0 overflow-hidden relative cursor-pointer rounded-[8.45px] sm:rounded-[16px] w-[390.42px] sm:w-[444.55px] h-[265px] sm:h-[302px]"
-                >
-                  {/* Background image */}
-                  <div className="absolute inset-0">
-                    {article.image ? (
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ArticleImagePlaceholder />
-                    )}
-                  </div>
 
-                  {/* Border - Only on desktop */}
-                  <div
-                    className="hidden sm:block absolute inset-0 rounded-[9.62px]"
-                    style={{
-                      border: '0.5px solid rgba(56, 56, 56, 0.8)',
-                    }}
-                  />
-                  
-                  {/* Mobile Border */}
-                  <div
-                    className="sm:hidden absolute inset-0 rounded-[8.45px]"
-                    style={{
-                      border: '0.439px solid rgba(56, 56, 56, 0.8)',
-                      boxShadow: 'inset 0px 0px 20.6px 0px rgba(255, 255, 255, 0.1)',
-                    }}
-                  />
-                  
-                  {/* Mobile Glow Effect */}
-                  <div
-                    className="sm:hidden absolute pointer-events-none"
-                    style={{
-                      left: '-192.09px',
-                      top: '57.44px',
-                      width: '423.18px',
-                      height: '318.44px',
-                      background: 'radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%)',
-                      opacity: 0.5,
-                    }}
-                  />
-                  
-                  {/* Content */}
-                  <div 
-                    className="absolute inset-0 flex flex-col justify-end p-[19.89px] sm:p-[22.65px]"
-                    style={{
-                      background: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 100%)',
-                    }}
-                  >
-                    <h3
-                      className="text-[#F3F4F6] mb-[6.63px] sm:mb-[7.55px] text-[21.12px] sm:text-[24.04px]"
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 700,
-                        lineHeight: '1.276em',
-                        textShadow: '0px 1.76px 5.27px 1.76px rgba(0, 0, 0, 0.15), 0px 0.88px 1.76px 0px rgba(0, 0, 0, 0.3)',
-                      }}
-                    >
-                      {article.fullTitle || article.title}
-                    </h3>
-                    <p
-                      className="text-[#9CA3AF] text-[10.14px] sm:text-[11.54px]"
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 400,
-                        lineHeight: '1.67em',
-                      }}
-                    >
-                      {article.date}
-                    </p>
-                  </div>
+            // Dynamic dimensions based on active state
+            const cardWidth = isActive ? 444.55 : 380;
+            const cardHeight = isActive ? 302 : 260;
+
+            return (
+              <div
+                key={article.id}
+                data-index={index}
+                className="flex-shrink-0 overflow-hidden relative cursor-pointer"
+                style={{
+                  width: `${cardWidth}px`,
+                  height: `${cardHeight}px`,
+                  borderRadius: isActive ? '16px' : '14px',
+                  transition: 'width 0.4s ease-out, height 0.4s ease-out, border-radius 0.3s ease-out',
+                }}
+              >
+                {/* Background image */}
+                <div className="absolute inset-0">
+                  {article.image ? (
+                    <img
+                      src={article.image}
+                      alt={article.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <ArticleImagePlaceholder />
+                  )}
                 </div>
-              );
-            } else if (isAdjacent) {
-              // Adjacent cards - smaller cards on mobile, normal on desktop
-              return (
+
+                {/* Border overlay */}
                 <div
-                  key={article.id}
-                  data-index={index}
-                  className="flex flex-shrink-0 rounded-[14.05px] sm:rounded-[14.77px] overflow-hidden relative cursor-pointer w-[407.82px] h-[258.55px] sm:w-[400.1px] sm:h-[271.81px]"
+                  className="absolute inset-0"
                   style={{
-                    maxWidth: '407.82px',
+                    borderRadius: 'inherit',
+                    border: '0.5px solid rgba(56, 56, 56, 0.8)',
+                    boxShadow: isActive
+                      ? 'inset 0px 0px 20px 0px rgba(255, 255, 255, 0.1)'
+                      : '0px 8px 10px -6px rgba(0, 0, 0, 0.1), 0px 20px 25px -5px rgba(0, 0, 0, 0.1)',
+                    transition: 'box-shadow 0.3s ease-out',
+                  }}
+                />
+
+                {/* Content */}
+                <div
+                  className="absolute inset-0 flex flex-col justify-end"
+                  style={{
+                    padding: isActive ? '22.65px' : '20px',
+                    background: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 100%)',
+                    transition: 'padding 0.3s ease-out',
                   }}
                 >
-                  {/* Background image */}
-                  <div className="absolute inset-0">
-                    {article.image ? (
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ArticleImagePlaceholder />
-                    )}
-                  </div>
-                  
-                  {/* Shadow effect */}
-                  <div
-                    className="absolute inset-0"
+                  <h3
+                    className="text-[#F3F4F6]"
                     style={{
-                      boxShadow: '0px 7.39px 9.23px -5.54px rgba(0, 0, 0, 0.1), 0px 18.47px 23.08px -4.62px rgba(0, 0, 0, 0.1)',
-                      filter: 'blur(1.85px)',
-                    }}
-                  />
-                  
-                  {/* Content */}
-                  <div 
-                    className="absolute inset-0 flex flex-col justify-end p-[19.39px] sm:p-[20.39px]"
-                    style={{
-                      background: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 100%)',
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      fontWeight: isActive ? 700 : 400,
+                      fontSize: isActive ? '24.04px' : '20px',
+                      lineHeight: '1.276em',
+                      textShadow: '0px 1.76px 5.27px 1.76px rgba(0, 0, 0, 0.15), 0px 0.88px 1.76px 0px rgba(0, 0, 0, 0.3)',
+                      transition: 'font-size 0.3s ease-out, font-weight 0.3s ease-out',
                     }}
                   >
-                    <h3
-                      className="text-white sm:text-[#F3F4F6] text-[19.41px] sm:text-[21.16px]"
-                      style={{
-                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
-                        fontWeight: 400,
-                        lineHeight: '1.33em',
-                      }}
-                    >
-                      {article.title}
-                    </h3>
-                    <p
-                      className="text-white sm:hidden text-[11.33px] mt-[7.03px]"
-                      style={{
-                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
-                        fontWeight: 400,
-                        lineHeight: '1.43em',
-                      }}
-                    >
-                      {article.date}
-                    </p>
-                  </div>
-                </div>
-              );
-            } else {
-              // Other cards - standard size on mobile and desktop
-              return (
-                <div
-                  key={article.id}
-                  data-index={index}
-                  className="flex flex-shrink-0 rounded-[14.05px] sm:rounded-[16px] overflow-hidden relative cursor-pointer w-[407.82px] h-[258.55px] sm:w-[464.36px] sm:h-[294.4px]"
-                  style={{
-                    maxWidth: '407.82px',
-                  }}
-                >
-                  {/* Background image */}
-                  <div className="absolute inset-0">
-                    {article.image ? (
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ArticleImagePlaceholder />
-                    )}
-                  </div>
-                  
-                  {/* Shadow effect */}
-                  <div
-                    className="absolute inset-0"
+                    {isActive ? (article.fullTitle || article.title) : article.title}
+                  </h3>
+                  <p
+                    className="text-[#9CA3AF] mt-2"
                     style={{
-                      boxShadow: '0px 8px 10px -6px rgba(0, 0, 0, 0.1), 0px 20px 25px -5px rgba(0, 0, 0, 0.1)',
-                      filter: 'blur(2px)',
-                    }}
-                  />
-                  
-                  {/* Content */}
-                  <div 
-                    className="absolute inset-0 flex flex-col justify-end p-[19.39px] sm:p-[22px]"
-                    style={{
-                      background: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 100%)',
+                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                      fontWeight: 400,
+                      fontSize: isActive ? '11.54px' : '11px',
+                      lineHeight: '1.67em',
+                      opacity: 1,
+                      transition: 'font-size 0.3s ease-out',
                     }}
                   >
-                    <h3
-                      className="text-white text-[19.41px] sm:text-[22.1px]"
-                      style={{
-                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
-                        fontWeight: 400,
-                        lineHeight: '1.33em',
-                      }}
-                    >
-                      {article.title}
-                    </h3>
-                    <p
-                      className="text-white text-[11.33px] sm:text-[12.9px] mt-[7.03px] sm:mt-2"
-                      style={{
-                        fontFamily: 'Segoe UI Symbol, system-ui, sans-serif',
-                        fontWeight: 400,
-                        lineHeight: '1.43em',
-                      }}
-                    >
-                      {article.date}
-                    </p>
-                  </div>
+                    {article.date}
+                  </p>
                 </div>
-              );
-            }
+              </div>
+            );
           })}
           {/* Right spacer to allow last card to center - Only on desktop */}
-          <div className="hidden sm:block" style={{ minWidth: '50%', flexShrink: 0 }} />
+          <div className="hidden sm:block" style={{ minWidth: 'calc(50% - 222px)', flexShrink: 0 }} />
         </div>
 
         {/* Navigation dots */}
