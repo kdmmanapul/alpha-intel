@@ -25,10 +25,83 @@ export default function ArticleCard({
   variant = "desktop",
 }: ArticleCardProps) {
   const isMobile = variant === "mobile";
-  const imageHeight = isMobile ? "h-[140px]" : "h-[187px]";
-  const titleSize = isMobile ? "text-base min-h-[42px]" : "text-xl min-h-[52px]";
-  const categorySize = isMobile ? "text-xs" : "text-sm";
-  const gradientHeight = isMobile ? "h-12" : "h-16";
+
+  if (isMobile) {
+    return (
+      <motion.div
+        className="h-full"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: index * 0.03, ease: [0.25, 0.46, 0.45, 0.94] }}
+      >
+        <Link
+          href={`/article/${id}`}
+          className="flex gap-3 h-full rounded-[10px] overflow-hidden p-3 group relative"
+          style={{
+            background: CARD_STYLES.background,
+            backdropFilter: "blur(20px)",
+            border: CARD_STYLES.border,
+            boxShadow: "0px 2px 8px rgba(0, 0, 0, 0.2)",
+          }}
+        >
+          <div
+            className="shrink-0 w-[100px] h-[100px] rounded-[8px] overflow-hidden relative"
+            style={{ backgroundColor: "#1a1c1a" }}
+          >
+            {image ? (
+              <img
+                src={image}
+                alt={title}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <ArticleImagePlaceholder />
+            )}
+          </div>
+
+          <div className="flex flex-col flex-1 min-w-0 py-0.5">
+            <span
+              className="text-[#BED8C2] text-[11px] mb-1"
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 400,
+              }}
+            >
+              {category}
+            </span>
+
+            <h3
+              className="text-[#F3F4F6] text-[15px] leading-[1.3] line-clamp-2 mb-auto group-hover:text-[#A2FE00] transition-colors duration-200"
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 500,
+              }}
+            >
+              {title}
+            </h3>
+
+            <p
+              className="text-[#595959] text-[11px] mt-2"
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 400,
+              }}
+            >
+              {date}
+            </p>
+          </div>
+
+          <div
+            className="absolute left-0 bottom-0 w-full h-[2px] scale-x-0 group-hover:scale-x-100 transition-transform duration-200"
+            style={{
+              background: "linear-gradient(90deg, rgba(0, 139, 1, 0.8), rgba(162, 254, 0, 1), rgba(0, 139, 1, 0.8))",
+              transformOrigin: "center",
+            }}
+          />
+        </Link>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
@@ -39,7 +112,7 @@ export default function ArticleCard({
     >
       <Link
         href={`/article/${id}`}
-        className={`flex flex-col h-full rounded-[12px] overflow-hidden ${isMobile ? "p-4" : "p-5"} group relative`}
+        className="flex flex-col h-full rounded-[12px] overflow-hidden p-5 group relative"
         style={{
           background: CARD_STYLES.background,
           backdropFilter: "blur(20px)",
@@ -67,7 +140,7 @@ export default function ArticleCard({
         />
 
         <div
-          className={`rounded-[6px] mb-4 overflow-hidden ${imageHeight} relative w-full`}
+          className="rounded-[6px] mb-4 overflow-hidden h-[187px] relative w-full"
           style={{ backgroundColor: "#1a1c1a" }}
         >
           {image ? (
@@ -80,7 +153,7 @@ export default function ArticleCard({
             <ArticleImagePlaceholder />
           )}
           <div
-            className={`absolute bottom-0 left-0 right-0 ${gradientHeight} pointer-events-none`}
+            className="absolute bottom-0 left-0 right-0 h-16 pointer-events-none"
             style={{
               background:
                 "linear-gradient(to top, rgba(20, 22, 20, 0.8) 0%, transparent 100%)",
@@ -90,7 +163,7 @@ export default function ArticleCard({
 
         <div className="mb-1 relative">
           <span
-            className={`text-[#BED8C2] ${categorySize}`}
+            className="text-[#BED8C2] text-sm"
             style={{
               fontFamily: FONT_FAMILY,
               fontWeight: 400,
@@ -104,7 +177,7 @@ export default function ArticleCard({
         </div>
 
         <h3
-          className={`text-[#F3F4F6] mb-2 line-clamp-2 ${titleSize} group-hover:text-[#A2FE00] transition-colors duration-300 relative`}
+          className="text-[#F3F4F6] mb-2 line-clamp-2 text-xl min-h-[52px] group-hover:text-[#A2FE00] transition-colors duration-300 relative"
           style={{
             fontFamily: FONT_FAMILY,
             fontWeight: 500,

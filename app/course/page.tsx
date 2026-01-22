@@ -487,120 +487,87 @@ export default function CoursePage() {
 
         <div className="px-5 lg:px-0">
           {paginatedItems.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
-              {paginatedItems.map((item, index) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: index * 0.05, ease: [0.25, 0.46, 0.45, 0.94] }}
-                >
-                  <Link
-                    href={`/course/${item.id}`}
-                    className="block rounded-[12px] overflow-hidden group relative"
-                    style={{
-                      background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%)',
-                      backdropFilter: 'blur(20px)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.05)',
-                      transition: 'all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
-                      e.currentTarget.style.boxShadow = '0px 12px 40px rgba(0, 0, 0, 0.4), 0px 0px 30px rgba(162, 254, 0, 0.1), inset 0px 1px 0px rgba(255, 255, 255, 0.1)';
-                      e.currentTarget.style.borderColor = 'rgba(162, 254, 0, 0.2)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                      e.currentTarget.style.boxShadow = '0px 4px 20px rgba(0, 0, 0, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.05)';
-                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
-                    }}
+            <>
+              {/* Mobile course cards - horizontal layout */}
+              <div className="flex flex-col gap-3 lg:hidden">
+                {paginatedItems.map((item, index) => (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: index * 0.03, ease: [0.25, 0.46, 0.45, 0.94] }}
                   >
-                    {/* Radial glow effect on hover */}
-                    <div
-                      className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    <Link
+                      href={`/course/${item.id}`}
+                      className="flex gap-3 rounded-[10px] overflow-hidden p-3 group relative"
                       style={{
-                        background: 'radial-gradient(circle at center 30%, rgba(162, 254, 0, 0.08) 0%, transparent 60%)',
-                      }}
-                    />
-
-                    <div
-                      className="relative w-full h-[200px] overflow-hidden"
-                      style={{
-                        backgroundColor: '#1a1c1a',
+                        background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%)',
+                        backdropFilter: 'blur(20px)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.2)',
                       }}
                     >
-                      {item.thumbnail_url ? (
-                        <img
-                          src={item.thumbnail_url}
-                          alt={item.title}
-                          className="transition-transform duration-500 ease-out group-hover:scale-105"
+                      <div
+                        className="shrink-0 w-[110px] h-[110px] rounded-[8px] overflow-hidden relative"
+                        style={{ backgroundColor: '#1a1c1a' }}
+                      >
+                        {item.thumbnail_url ? (
+                          <img
+                            src={item.thumbnail_url}
+                            alt={item.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="1.5">
+                              <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                          </div>
+                        )}
+                        <div
+                          className="absolute top-2 left-2 px-1.5 py-0.5 rounded-[4px]"
                           style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
+                            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                            backdropFilter: 'blur(8px)',
                           }}
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="1.5">
-                            <polygon points="5 3 19 12 5 21 5 3" />
-                          </svg>
+                        >
+                          <span
+                            className="text-white text-[10px]"
+                            style={{
+                              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {item.level}
+                          </span>
                         </div>
-                      )}
-                      <div
-                        className="absolute top-3 right-3 px-2.5 py-1 rounded-[6px] flex items-center gap-1.5"
-                        style={{
-                          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                          backdropFilter: 'blur(12px)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                        }}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
-                          <polygon points="5 3 19 12 5 21 5 3" />
-                        </svg>
-                        <span
-                          className="text-[#A2FE00] text-xs"
-                          style={{
-                            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                            fontWeight: 500,
-                          }}
-                        >
-                          {item.duration || 'Video'}
-                        </span>
-                      </div>
-                      <div
-                        className="absolute top-3 left-3 px-2.5 py-1 rounded-[6px]"
-                        style={{
-                          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                          backdropFilter: 'blur(12px)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                        }}
-                      >
-                        <span
-                          className="text-white text-xs"
-                          style={{
-                            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                            fontWeight: 500,
-                          }}
-                        >
-                          {item.level}
-                        </span>
+                        {item.duration && (
+                          <div
+                            className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-[4px] flex items-center gap-1"
+                            style={{
+                              backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                              backdropFilter: 'blur(8px)',
+                            }}
+                          >
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
+                              <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            <span
+                              className="text-[#A2FE00] text-[10px]"
+                              style={{
+                                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                                fontWeight: 500,
+                              }}
+                            >
+                              {item.duration}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Bottom gradient overlay */}
-                      <div
-                        className="absolute bottom-0 left-0 right-0 h-16 pointer-events-none"
-                        style={{
-                          background: 'linear-gradient(to top, rgba(20, 22, 20, 0.8) 0%, transparent 100%)',
-                        }}
-                      />
-                    </div>
-
-                    <div className="p-5 relative">
-                      <div className="mb-2">
+                      <div className="flex flex-col flex-1 min-w-0 py-0.5">
                         <span
-                          className="text-[#BED8C2] text-xs"
+                          className="text-[#BED8C2] text-[11px] mb-1"
                           style={{
                             fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                             fontWeight: 400,
@@ -608,65 +575,43 @@ export default function CoursePage() {
                         >
                           {item.category}
                         </span>
-                      </div>
 
-                      <h3
-                        className="text-[#F3F4F6] mb-2 line-clamp-2 text-lg group-hover:text-[#A2FE00] transition-colors duration-300"
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                          fontWeight: 500,
-                          lineHeight: '1.28em',
-                        }}
-                      >
-                        {item.title}
-                      </h3>
+                        <h3
+                          className="text-[#F3F4F6] text-[15px] leading-[1.3] line-clamp-2 mb-1 group-hover:text-[#A2FE00] transition-colors duration-200"
+                          style={{
+                            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {item.title}
+                        </h3>
 
-                      <p
-                        className="text-[#9CA3AF] mb-4 line-clamp-2 text-sm"
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                          fontWeight: 400,
-                          lineHeight: '1.5em',
-                        }}
-                      >
-                        {item.description}
-                      </p>
+                        <p
+                          className="text-[#9CA3AF] text-[12px] line-clamp-1 mb-auto"
+                          style={{
+                            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                            fontWeight: 400,
+                          }}
+                        >
+                          {item.description}
+                        </p>
 
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between mt-2">
                           <span
-                            className="text-[#595959]"
+                            className="text-[#595959] text-[11px]"
                             style={{
                               fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                             }}
                           >
                             {item.instructor}
                           </span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          {item.views > 0 && (
-                            <div className="flex items-center gap-1">
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                <circle cx="12" cy="12" r="3" />
-                              </svg>
-                              <span
-                                className="text-[#595959]"
-                                style={{
-                                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                                }}
-                              >
-                                {item.views.toLocaleString()}
-                              </span>
-                            </div>
-                          )}
                           {item.rating && (
                             <div className="flex items-center gap-1">
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="#A2FE00" stroke="#A2FE00" strokeWidth="2">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="#A2FE00" stroke="#A2FE00" strokeWidth="2">
                                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                               </svg>
                               <span
-                                className="text-[#A2FE00]"
+                                className="text-[#A2FE00] text-[11px]"
                                 style={{
                                   fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                                   fontWeight: 500,
@@ -679,31 +624,234 @@ export default function CoursePage() {
                         </div>
                       </div>
 
-                      <div className="mt-3 pt-3 border-t border-[#212922]">
+                      <div
+                        className="absolute left-0 bottom-0 w-full h-[2px] scale-x-0 group-hover:scale-x-100 transition-transform duration-200"
+                        style={{
+                          background: 'linear-gradient(90deg, rgba(0, 139, 1, 0.8), rgba(162, 254, 0, 1), rgba(0, 139, 1, 0.8))',
+                          transformOrigin: 'center',
+                        }}
+                      />
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Desktop course cards - grid layout */}
+              <div className="hidden lg:grid grid-cols-2 xl:grid-cols-3 gap-6">
+                {paginatedItems.map((item, index) => (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: index * 0.05, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  >
+                    <Link
+                      href={`/course/${item.id}`}
+                      className="block rounded-[12px] overflow-hidden group relative"
+                      style={{
+                        background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%)',
+                        backdropFilter: 'blur(20px)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.05)',
+                        transition: 'all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
+                        e.currentTarget.style.boxShadow = '0px 12px 40px rgba(0, 0, 0, 0.4), 0px 0px 30px rgba(162, 254, 0, 0.1), inset 0px 1px 0px rgba(255, 255, 255, 0.1)';
+                        e.currentTarget.style.borderColor = 'rgba(162, 254, 0, 0.2)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                        e.currentTarget.style.boxShadow = '0px 4px 20px rgba(0, 0, 0, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.05)';
+                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
+                      }}
+                    >
+                      <div
+                        className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                        style={{
+                          background: 'radial-gradient(circle at center 30%, rgba(162, 254, 0, 0.08) 0%, transparent 60%)',
+                        }}
+                      />
+
+                      <div
+                        className="relative w-full h-[200px] overflow-hidden"
+                        style={{
+                          backgroundColor: '#1a1c1a',
+                        }}
+                      >
+                        {item.thumbnail_url ? (
+                          <img
+                            src={item.thumbnail_url}
+                            alt={item.title}
+                            className="transition-transform duration-500 ease-out group-hover:scale-105"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                            }}
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="1.5">
+                              <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                          </div>
+                        )}
+                        <div
+                          className="absolute top-3 right-3 px-2.5 py-1 rounded-[6px] flex items-center gap-1.5"
+                          style={{
+                            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                            backdropFilter: 'blur(12px)',
+                            border: '1px solid rgba(255, 255, 255, 0.08)',
+                          }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
+                            <polygon points="5 3 19 12 5 21 5 3" />
+                          </svg>
+                          <span
+                            className="text-[#A2FE00] text-xs"
+                            style={{
+                              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {item.duration || 'Video'}
+                          </span>
+                        </div>
+                        <div
+                          className="absolute top-3 left-3 px-2.5 py-1 rounded-[6px]"
+                          style={{
+                            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                            backdropFilter: 'blur(12px)',
+                            border: '1px solid rgba(255, 255, 255, 0.08)',
+                          }}
+                        >
+                          <span
+                            className="text-white text-xs"
+                            style={{
+                              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {item.level}
+                          </span>
+                        </div>
+
+                        <div
+                          className="absolute bottom-0 left-0 right-0 h-16 pointer-events-none"
+                          style={{
+                            background: 'linear-gradient(to top, rgba(20, 22, 20, 0.8) 0%, transparent 100%)',
+                          }}
+                        />
+                      </div>
+
+                      <div className="p-5 relative">
+                        <div className="mb-2">
+                          <span
+                            className="text-[#BED8C2] text-xs"
+                            style={{
+                              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                              fontWeight: 400,
+                            }}
+                          >
+                            {item.category}
+                          </span>
+                        </div>
+
+                        <h3
+                          className="text-[#F3F4F6] mb-2 line-clamp-2 text-lg group-hover:text-[#A2FE00] transition-colors duration-300"
+                          style={{
+                            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                            fontWeight: 500,
+                            lineHeight: '1.28em',
+                          }}
+                        >
+                          {item.title}
+                        </h3>
+
                         <p
-                          className="text-[#595959] text-xs"
+                          className="text-[#9CA3AF] mb-4 line-clamp-2 text-sm"
                           style={{
                             fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
                             fontWeight: 400,
+                            lineHeight: '1.5em',
                           }}
                         >
-                          {formatDate(item.created_at)}
+                          {item.description}
                         </p>
-                      </div>
-                    </div>
 
-                    {/* Bottom accent line that animates on hover */}
-                    <div
-                      className="absolute bottom-0 left-0 right-0 h-[2px] transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out"
-                      style={{
-                        background: 'linear-gradient(90deg, rgba(0, 139, 1, 0.8), rgba(162, 254, 0, 1), rgba(0, 139, 1, 0.8))',
-                        transformOrigin: 'center',
-                      }}
-                    />
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="text-[#595959]"
+                              style={{
+                                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                              }}
+                            >
+                              {item.instructor}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            {item.views > 0 && (
+                              <div className="flex items-center gap-1">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2">
+                                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                  <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <span
+                                  className="text-[#595959]"
+                                  style={{
+                                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                                  }}
+                                >
+                                  {item.views.toLocaleString()}
+                                </span>
+                              </div>
+                            )}
+                            {item.rating && (
+                              <div className="flex items-center gap-1">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="#A2FE00" stroke="#A2FE00" strokeWidth="2">
+                                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                </svg>
+                                <span
+                                  className="text-[#A2FE00]"
+                                  style={{
+                                    fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                                    fontWeight: 500,
+                                  }}
+                                >
+                                  {item.rating}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 pt-3 border-t border-[#212922]">
+                          <p
+                            className="text-[#595959] text-xs"
+                            style={{
+                              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                              fontWeight: 400,
+                            }}
+                          >
+                            {formatDate(item.created_at)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className="absolute bottom-0 left-0 right-0 h-[2px] transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out"
+                        style={{
+                          background: 'linear-gradient(90deg, rgba(0, 139, 1, 0.8), rgba(162, 254, 0, 1), rgba(0, 139, 1, 0.8))',
+                          transformOrigin: 'center',
+                        }}
+                      />
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="text-center py-20">
               <p
