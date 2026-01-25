@@ -1,6 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+function getDateFilterFromPeriod(period: string): Date | null {
+  const now = new Date();
+  switch (period) {
+    case '7d':
+      return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    case '30d':
+      return new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    case '60d':
+      return new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+    case 'all':
+    default:
+      return null;
+  }
+}
+
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
 
@@ -16,10 +31,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: trades, error } = await supabase
+  const { searchParams } = new URL(request.url);
+  const period = searchParams.get('period') || 'all';
+  const dateFilter = getDateFilterFromPeriod(period);
+
+  let query = supabase
     .from("trades")
     .select("*")
     .eq("user_id", user.id);
+
+  if (dateFilter) {
+    query = query.gte("time_of_trade", dateFilter.toISOString());
+  }
+
+  const { data: trades, error } = await query;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -34,6 +59,13 @@ export async function GET(request: NextRequest) {
       winRate: 0,
       avgPercentageChange: 0,
       avgLeverage: 0,
+      grossProfit: 0,
+      grossLoss: 0,
+      profitFactor: 0,
+      avgWinPNL: 0,
+      avgLossPNL: 0,
+      largestWin: 0,
+      largestLoss: 0,
       bestTrade: null,
       worstTrade: null,
     });
@@ -48,6 +80,12 @@ export async function GET(request: NextRequest) {
   let worstTrade = null;
   let bestPNL = -Infinity;
   let worstPNL = Infinity;
+  let grossProfit = 0;
+  let grossLoss = 0;
+  let totalWinPNL = 0;
+  let totalLossPNL = 0;
+  let largestWin = 0;
+  let largestLoss = 0;
 
   for (const trade of trades) {
     const pnl = Number(trade.total_pnl);
@@ -55,8 +93,18 @@ export async function GET(request: NextRequest) {
 
     if (pnl > 0) {
       winningTrades++;
+      grossProfit += pnl;
+      totalWinPNL += pnl;
+      if (pnl > largestWin) {
+        largestWin = pnl;
+      }
     } else if (pnl < 0) {
       losingTrades++;
+      grossLoss += Math.abs(pnl);
+      totalLossPNL += Math.abs(pnl);
+      if (pnl < largestLoss) {
+        largestLoss = pnl;
+      }
     }
 
     totalPercentage += Number(trade.percentage);
@@ -90,6 +138,10 @@ export async function GET(request: NextRequest) {
     updatedAt: t.updated_at,
   }) : null;
 
+  const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? Infinity : 0;
+  const avgWinPNL = winningTrades > 0 ? totalWinPNL / winningTrades : 0;
+  const avgLossPNL = losingTrades > 0 ? totalLossPNL / losingTrades : 0;
+
   return NextResponse.json({
     totalPNL: Math.round(totalPNL * 100) / 100,
     totalTrades: trades.length,
@@ -104,6 +156,13 @@ export async function GET(request: NextRequest) {
     avgLeverage: trades.length > 0
       ? Math.round((totalLeverage / trades.length) * 100) / 100
       : 0,
+    grossProfit: Math.round(grossProfit * 100) / 100,
+    grossLoss: Math.round(grossLoss * 100) / 100,
+    profitFactor: profitFactor === Infinity ? 999 : Math.round(profitFactor * 100) / 100,
+    avgWinPNL: Math.round(avgWinPNL * 100) / 100,
+    avgLossPNL: Math.round(avgLossPNL * 100) / 100,
+    largestWin: Math.round(largestWin * 100) / 100,
+    largestLoss: Math.round(largestLoss * 100) / 100,
     bestTrade: mapTrade(bestTrade),
     worstTrade: mapTrade(worstTrade),
   });

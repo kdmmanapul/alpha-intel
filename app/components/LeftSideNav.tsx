@@ -31,6 +31,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const isTradesActive = pathname.startsWith('/trades');
   const isTradesList = pathname === '/trades';
   const isTradesCalendar = pathname === '/trades/calendar';
+  const isTradesDashboard = pathname === '/trades/dashboard';
 
   const handleDarkModeToggle = () => {
     setDarkMode(!darkMode);
@@ -408,6 +409,32 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
               className="overflow-hidden">
+              <Link
+                href="/trades/dashboard"
+                onClick={handleLinkClick}
+                className="flex items-center pl-8 pr-[18px] relative group"
+                style={{
+                  height: "36px",
+                  backgroundColor: isTradesDashboard ? "rgba(255, 255, 255, 0.04)" : "transparent",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  style={{
+                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.03) 0%, transparent 100%)",
+                  }}
+                />
+                <span
+                  className={`relative z-10 transition-colors duration-200 ${isTradesDashboard ? "text-[#A2FE00]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 400,
+                    fontSize: "13px",
+                    lineHeight: "1.5em",
+                  }}>
+                  Dashboard
+                </span>
+              </Link>
               <Link
                 href="/trades"
                 onClick={handleLinkClick}

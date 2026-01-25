@@ -1,0 +1,216 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import type {
+  EquityCurvePoint,
+  DayOfWeekStats,
+  TokenStats,
+  TradeTypeStats,
+  CallerStats
+} from "@/lib/types/dashboard";
+
+const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function getDateFilterFromPeriod(period: string): Date | null {
+  const now = new Date();
+  switch (period) {
+    case '7d':
+      return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    case '30d':
+      return new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    case '60d':
+      return new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+    case 'all':
+    default:
+      return null;
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+
+  if (!supabase) {
+    return NextResponse.json({ error: "Database not configured" }, { status: 500 });
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const period = searchParams.get('period') || 'all';
+  const dateFilter = getDateFilterFromPeriod(period);
+
+  let query = supabase
+    .from("trades")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("time_of_trade", { ascending: true });
+
+  if (dateFilter) {
+    query = query.gte("time_of_trade", dateFilter.toISOString());
+  }
+
+  const { data: trades, error } = await query;
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (!trades || trades.length === 0) {
+    return NextResponse.json({
+      equityCurve: [],
+      dayOfWeekStats: DAYS_OF_WEEK.map((day, index) => ({
+        day,
+        dayIndex: index,
+        pnl: 0,
+        trades: 0,
+        winRate: 0,
+      })),
+      tokenStats: [],
+      tradeTypeStats: {
+        long: { type: 'Long', trades: 0, winRate: 0, totalPNL: 0, avgPNL: 0 },
+        short: { type: 'Short', trades: 0, winRate: 0, totalPNL: 0, avgPNL: 0 },
+      },
+      callerStats: [],
+    });
+  }
+
+  // Calculate equity curve
+  const equityCurve: EquityCurvePoint[] = [];
+  let cumulative = 0;
+  const dailyPNL: Map<string, number> = new Map();
+
+  for (const trade of trades) {
+    const pnl = Number(trade.total_pnl);
+    const date = trade.time_of_trade.split('T')[0];
+    dailyPNL.set(date, (dailyPNL.get(date) || 0) + pnl);
+  }
+
+  const sortedDates = Array.from(dailyPNL.keys()).sort();
+  for (const date of sortedDates) {
+    const dayPnl = dailyPNL.get(date) || 0;
+    cumulative += dayPnl;
+    equityCurve.push({
+      date,
+      pnl: Math.round(dayPnl * 100) / 100,
+      cumulative: Math.round(cumulative * 100) / 100,
+    });
+  }
+
+  // Calculate day of week stats
+  const dayOfWeekData: Map<number, { pnl: number; trades: number; wins: number }> = new Map();
+  for (let i = 0; i < 7; i++) {
+    dayOfWeekData.set(i, { pnl: 0, trades: 0, wins: 0 });
+  }
+
+  for (const trade of trades) {
+    const dayIndex = new Date(trade.time_of_trade).getDay();
+    const pnl = Number(trade.total_pnl);
+    const data = dayOfWeekData.get(dayIndex)!;
+    data.pnl += pnl;
+    data.trades++;
+    if (pnl > 0) data.wins++;
+  }
+
+  const dayOfWeekStats: DayOfWeekStats[] = DAYS_OF_WEEK.map((day, index) => {
+    const data = dayOfWeekData.get(index)!;
+    return {
+      day,
+      dayIndex: index,
+      pnl: Math.round(data.pnl * 100) / 100,
+      trades: data.trades,
+      winRate: data.trades > 0 ? Math.round((data.wins / data.trades) * 10000) / 100 : 0,
+    };
+  });
+
+  // Calculate token stats
+  const tokenData: Map<string, { pnl: number; trades: number; wins: number }> = new Map();
+
+  for (const trade of trades) {
+    const token = trade.token;
+    const pnl = Number(trade.total_pnl);
+    if (!tokenData.has(token)) {
+      tokenData.set(token, { pnl: 0, trades: 0, wins: 0 });
+    }
+    const data = tokenData.get(token)!;
+    data.pnl += pnl;
+    data.trades++;
+    if (pnl > 0) data.wins++;
+  }
+
+  const tokenStats: TokenStats[] = Array.from(tokenData.entries())
+    .map(([token, data]) => ({
+      token,
+      trades: data.trades,
+      winRate: data.trades > 0 ? Math.round((data.wins / data.trades) * 10000) / 100 : 0,
+      totalPNL: Math.round(data.pnl * 100) / 100,
+    }))
+    .sort((a, b) => b.trades - a.trades)
+    .slice(0, 10);
+
+  // Calculate trade type stats
+  const longData = { pnl: 0, trades: 0, wins: 0 };
+  const shortData = { pnl: 0, trades: 0, wins: 0 };
+
+  for (const trade of trades) {
+    const pnl = Number(trade.total_pnl);
+    const isLong = trade.type_of_trade === 'Long';
+    const data = isLong ? longData : shortData;
+    data.pnl += pnl;
+    data.trades++;
+    if (pnl > 0) data.wins++;
+  }
+
+  const tradeTypeStats = {
+    long: {
+      type: 'Long' as const,
+      trades: longData.trades,
+      winRate: longData.trades > 0 ? Math.round((longData.wins / longData.trades) * 10000) / 100 : 0,
+      totalPNL: Math.round(longData.pnl * 100) / 100,
+      avgPNL: longData.trades > 0 ? Math.round((longData.pnl / longData.trades) * 100) / 100 : 0,
+    } as TradeTypeStats,
+    short: {
+      type: 'Short' as const,
+      trades: shortData.trades,
+      winRate: shortData.trades > 0 ? Math.round((shortData.wins / shortData.trades) * 10000) / 100 : 0,
+      totalPNL: Math.round(shortData.pnl * 100) / 100,
+      avgPNL: shortData.trades > 0 ? Math.round((shortData.pnl / shortData.trades) * 100) / 100 : 0,
+    } as TradeTypeStats,
+  };
+
+  // Calculate caller stats
+  const callerData: Map<string, { pnl: number; trades: number; wins: number }> = new Map();
+
+  for (const trade of trades) {
+    const caller = trade.caller || 'Unknown';
+    const pnl = Number(trade.total_pnl);
+    if (!callerData.has(caller)) {
+      callerData.set(caller, { pnl: 0, trades: 0, wins: 0 });
+    }
+    const data = callerData.get(caller)!;
+    data.pnl += pnl;
+    data.trades++;
+    if (pnl > 0) data.wins++;
+  }
+
+  const callerStats: CallerStats[] = Array.from(callerData.entries())
+    .map(([caller, data]) => ({
+      caller,
+      trades: data.trades,
+      winRate: data.trades > 0 ? Math.round((data.wins / data.trades) * 10000) / 100 : 0,
+      totalPNL: Math.round(data.pnl * 100) / 100,
+    }))
+    .sort((a, b) => b.trades - a.trades);
+
+  return NextResponse.json({
+    equityCurve,
+    dayOfWeekStats,
+    tokenStats,
+    tradeTypeStats,
+    callerStats,
+  });
+}

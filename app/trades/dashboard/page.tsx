@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import { useDashboardStats } from "@/lib/hooks/useDashboardStats";
+import {
+  PeriodFilter,
+  KPIGrid,
+  StatsStrip,
+  EquityCurveChart,
+  WinLossDonut,
+  DayOfWeekChart,
+  TokenChart,
+  BreakdownCard,
+  DashboardSkeleton,
+} from "@/app/components/trades/dashboard";
+
+export default function DashboardPage() {
+  const router = useRouter();
+  const { loading: authLoading, hasCoursesAccess } = useAuthContext();
+  const { stats, analytics, isLoading, period, setPeriod } = useDashboardStats();
+
+  useEffect(() => {
+    if (!authLoading && !hasCoursesAccess) {
+      router.push("/no-access");
+    }
+  }, [authLoading, hasCoursesAccess, router]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen px-4 lg:px-6 py-6">
+        <DashboardSkeleton />
+      </div>
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return null;
+  }
+
+  const tradeTypeData = [
+    analytics.tradeTypeStats.long,
+    analytics.tradeTypeStats.short,
+  ].filter((t) => t.trades > 0);
+
+  return (
+    <div className="min-h-screen pb-24 lg:pb-8">
+      <div className="px-4 lg:px-6 py-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-white font-space-grotesk">
+              Dashboard
+            </h1>
+            <p className="text-sm text-gray-400 font-space-grotesk mt-1">
+              Track your trading performance over time
+            </p>
+          </div>
+        </div>
+
+        {/* Period Filter - always visible */}
+        <div className="mb-6">
+          <PeriodFilter period={period} onPeriodChange={setPeriod} />
+        </div>
+
+        {isLoading ? (
+          <DashboardSkeleton />
+        ) : (
+          <div className="space-y-6">
+            {/* KPI Grid */}
+            <KPIGrid stats={stats} />
+
+            {/* Secondary Stats Strip */}
+            <StatsStrip stats={stats} />
+
+            {/* Charts Row 1 - Equity Curve and Win/Loss Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <EquityCurveChart data={analytics.equityCurve} />
+              <WinLossDonut stats={stats} />
+            </div>
+
+            {/* Charts Row 2 - Day of Week and Token Distribution */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <DayOfWeekChart data={analytics.dayOfWeekStats} />
+              <TokenChart data={analytics.tokenStats} />
+            </div>
+
+            {/* Breakdowns */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <BreakdownCard
+                title="By Token"
+                data={analytics.tokenStats}
+                type="token"
+              />
+              <BreakdownCard
+                title="By Type"
+                data={tradeTypeData}
+                type="type"
+              />
+              <BreakdownCard
+                title="By Caller"
+                data={analytics.callerStats}
+                type="caller"
+              />
+            </div>
+
+            {/* Empty State */}
+            {stats.totalTrades === 0 && (
+              <div
+                className="rounded-xl p-8 text-center"
+                style={{
+                  background: "rgba(255, 255, 255, 0.05)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                }}
+              >
+                <svg
+                  className="w-16 h-16 text-gray-600 mx-auto mb-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.5"
+                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                  />
+                </svg>
+                <h3 className="text-lg font-medium text-white font-space-grotesk mb-2">
+                  No Trades in This Period
+                </h3>
+                <p className="text-gray-400 font-space-grotesk max-w-sm mx-auto">
+                  Start logging trades to see your performance analytics here.
+                  Try selecting a different time period or add new trades.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
