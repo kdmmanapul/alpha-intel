@@ -9,9 +9,10 @@ interface TradeRowProps {
   trade: Trade;
   onEdit?: (trade: Trade) => void;
   onDelete?: (trade: Trade) => void;
+  onShare?: (trade: Trade) => void;
 }
 
-export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
+export default function TradeRow({ trade, onEdit, onDelete, onShare }: TradeRowProps) {
   const formattedDate = format(parseISO(trade.timeOfTrade), "MMM d, yyyy HH:mm");
 
   return (
@@ -116,6 +117,28 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
       {/* Actions */}
       <td className="px-3 py-3">
         <div className="flex items-center gap-2">
+          {onShare && (
+            <button
+              onClick={() => onShare(trade)}
+              className="p-1 text-gray-400 hover:text-lime-400 transition-colors"
+              title="Share PNL"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+            </button>
+          )}
           <Link
             href={`/trades/${trade.id}`}
             className="p-1 text-gray-400 hover:text-lime-400 transition-colors"

@@ -6,6 +6,7 @@ import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
+import SharePNLModal from "@/app/components/modal/SharePNLModal";
 import Pagination from "@/app/components/home/Pagination";
 import {
   TradeTable,
@@ -223,6 +224,16 @@ export default function TradesPage() {
     exportTradesToCSV(trades);
   }, [trades]);
 
+  const handleShareTrade = useCallback(
+    (trade: Trade) => {
+      openModal({
+        component: <SharePNLModal trade={trade} onClose={closeModal} />,
+        maxWidth: "fit-content",
+      });
+    },
+    [openModal, closeModal]
+  );
+
   if (authLoading) {
     return (
       <div className="min-h-screen px-4 lg:px-6 py-6">
@@ -366,6 +377,7 @@ export default function TradesPage() {
                 onSort={handleSort}
                 onEdit={handleEditTrade}
                 onDelete={handleDeleteTrade}
+                onShare={handleShareTrade}
               />
             </div>
 
