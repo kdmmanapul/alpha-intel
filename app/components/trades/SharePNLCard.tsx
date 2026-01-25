@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, useMemo } from "react";
 import Image from "next/image";
 import { format, parseISO } from "date-fns";
 import type { Trade } from "@/lib/types/trade";
@@ -15,6 +15,24 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
   ({ trade, hideAmount = false }, ref) => {
     const isProfit = trade.totalPNL >= 0;
     const formattedDate = format(parseISO(trade.timeOfTrade), "MMM d, yyyy");
+
+    const percentageText = formatPercentage(trade.percentage);
+    const pnlText = hideAmount ? "" : formatCurrency(trade.totalPNL);
+
+    const fontSizes = useMemo(() => {
+      const combinedLength = percentageText.length + pnlText.length;
+
+      if (combinedLength > 20) {
+        return { percentage: "2.25rem", pnl: "1rem" };
+      }
+      if (combinedLength > 16) {
+        return { percentage: "2.5rem", pnl: "1.125rem" };
+      }
+      if (combinedLength > 12) {
+        return { percentage: "3rem", pnl: "1.25rem" };
+      }
+      return { percentage: "3rem", pnl: "1.5rem" };
+    }, [percentageText.length, pnlText.length]);
 
     return (
       <div
@@ -75,21 +93,23 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
             <p className="text-sm text-gray-400 font-space-grotesk mb-1">
               {isProfit ? "Profit" : "Loss"}
             </p>
-            <div className="flex items-baseline gap-3">
+            <div className="flex items-baseline gap-3 flex-wrap">
               <span
-                className={`text-5xl font-bold font-space-grotesk ${
+                className={`font-bold font-space-grotesk ${
                   isProfit ? "text-lime-400" : "text-red-400"
                 }`}
+                style={{ fontSize: fontSizes.percentage }}
               >
-                {formatPercentage(trade.percentage)}
+                {percentageText}
               </span>
               {!hideAmount && (
                 <span
-                  className={`text-2xl font-semibold font-space-grotesk ${
+                  className={`font-semibold font-space-grotesk ${
                     isProfit ? "text-lime-400/70" : "text-red-400/70"
                   }`}
+                  style={{ fontSize: fontSizes.pnl }}
                 >
-                  {formatCurrency(trade.totalPNL)}
+                  {pnlText}
                 </span>
               )}
             </div>
