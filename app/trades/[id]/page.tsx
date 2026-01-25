@@ -8,6 +8,7 @@ import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
+import SharePNLModal from "@/app/components/modal/SharePNLModal";
 import { formatCurrency, formatPercentage, formatNumber } from "@/lib/utils/tradeCalculations";
 import type { Trade, TradeFormData } from "@/lib/types/trade";
 import type { TradeFormInput } from "@/lib/validations/trade";
@@ -121,6 +122,15 @@ export default function TradeDetailPage() {
     router.push("/trades");
   }, [trade, router]);
 
+  const handleShare = useCallback(() => {
+    if (!trade) return;
+
+    openModal({
+      component: <SharePNLModal trade={trade} onClose={closeModal} />,
+      maxWidth: "fit-content",
+    });
+  }, [trade, openModal, closeModal]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen px-4 lg:px-6 py-6">
@@ -208,6 +218,29 @@ export default function TradeDetailPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            onClick={handleShare}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-[#090B09]"
+            style={{
+              background: "linear-gradient(135deg, #008B01 -20%, #9BF401 100%)",
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+            Share
+          </button>
           <button
             onClick={handleEdit}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-gray-300 border border-white/10 hover:border-white/20 hover:bg-white/5 transition-colors"

@@ -2,6 +2,7 @@ export { default as TradeForm } from './TradeForm';
 export { default as TradeCard } from './TradeCard';
 export { default as TradeRow } from './TradeRow';
 export { default as TradeTable } from './TradeTable';
+export { default as SharePNLCard } from './SharePNLCard';
 export { default as TradeSummaryStrip } from './TradeSummaryStrip';
 export { default as TradeFilters } from './TradeFilters';
 export { default as TradeFilterSheet } from './TradeFilterSheet';
