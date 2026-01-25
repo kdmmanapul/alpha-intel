@@ -130,6 +130,11 @@ export default function CalendarDaySheet({
                         >
                           {trade.typeOfTrade}
                         </span>
+                        {trade.caller && (
+                          <span className="px-2 py-0.5 rounded text-xs font-medium font-space-grotesk bg-purple-500/20 text-purple-400">
+                            {trade.caller}
+                          </span>
+                        )}
                       </div>
                       <span
                         className={`text-sm font-semibold font-space-grotesk ${
@@ -267,7 +272,7 @@ export default function CalendarDaySheet({
                   }}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-semibold text-white font-space-grotesk">
                         {trade.token}
                       </span>
@@ -280,6 +285,11 @@ export default function CalendarDaySheet({
                       >
                         {trade.typeOfTrade}
                       </span>
+                      {trade.caller && (
+                        <span className="px-2 py-0.5 rounded text-xs font-medium font-space-grotesk bg-purple-500/20 text-purple-400">
+                          {trade.caller}
+                        </span>
+                      )}
                     </div>
                     {trade.totalPNL !== null ? (
                       <span

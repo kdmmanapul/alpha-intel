@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import {
@@ -15,8 +17,28 @@ import type { Trade, TradeFormData } from "@/lib/types/trade";
 type ViewMode = "pnl" | "count";
 
 export default function CalendarPage() {
+  const router = useRouter();
+  const { loading: authLoading, hasCoursesAccess } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const { trades, isLoading, addTrade } = useTrades();
+
+  useEffect(() => {
+    if (!authLoading && !hasCoursesAccess) {
+      router.push("/no-access");
+    }
+  }, [authLoading, hasCoursesAccess, router]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen px-4 lg:px-6 py-6">
+        <CalendarSkeleton />
+      </div>
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return null;
+  }
   const {
     currentDate,
     calendarMonth,

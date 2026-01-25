@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
@@ -23,12 +24,14 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     exitPrice: input.exitPrice ?? null,
     leverage: input.leverage,
     startMoney: input.startMoney,
+    caller: input.caller ?? '',
   };
 }
 
 export default function TradeDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { loading: authLoading, hasCoursesAccess } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const { trades, isLoading, updateTrade, deleteTrade, getTradeById } = useTrades();
   const [trade, setTrade] = useState<Trade | null>(null);
@@ -36,11 +39,37 @@ export default function TradeDetailPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
+    if (!authLoading && !hasCoursesAccess) {
+      router.push("/no-access");
+    }
+  }, [authLoading, hasCoursesAccess, router]);
+
+  useEffect(() => {
     if (!isLoading && params.id) {
       const foundTrade = getTradeById(params.id as string);
       setTrade(foundTrade ?? null);
     }
   }, [isLoading, params.id, getTradeById, trades]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen px-4 lg:px-6 py-6">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 w-48 bg-white/10 rounded" />
+          <div className="h-32 bg-white/10 rounded-xl" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-20 bg-white/10 rounded-xl" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return null;
+  }
 
   const handleEdit = useCallback(() => {
     if (!trade) return;
@@ -137,7 +166,7 @@ export default function TradeDetailPage() {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold text-white font-space-grotesk">
             {trade.token}
           </h1>
@@ -159,6 +188,11 @@ export default function TradeDetailPage() {
           >
             {trade.status}
           </span>
+          {trade.caller && (
+            <span className="px-3 py-1 rounded-full text-sm font-medium font-space-grotesk bg-purple-500/20 text-purple-400 border border-purple-500/30">
+              {trade.caller}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-3">

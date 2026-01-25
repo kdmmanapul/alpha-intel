@@ -12,6 +12,7 @@ export interface Trade {
   exitPrice: number | null;
   leverage: number;
   startMoney: number;
+  caller: string;
   percentage: number | null;
   positionNotional: number;
   totalPNL: number | null;
@@ -31,6 +32,7 @@ export interface TradeFormData {
   exitPrice?: number | null;
   leverage: number;
   startMoney: number;
+  caller: string;
 }
 
 export interface TradeFilters {

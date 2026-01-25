@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
@@ -32,12 +34,36 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     exitPrice: input.exitPrice ?? null,
     leverage: input.leverage,
     startMoney: input.startMoney,
+    caller: input.caller ?? '',
   };
 }
 
 export default function TradesPage() {
+  const router = useRouter();
+  const { loading: authLoading, hasCoursesAccess } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const { trades, isLoading, addTrade, updateTrade, deleteTrade } = useTrades();
+
+  useEffect(() => {
+    if (!authLoading && !hasCoursesAccess) {
+      router.push("/no-access");
+    }
+  }, [authLoading, hasCoursesAccess, router]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen px-4 lg:px-6 py-6">
+        <TradeSummaryStripSkeleton />
+        <div className="mt-6">
+          <TradeTableSkeleton />
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return null;
+  }
   const stats = useTradeStats(trades);
   const { filters, setFilter, resetFilters, filteredTrades, hasActiveFilters } =
     useTradeFilters(trades);

@@ -108,8 +108,16 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
         {trade.reasonForEntry}
       </p>
 
-      {/* Time */}
-      <p className="text-xs text-gray-500 font-space-grotesk mb-3">{formattedDate}</p>
+      {/* Time & Caller */}
+      <div className="flex items-center gap-2 text-xs text-gray-500 font-space-grotesk mb-3">
+        <span>{formattedDate}</span>
+        {trade.caller && (
+          <>
+            <span className="text-gray-600">•</span>
+            <span className="text-gray-400">{trade.caller}</span>
+          </>
+        )}
+      </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-3">

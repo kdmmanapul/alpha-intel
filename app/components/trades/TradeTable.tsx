@@ -26,6 +26,7 @@ const columns: { key: SortField | string; label: string; sortable: boolean }[] =
   { key: "startMoney", label: "Start $", sortable: false },
   { key: "endMoney", label: "End $", sortable: false },
   { key: "totalPNL", label: "PNL", sortable: true },
+  { key: "caller", label: "Caller", sortable: false },
   { key: "status", label: "Status", sortable: false },
   { key: "actions", label: "", sortable: false },
 ];

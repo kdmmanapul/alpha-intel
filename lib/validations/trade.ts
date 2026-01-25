@@ -33,6 +33,9 @@ export const tradeSchema = z.object({
   startMoney: z
     .number({ message: 'Starting balance is required' })
     .positive('Starting balance must be positive'),
+  caller: z
+    .string()
+    .max(100, 'Caller must be less than 100 characters'),
 });
 
 export type TradeFormInput = z.infer<typeof tradeSchema>;

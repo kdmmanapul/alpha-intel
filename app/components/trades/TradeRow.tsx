@@ -134,6 +134,13 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
         </span>
       </td>
 
+      {/* Caller */}
+      <td className="px-3 py-3">
+        <span className="text-sm text-gray-400 font-space-grotesk">
+          {trade.caller || "—"}
+        </span>
+      </td>
+
       {/* Status */}
       <td className="px-3 py-3">
         <span

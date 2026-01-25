@@ -80,6 +80,7 @@ export function createTradeFromFormData(formData: TradeFormData): Trade {
     exitPrice: formData.exitPrice ?? null,
     leverage: formData.leverage,
     startMoney: formData.startMoney,
+    caller: formData.caller ?? '',
     percentage,
     positionNotional,
     totalPNL,
@@ -101,6 +102,7 @@ export function updateTradeCalculations(trade: Trade, updates: Partial<TradeForm
     exitPrice: updates.exitPrice !== undefined ? updates.exitPrice : trade.exitPrice,
     leverage: updates.leverage ?? trade.leverage,
     startMoney: updates.startMoney ?? trade.startMoney,
+    caller: updates.caller ?? trade.caller ?? '',
   };
 
   const positionNotional = calculatePositionNotional(merged.amountCostMargin, merged.leverage);

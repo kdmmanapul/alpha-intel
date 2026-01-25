@@ -1,15 +1,13 @@
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { UserRole, ROLE_HIERARCHY } from "@/lib/types/roles";
 
 const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID;
 
-// Role hierarchy (higher index = higher priority)
-const ROLE_HIERARCHY = ["user", "moderator", "premium", "admin"];
-
 // Map Discord role IDs to app roles
-const DISCORD_ROLE_MAPPING: Record<string, string> = {
-  "1462761786196627496": "admin", // Admin role - full access
-  "1462757215890047027": "premium", // Premium role - courses access
+const DISCORD_ROLE_MAPPING: Record<string, UserRole> = {
+  "1462761786196627496": UserRole.ADMIN, // Admin role - full access
+  "1462757215890047027": UserRole.MEXC_VERIFIED, // MEXC Verified role - courses access
 };
 
 async function syncDiscordRoles(userId: string, providerToken: string) {
@@ -45,17 +43,17 @@ async function syncDiscordRoles(userId: string, providerToken: string) {
     console.log("[Role Sync] Discord roles:", discordRoles);
 
     // Find highest priority role from Discord roles
-    let highestDiscordRole = "user";
+    let highestDiscordRole: UserRole = UserRole.USER;
     let highestPriority = 0;
 
-    for (const [discordRoleId, appRoleName] of Object.entries(
+    for (const [discordRoleId, appRole] of Object.entries(
       DISCORD_ROLE_MAPPING
     )) {
       if (discordRoles.includes(discordRoleId)) {
-        const priority = ROLE_HIERARCHY.indexOf(appRoleName);
+        const priority = ROLE_HIERARCHY.indexOf(appRole);
         if (priority > highestPriority) {
           highestPriority = priority;
-          highestDiscordRole = appRoleName;
+          highestDiscordRole = appRole;
         }
       }
     }

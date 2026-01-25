@@ -29,6 +29,14 @@ export default function TradeFilterSheet({
     border: "1px solid rgba(255, 255, 255, 0.1)",
   };
 
+  const selectStyle = {
+    ...inputStyle,
+    appearance: "none" as const,
+    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
+    backgroundRepeat: "no-repeat",
+    backgroundPosition: "right 12px center",
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -145,8 +153,8 @@ export default function TradeFilterSheet({
                           : (e.target.value as "Long" | "Short")
                       )
                     }
-                    className="w-full px-3 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
-                    style={inputStyle}
+                    className="w-full pl-3 pr-8 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
+                    style={selectStyle}
                   >
                     <option value="All" className="bg-[#1a1a1a]">
                       All Types
@@ -172,8 +180,8 @@ export default function TradeFilterSheet({
                           : (e.target.value as "Open" | "Closed")
                       )
                     }
-                    className="w-full px-3 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
-                    style={inputStyle}
+                    className="w-full pl-3 pr-8 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
+                    style={selectStyle}
                   >
                     <option value="All" className="bg-[#1a1a1a]">
                       All Statuses
