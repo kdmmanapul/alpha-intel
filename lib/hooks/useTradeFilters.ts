@@ -8,6 +8,7 @@ const defaultFilters: TradeFilters = {
   dateFrom: undefined,
   dateTo: undefined,
   token: undefined,
+  caller: undefined,
   typeOfTrade: 'All',
   status: 'All',
   reasonForEntry: undefined,
@@ -53,6 +54,7 @@ export function useTradeFilters(trades: Trade[]): UseTradeFiltersResult {
       filters.dateFrom !== undefined ||
       filters.dateTo !== undefined ||
       (filters.token !== undefined && filters.token !== '') ||
+      (filters.caller !== undefined && filters.caller !== '') ||
       (filters.typeOfTrade !== undefined && filters.typeOfTrade !== 'All') ||
       (filters.status !== undefined && filters.status !== 'All') ||
       (filters.reasonForEntry !== undefined && filters.reasonForEntry !== '') ||
@@ -80,7 +82,13 @@ export function useTradeFilters(trades: Trade[]): UseTradeFiltersResult {
       }
 
       if (filters.token && filters.token.trim() !== '') {
-        if (!trade.token.toLowerCase().includes(filters.token.toLowerCase())) {
+        if (trade.token !== filters.token) {
+          return false;
+        }
+      }
+
+      if (filters.caller && filters.caller.trim() !== '') {
+        if (trade.caller !== filters.caller) {
           return false;
         }
       }

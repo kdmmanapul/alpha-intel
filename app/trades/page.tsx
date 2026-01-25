@@ -42,7 +42,7 @@ export default function TradesPage() {
   const router = useRouter();
   const { loading: authLoading, hasCoursesAccess } = useAuthContext();
   const { openModal, closeModal } = useModal();
-  const { trades, isLoading, addTrade, updateTrade, deleteTrade } = useTrades();
+  const { trades, metadata, isLoading, addTrade, updateTrade, deleteTrade } = useTrades();
 
   useEffect(() => {
     if (!authLoading && !hasCoursesAccess) {
@@ -73,6 +73,15 @@ export default function TradesPage() {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [deleteConfirmTrade, setDeleteConfirmTrade] = useState<Trade | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    if (filters.token && !metadata.uniqueTokens.includes(filters.token)) {
+      setFilter("token", undefined);
+    }
+    if (filters.caller && !metadata.uniqueCallers.includes(filters.caller)) {
+      setFilter("caller", undefined);
+    }
+  }, [metadata.uniqueTokens, metadata.uniqueCallers, filters.token, filters.caller, setFilter]);
 
   const handleAddTrade = useCallback(() => {
     openModal({
@@ -223,6 +232,8 @@ export default function TradesPage() {
             onFilterChange={setFilter}
             onReset={resetFilters}
             hasActiveFilters={hasActiveFilters}
+            uniqueTokens={metadata.uniqueTokens}
+            uniqueCallers={metadata.uniqueCallers}
           />
         </div>
 
@@ -302,6 +313,8 @@ export default function TradesPage() {
         onFilterChange={setFilter}
         onReset={resetFilters}
         hasActiveFilters={hasActiveFilters}
+        uniqueTokens={metadata.uniqueTokens}
+        uniqueCallers={metadata.uniqueCallers}
       />
 
       {/* Mobile Sticky Add Button */}

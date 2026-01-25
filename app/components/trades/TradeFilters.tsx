@@ -11,6 +11,8 @@ interface TradeFiltersProps {
   ) => void;
   onReset: () => void;
   hasActiveFilters: boolean;
+  uniqueTokens: string[];
+  uniqueCallers: string[];
 }
 
 export default function TradeFilters({
@@ -18,6 +20,8 @@ export default function TradeFilters({
   onFilterChange,
   onReset,
   hasActiveFilters,
+  uniqueTokens,
+  uniqueCallers,
 }: TradeFiltersProps) {
   const inputStyle = {
     background: "rgba(255, 255, 255, 0.08)",
@@ -72,14 +76,45 @@ export default function TradeFilters({
         {/* Token */}
         <div className="space-y-1.5">
           <label className="block text-xs text-gray-400 font-space-grotesk">Token</label>
-          <input
-            type="text"
+          <select
             value={filters.token ?? ""}
-            onChange={(e) => onFilterChange("token", e.target.value || undefined)}
-            placeholder="e.g. BTC"
-            className="px-3 py-2 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 w-24"
-            style={inputStyle}
-          />
+            onChange={(e) =>
+              onFilterChange("token", e.target.value || undefined)
+            }
+            className="pl-3 pr-8 py-2 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
+            style={selectStyle}
+          >
+            <option value="" className="bg-[#1a1a1a]">
+              All
+            </option>
+            {uniqueTokens.map((token) => (
+              <option key={token} value={token} className="bg-[#1a1a1a]">
+                {token}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Caller */}
+        <div className="space-y-1.5">
+          <label className="block text-xs text-gray-400 font-space-grotesk">Caller</label>
+          <select
+            value={filters.caller ?? ""}
+            onChange={(e) =>
+              onFilterChange("caller", e.target.value || undefined)
+            }
+            className="pl-3 pr-8 py-2 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
+            style={selectStyle}
+          >
+            <option value="" className="bg-[#1a1a1a]">
+              All
+            </option>
+            {uniqueCallers.map((caller) => (
+              <option key={caller} value={caller} className="bg-[#1a1a1a]">
+                {caller}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Type */}

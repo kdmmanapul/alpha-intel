@@ -14,6 +14,8 @@ interface TradeFilterSheetProps {
   ) => void;
   onReset: () => void;
   hasActiveFilters: boolean;
+  uniqueTokens: string[];
+  uniqueCallers: string[];
 }
 
 export default function TradeFilterSheet({
@@ -23,6 +25,8 @@ export default function TradeFilterSheet({
   onFilterChange,
   onReset,
   hasActiveFilters,
+  uniqueTokens,
+  uniqueCallers,
 }: TradeFilterSheetProps) {
   const inputStyle = {
     background: "rgba(255, 255, 255, 0.08)",
@@ -120,21 +124,52 @@ export default function TradeFilterSheet({
                 </div>
               </div>
 
-              {/* Token */}
-              <div>
-                <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
-                  Token
-                </label>
-                <input
-                  type="text"
-                  value={filters.token ?? ""}
-                  onChange={(e) =>
-                    onFilterChange("token", e.target.value || undefined)
-                  }
-                  placeholder="e.g. BTC, ETH"
-                  className="w-full px-3 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
-                  style={inputStyle}
-                />
+              {/* Token & Caller Row */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
+                    Token
+                  </label>
+                  <select
+                    value={filters.token ?? ""}
+                    onChange={(e) =>
+                      onFilterChange("token", e.target.value || undefined)
+                    }
+                    className="w-full pl-3 pr-8 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
+                    style={selectStyle}
+                  >
+                    <option value="" className="bg-[#1a1a1a]">
+                      All Tokens
+                    </option>
+                    {uniqueTokens.map((token) => (
+                      <option key={token} value={token} className="bg-[#1a1a1a]">
+                        {token}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
+                    Caller
+                  </label>
+                  <select
+                    value={filters.caller ?? ""}
+                    onChange={(e) =>
+                      onFilterChange("caller", e.target.value || undefined)
+                    }
+                    className="w-full pl-3 pr-8 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
+                    style={selectStyle}
+                  >
+                    <option value="" className="bg-[#1a1a1a]">
+                      All Callers
+                    </option>
+                    {uniqueCallers.map((caller) => (
+                      <option key={caller} value={caller} className="bg-[#1a1a1a]">
+                        {caller}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {/* Type & Status Row */}

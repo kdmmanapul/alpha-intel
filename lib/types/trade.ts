@@ -39,11 +39,17 @@ export interface TradeFilters {
   dateFrom?: string;
   dateTo?: string;
   token?: string;
+  caller?: string;
   typeOfTrade?: TradeType | 'All';
   status?: TradeStatus | 'All';
   reasonForEntry?: string;
   minLeverage?: number;
   maxLeverage?: number;
+}
+
+export interface TradeMetadata {
+  uniqueTokens: string[];
+  uniqueCallers: string[];
 }
 
 export interface TradeStats {

@@ -1,10 +1,49 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import type { Trade, TradeFormData } from '@/lib/types/trade';
+import type { Trade, TradeFormData, TradeMetadata } from '@/lib/types/trade';
 import { createTradeFromFormData, updateTradeCalculations } from '@/lib/utils/tradeCalculations';
 
 const STORAGE_KEY = 'alpha_intel_trades';
+const METADATA_STORAGE_KEY = 'alpha-intel-trade-metadata';
+
+const DEFAULT_METADATA: TradeMetadata = {
+  uniqueTokens: [],
+  uniqueCallers: [],
+};
+
+function computeMetadata(trades: Trade[]): TradeMetadata {
+  const uniqueTokens = [...new Set(trades.map((t) => t.token).filter(Boolean))].sort();
+  const uniqueCallers = [...new Set(trades.map((t) => t.caller).filter(Boolean))].sort();
+  return { uniqueTokens, uniqueCallers };
+}
+
+function loadMetadataFromStorage(): TradeMetadata {
+  if (typeof window === 'undefined') return DEFAULT_METADATA;
+
+  try {
+    const stored = localStorage.getItem(METADATA_STORAGE_KEY);
+    if (!stored) return DEFAULT_METADATA;
+
+    const parsed = JSON.parse(stored);
+    return {
+      uniqueTokens: Array.isArray(parsed.uniqueTokens) ? parsed.uniqueTokens : [],
+      uniqueCallers: Array.isArray(parsed.uniqueCallers) ? parsed.uniqueCallers : [],
+    };
+  } catch {
+    return DEFAULT_METADATA;
+  }
+}
+
+function saveMetadataToStorage(metadata: TradeMetadata): void {
+  if (typeof window === 'undefined') return;
+
+  try {
+    localStorage.setItem(METADATA_STORAGE_KEY, JSON.stringify(metadata));
+  } catch {
+    // Storage quota exceeded or unavailable - fail silently
+  }
+}
 
 function loadTradesFromStorage(): Trade[] {
   if (typeof window === 'undefined') return [];
@@ -34,6 +73,7 @@ function saveTradesToStorage(trades: Trade[]): void {
 
 interface UseTradesResult {
   trades: Trade[];
+  metadata: TradeMetadata;
   isLoading: boolean;
   error: string | null;
   addTrade: (formData: TradeFormData) => Promise<Trade>;
@@ -45,8 +85,15 @@ interface UseTradesResult {
 
 export function useTrades(): UseTradesResult {
   const [trades, setTrades] = useState<Trade[]>([]);
+  const [metadata, setMetadata] = useState<TradeMetadata>(DEFAULT_METADATA);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const updateMetadata = useCallback((updatedTrades: Trade[]) => {
+    const newMetadata = computeMetadata(updatedTrades);
+    setMetadata(newMetadata);
+    saveMetadataToStorage(newMetadata);
+  }, []);
 
   const loadTrades = useCallback(() => {
     setIsLoading(true);
@@ -58,12 +105,19 @@ export function useTrades(): UseTradesResult {
         (a, b) => new Date(b.timeOfTrade).getTime() - new Date(a.timeOfTrade).getTime()
       );
       setTrades(sortedTrades);
+
+      const storedMetadata = loadMetadataFromStorage();
+      if (storedMetadata.uniqueTokens.length === 0 && storedMetadata.uniqueCallers.length === 0 && sortedTrades.length > 0) {
+        updateMetadata(sortedTrades);
+      } else {
+        setMetadata(storedMetadata);
+      }
     } catch {
       setError('Failed to load trades');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [updateMetadata]);
 
   useEffect(() => {
     loadTrades();
@@ -75,11 +129,12 @@ export function useTrades(): UseTradesResult {
     setTrades((current) => {
       const updated = [newTrade, ...current];
       saveTradesToStorage(updated);
+      updateMetadata(updated);
       return updated;
     });
 
     return newTrade;
-  }, []);
+  }, [updateMetadata]);
 
   const updateTrade = useCallback(async (id: string, updates: Partial<TradeFormData>): Promise<Trade> => {
     const existingTrade = trades.find((t) => t.id === id);
@@ -100,19 +155,21 @@ export function useTrades(): UseTradesResult {
       ];
 
       saveTradesToStorage(updated);
+      updateMetadata(updated);
       return updated;
     });
 
     return updatedTrade;
-  }, [trades]);
+  }, [trades, updateMetadata]);
 
   const deleteTrade = useCallback(async (id: string): Promise<void> => {
     setTrades((current) => {
       const updated = current.filter((t) => t.id !== id);
       saveTradesToStorage(updated);
+      updateMetadata(updated);
       return updated;
     });
-  }, []);
+  }, [updateMetadata]);
 
   const getTradeById = useCallback((id: string): Trade | undefined => {
     return trades.find((t) => t.id === id);
@@ -124,6 +181,7 @@ export function useTrades(): UseTradesResult {
 
   return {
     trades,
+    metadata,
     isLoading,
     error,
     addTrade,
