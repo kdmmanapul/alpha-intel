@@ -19,7 +19,6 @@ export default function Input({ className = "", register, error, onFocus, onBlur
 
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     setIsFocused(true);
-    register?.onBlur?.(e);
     onFocus?.(e);
   };
 
@@ -58,6 +57,7 @@ export default function Input({ className = "", register, error, onFocus, onBlur
                 ? '1px solid rgba(239, 68, 68, 0.6)'
                 : '1px solid rgba(255, 255, 255, 0.08)',
             transition: 'all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+            colorScheme: 'dark',
           }}
           {...register}
           {...props}
