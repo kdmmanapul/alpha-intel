@@ -1,193 +1,223 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import type { Trade, TradeFormData, TradeMetadata } from '@/lib/types/trade';
-import { createTradeFromFormData, updateTradeCalculations } from '@/lib/utils/tradeCalculations';
+import { useState, useEffect, useCallback } from "react";
+import type { Trade, TradeFormData, TradeMetadata, TradeFilters, TradeStats } from "@/lib/types/trade";
+import type { SortField, SortDirection } from "@/lib/hooks/useTradeFilters";
 
-const STORAGE_KEY = 'alpha_intel_trades';
-const METADATA_STORAGE_KEY = 'alpha-intel-trade-metadata';
+interface PaginationInfo {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+interface UseTradesParams {
+  page?: number;
+  limit?: number;
+  sortField?: SortField;
+  sortDirection?: SortDirection;
+  filters?: TradeFilters;
+}
+
+interface UseTradesResult {
+  trades: Trade[];
+  pagination: PaginationInfo;
+  metadata: TradeMetadata;
+  stats: TradeStats;
+  isLoading: boolean;
+  error: string | null;
+  addTrade: (formData: TradeFormData) => Promise<Trade>;
+  updateTrade: (id: string, updates: Partial<TradeFormData>) => Promise<Trade>;
+  deleteTrade: (id: string) => Promise<void>;
+  refreshTrades: () => void;
+  refreshMetadata: () => void;
+  refreshStats: () => void;
+}
+
+const DEFAULT_PAGINATION: PaginationInfo = {
+  page: 1,
+  limit: 10,
+  total: 0,
+  totalPages: 0,
+};
 
 const DEFAULT_METADATA: TradeMetadata = {
   uniqueTokens: [],
   uniqueCallers: [],
 };
 
-function computeMetadata(trades: Trade[]): TradeMetadata {
-  const uniqueTokens = [...new Set(trades.map((t) => t.token).filter(Boolean))].sort();
-  const uniqueCallers = [...new Set(trades.map((t) => t.caller).filter(Boolean))].sort();
-  return { uniqueTokens, uniqueCallers };
-}
+const DEFAULT_STATS: TradeStats = {
+  totalPNL: 0,
+  totalTrades: 0,
+  winningTrades: 0,
+  losingTrades: 0,
+  winRate: 0,
+  avgPercentageChange: 0,
+  avgLeverage: 0,
+  bestTrade: null,
+  worstTrade: null,
+};
 
-function loadMetadataFromStorage(): TradeMetadata {
-  if (typeof window === 'undefined') return DEFAULT_METADATA;
+function buildQueryString(params: UseTradesParams): string {
+  const searchParams = new URLSearchParams();
 
-  try {
-    const stored = localStorage.getItem(METADATA_STORAGE_KEY);
-    if (!stored) return DEFAULT_METADATA;
+  if (params.page) searchParams.set("page", params.page.toString());
+  if (params.limit) searchParams.set("limit", params.limit.toString());
+  if (params.sortField) searchParams.set("sortField", params.sortField);
+  if (params.sortDirection) searchParams.set("sortDirection", params.sortDirection);
 
-    const parsed = JSON.parse(stored);
-    return {
-      uniqueTokens: Array.isArray(parsed.uniqueTokens) ? parsed.uniqueTokens : [],
-      uniqueCallers: Array.isArray(parsed.uniqueCallers) ? parsed.uniqueCallers : [],
-    };
-  } catch {
-    return DEFAULT_METADATA;
+  if (params.filters) {
+    const f = params.filters;
+    if (f.token) searchParams.set("token", f.token);
+    if (f.caller) searchParams.set("caller", f.caller);
+    if (f.typeOfTrade && f.typeOfTrade !== "All") searchParams.set("typeOfTrade", f.typeOfTrade);
+    if (f.dateFrom) searchParams.set("dateFrom", f.dateFrom);
+    if (f.dateTo) searchParams.set("dateTo", f.dateTo);
+    if (f.minLeverage !== undefined) searchParams.set("minLeverage", f.minLeverage.toString());
+    if (f.maxLeverage !== undefined) searchParams.set("maxLeverage", f.maxLeverage.toString());
+    if (f.reasonForEntry) searchParams.set("reasonForEntry", f.reasonForEntry);
   }
+
+  return searchParams.toString();
 }
 
-function saveMetadataToStorage(metadata: TradeMetadata): void {
-  if (typeof window === 'undefined') return;
-
-  try {
-    localStorage.setItem(METADATA_STORAGE_KEY, JSON.stringify(metadata));
-  } catch {
-    // Storage quota exceeded or unavailable - fail silently
-  }
-}
-
-function loadTradesFromStorage(): Trade[] {
-  if (typeof window === 'undefined') return [];
-
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return [];
-
-    const parsed = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed;
-  } catch {
-    return [];
-  }
-}
-
-function saveTradesToStorage(trades: Trade[]): void {
-  if (typeof window === 'undefined') return;
-
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
-  } catch {
-    // Storage quota exceeded or unavailable - fail silently
-  }
-}
-
-interface UseTradesResult {
-  trades: Trade[];
-  metadata: TradeMetadata;
-  isLoading: boolean;
-  error: string | null;
-  addTrade: (formData: TradeFormData) => Promise<Trade>;
-  updateTrade: (id: string, updates: Partial<TradeFormData>) => Promise<Trade>;
-  deleteTrade: (id: string) => Promise<void>;
-  getTradeById: (id: string) => Trade | undefined;
-  refreshTrades: () => void;
-}
-
-export function useTrades(): UseTradesResult {
+export function useTrades(params: UseTradesParams = {}): UseTradesResult {
   const [trades, setTrades] = useState<Trade[]>([]);
+  const [pagination, setPagination] = useState<PaginationInfo>(DEFAULT_PAGINATION);
   const [metadata, setMetadata] = useState<TradeMetadata>(DEFAULT_METADATA);
+  const [stats, setStats] = useState<TradeStats>(DEFAULT_STATS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const updateMetadata = useCallback((updatedTrades: Trade[]) => {
-    const newMetadata = computeMetadata(updatedTrades);
-    setMetadata(newMetadata);
-    saveMetadataToStorage(newMetadata);
-  }, []);
-
-  const loadTrades = useCallback(() => {
+  const fetchTrades = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const loadedTrades = loadTradesFromStorage();
-      const sortedTrades = [...loadedTrades].sort(
-        (a, b) => new Date(b.timeOfTrade).getTime() - new Date(a.timeOfTrade).getTime()
-      );
-      setTrades(sortedTrades);
+      const queryString = buildQueryString(params);
+      const response = await fetch(`/api/trades?${queryString}`);
 
-      const storedMetadata = loadMetadataFromStorage();
-      if (storedMetadata.uniqueTokens.length === 0 && storedMetadata.uniqueCallers.length === 0 && sortedTrades.length > 0) {
-        updateMetadata(sortedTrades);
-      } else {
-        setMetadata(storedMetadata);
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to fetch trades");
       }
-    } catch {
-      setError('Failed to load trades');
+
+      const data = await response.json();
+      setTrades(data.trades);
+      setPagination(data.pagination);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to fetch trades");
     } finally {
       setIsLoading(false);
     }
-  }, [updateMetadata]);
+  }, [params.page, params.limit, params.sortField, params.sortDirection, JSON.stringify(params.filters)]);
+
+  const fetchMetadata = useCallback(async () => {
+    try {
+      const response = await fetch("/api/trades/metadata");
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to fetch metadata");
+      }
+      const data = await response.json();
+      setMetadata(data);
+    } catch (err) {
+      console.error("Failed to fetch metadata:", err);
+    }
+  }, []);
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const response = await fetch("/api/trades/stats");
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to fetch stats");
+      }
+      const data = await response.json();
+      setStats(data);
+    } catch (err) {
+      console.error("Failed to fetch stats:", err);
+    }
+  }, []);
 
   useEffect(() => {
-    loadTrades();
-  }, [loadTrades]);
+    fetchTrades();
+  }, [fetchTrades]);
+
+  useEffect(() => {
+    fetchMetadata();
+    fetchStats();
+  }, [fetchMetadata, fetchStats]);
 
   const addTrade = useCallback(async (formData: TradeFormData): Promise<Trade> => {
-    const newTrade = createTradeFromFormData(formData);
-
-    setTrades((current) => {
-      const updated = [newTrade, ...current];
-      saveTradesToStorage(updated);
-      updateMetadata(updated);
-      return updated;
+    const response = await fetch("/api/trades", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formData),
     });
 
-    return newTrade;
-  }, [updateMetadata]);
-
-  const updateTrade = useCallback(async (id: string, updates: Partial<TradeFormData>): Promise<Trade> => {
-    const existingTrade = trades.find((t) => t.id === id);
-    if (!existingTrade) {
-      throw new Error('Trade not found');
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.error || "Failed to add trade");
     }
 
-    const updatedTrade = updateTradeCalculations(existingTrade, updates);
+    const newTrade = await response.json();
 
-    setTrades((current) => {
-      const index = current.findIndex((t) => t.id === id);
-      if (index === -1) return current;
+    fetchTrades();
+    fetchMetadata();
+    fetchStats();
 
-      const updated = [
-        ...current.slice(0, index),
-        updatedTrade,
-        ...current.slice(index + 1),
-      ];
+    return newTrade;
+  }, [fetchTrades, fetchMetadata, fetchStats]);
 
-      saveTradesToStorage(updated);
-      updateMetadata(updated);
-      return updated;
+  const updateTrade = useCallback(async (id: string, updates: Partial<TradeFormData>): Promise<Trade> => {
+    const response = await fetch(`/api/trades/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
     });
+
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.error || "Failed to update trade");
+    }
+
+    const updatedTrade = await response.json();
+
+    fetchTrades();
+    fetchMetadata();
+    fetchStats();
 
     return updatedTrade;
-  }, [trades, updateMetadata]);
+  }, [fetchTrades, fetchMetadata, fetchStats]);
 
   const deleteTrade = useCallback(async (id: string): Promise<void> => {
-    setTrades((current) => {
-      const updated = current.filter((t) => t.id !== id);
-      saveTradesToStorage(updated);
-      updateMetadata(updated);
-      return updated;
+    const response = await fetch(`/api/trades/${id}`, {
+      method: "DELETE",
     });
-  }, [updateMetadata]);
 
-  const getTradeById = useCallback((id: string): Trade | undefined => {
-    return trades.find((t) => t.id === id);
-  }, [trades]);
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.error || "Failed to delete trade");
+    }
 
-  const refreshTrades = useCallback(() => {
-    loadTrades();
-  }, [loadTrades]);
+    fetchTrades();
+    fetchMetadata();
+    fetchStats();
+  }, [fetchTrades, fetchMetadata, fetchStats]);
 
   return {
     trades,
+    pagination,
     metadata,
+    stats,
     isLoading,
     error,
     addTrade,
     updateTrade,
     deleteTrade,
-    getTradeById,
-    refreshTrades,
+    refreshTrades: fetchTrades,
+    refreshMetadata: fetchMetadata,
+    refreshStats: fetchStats,
   };
 }

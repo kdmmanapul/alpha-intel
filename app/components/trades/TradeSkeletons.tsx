@@ -117,13 +117,37 @@ export function TradeSummaryStripSkeleton() {
         border: "1px solid rgba(255, 255, 255, 0.08)",
       }}
     >
-      <div className="flex flex-wrap gap-6 justify-between">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="space-y-1">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-6 w-24" />
-          </div>
-        ))}
+      <div className="flex flex-wrap gap-x-8 gap-y-4">
+        {/* Total PNL */}
+        <div className="min-w-[100px] space-y-1">
+          <Skeleton className="h-3 w-14" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+        {/* Total Trades */}
+        <div className="min-w-[80px] space-y-1">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-5 w-8" />
+        </div>
+        {/* Win Rate */}
+        <div className="min-w-[80px] space-y-1">
+          <Skeleton className="h-3 w-14" />
+          <Skeleton className="h-5 w-14" />
+        </div>
+        {/* W / L */}
+        <div className="min-w-[80px] space-y-1">
+          <Skeleton className="h-3 w-8" />
+          <Skeleton className="h-5 w-12" />
+        </div>
+        {/* Avg % Change */}
+        <div className="min-w-[100px] space-y-1">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-5 w-16" />
+        </div>
+        {/* Avg Leverage */}
+        <div className="min-w-[80px] space-y-1">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-5 w-10" />
+        </div>
       </div>
     </div>
   );

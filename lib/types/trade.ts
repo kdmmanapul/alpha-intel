@@ -1,5 +1,4 @@
 export type TradeType = 'Long' | 'Short';
-export type TradeStatus = 'Open' | 'Closed';
 
 export interface Trade {
   id: string;
@@ -9,15 +8,14 @@ export interface Trade {
   amountCostMargin: number;
   typeOfTrade: TradeType;
   entryPrice: number;
-  exitPrice: number | null;
+  exitPrice: number;
   leverage: number;
   startMoney: number;
   caller: string;
-  percentage: number | null;
+  percentage: number;
   positionNotional: number;
-  totalPNL: number | null;
-  endMoney: number | null;
-  status: TradeStatus;
+  totalPNL: number;
+  endMoney: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,7 +27,7 @@ export interface TradeFormData {
   amountCostMargin: number;
   typeOfTrade: TradeType;
   entryPrice: number;
-  exitPrice?: number | null;
+  exitPrice: number;
   leverage: number;
   startMoney: number;
   caller: string;
@@ -41,7 +39,6 @@ export interface TradeFilters {
   token?: string;
   caller?: string;
   typeOfTrade?: TradeType | 'All';
-  status?: TradeStatus | 'All';
   reasonForEntry?: string;
   minLeverage?: number;
   maxLeverage?: number;
@@ -65,7 +62,6 @@ export interface TradeStats {
 }
 
 export const TRADE_TYPES: TradeType[] = ['Long', 'Short'];
-export const TRADE_STATUSES: TradeStatus[] = ['Open', 'Closed'];
 
 export const COMMON_TOKENS = [
   'BTC',

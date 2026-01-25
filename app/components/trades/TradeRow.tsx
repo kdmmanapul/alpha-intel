@@ -16,22 +16,14 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
 
   return (
     <tr className="border-t border-white/5 hover:bg-white/[0.02] transition-colors">
-      {/* Reason */}
+      {/* Token (Primary) */}
       <td className="px-3 py-3">
         <Link
           href={`/trades/${trade.id}`}
-          className="text-sm text-gray-300 hover:text-white font-space-grotesk line-clamp-1 max-w-[150px]"
-          title={trade.reasonForEntry}
+          className="text-sm text-white font-semibold font-space-grotesk hover:text-lime-400 transition-colors"
         >
-          {trade.reasonForEntry}
-        </Link>
-      </td>
-
-      {/* Token */}
-      <td className="px-3 py-3">
-        <span className="text-sm text-white font-medium font-space-grotesk">
           {trade.token}
-        </span>
+        </Link>
       </td>
 
       {/* Time */}
@@ -71,7 +63,7 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
       {/* Exit Price */}
       <td className="px-3 py-3">
         <span className="text-sm text-gray-300 font-space-grotesk">
-          {trade.exitPrice ? formatNumber(trade.exitPrice, 4) : "—"}
+          {formatNumber(trade.exitPrice, 4)}
         </span>
       </td>
 
@@ -79,14 +71,10 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
       <td className="px-3 py-3">
         <span
           className={`text-sm font-medium font-space-grotesk ${
-            trade.percentage !== null
-              ? trade.percentage >= 0
-                ? "text-lime-400"
-                : "text-red-400"
-              : "text-gray-500"
+            trade.percentage >= 0 ? "text-lime-400" : "text-red-400"
           }`}
         >
-          {trade.percentage !== null ? formatPercentage(trade.percentage) : "—"}
+          {formatPercentage(trade.percentage)}
         </span>
       </td>
 
@@ -108,14 +96,10 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
       <td className="px-3 py-3">
         <span
           className={`text-sm font-space-grotesk ${
-            trade.endMoney !== null
-              ? trade.endMoney >= trade.startMoney
-                ? "text-lime-400"
-                : "text-red-400"
-              : "text-gray-500"
+            trade.endMoney >= trade.startMoney ? "text-lime-400" : "text-red-400"
           }`}
         >
-          {trade.endMoney !== null ? formatCurrency(trade.endMoney) : "—"}
+          {formatCurrency(trade.endMoney)}
         </span>
       </td>
 
@@ -123,14 +107,10 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
       <td className="px-3 py-3">
         <span
           className={`text-sm font-semibold font-space-grotesk ${
-            trade.totalPNL !== null
-              ? trade.totalPNL >= 0
-                ? "text-lime-400"
-                : "text-red-400"
-              : "text-gray-500"
+            trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
           }`}
         >
-          {trade.totalPNL !== null ? formatCurrency(trade.totalPNL) : "—"}
+          {formatCurrency(trade.totalPNL)}
         </span>
       </td>
 
@@ -141,22 +121,36 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
         </span>
       </td>
 
-      {/* Status */}
+      {/* Notes (formerly Reason) */}
       <td className="px-3 py-3">
         <span
-          className={`inline-flex px-2 py-0.5 rounded text-xs font-medium font-space-grotesk ${
-            trade.status === "Closed"
-              ? "bg-blue-500/20 text-blue-400"
-              : "bg-yellow-500/20 text-yellow-400"
-          }`}
+          className="text-sm text-gray-400 font-space-grotesk line-clamp-1 max-w-[120px]"
+          title={trade.reasonForEntry}
         >
-          {trade.status}
+          {trade.reasonForEntry || "—"}
         </span>
       </td>
 
       {/* Actions */}
       <td className="px-3 py-3">
         <div className="flex items-center gap-2">
+          <Link
+            href={`/trades/${trade.id}`}
+            className="p-1 text-gray-400 hover:text-lime-400 transition-colors"
+            title="View"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </Link>
           {onEdit && (
             <button
               onClick={() => onEdit(trade)}

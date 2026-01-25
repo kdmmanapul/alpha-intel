@@ -26,7 +26,7 @@ function formatDateForCSV(isoDate: string): string {
 export function tradesToCSV(trades: Trade[]): string {
   const headers = [
     'ID',
-    'Reason For Entry',
+    'Notes',
     'Token',
     'Time of Trade',
     'Amount (Cost/Margin)',
@@ -40,7 +40,6 @@ export function tradesToCSV(trades: Trade[]): string {
     'End Money',
     'Total PNL',
     'Caller',
-    'Status',
     'Created At',
     'Updated At',
   ];
@@ -54,14 +53,13 @@ export function tradesToCSV(trades: Trade[]): string {
     escapeCSVValue(trade.typeOfTrade),
     escapeCSVValue(trade.entryPrice),
     escapeCSVValue(trade.exitPrice),
-    escapeCSVValue(trade.percentage?.toFixed(2)),
+    escapeCSVValue(trade.percentage.toFixed(2)),
     escapeCSVValue(trade.leverage),
     escapeCSVValue(trade.positionNotional),
     escapeCSVValue(trade.startMoney),
     escapeCSVValue(trade.endMoney),
-    escapeCSVValue(trade.totalPNL?.toFixed(2)),
+    escapeCSVValue(trade.totalPNL.toFixed(2)),
     escapeCSVValue(trade.caller),
-    escapeCSVValue(trade.status),
     escapeCSVValue(formatDateForCSV(trade.createdAt)),
     escapeCSVValue(formatDateForCSV(trade.updatedAt)),
   ]);

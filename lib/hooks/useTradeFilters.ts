@@ -10,7 +10,6 @@ const defaultFilters: TradeFilters = {
   token: undefined,
   caller: undefined,
   typeOfTrade: 'All',
-  status: 'All',
   reasonForEntry: undefined,
   minLeverage: undefined,
   maxLeverage: undefined,
@@ -56,7 +55,6 @@ export function useTradeFilters(trades: Trade[]): UseTradeFiltersResult {
       (filters.token !== undefined && filters.token !== '') ||
       (filters.caller !== undefined && filters.caller !== '') ||
       (filters.typeOfTrade !== undefined && filters.typeOfTrade !== 'All') ||
-      (filters.status !== undefined && filters.status !== 'All') ||
       (filters.reasonForEntry !== undefined && filters.reasonForEntry !== '') ||
       filters.minLeverage !== undefined ||
       filters.maxLeverage !== undefined
@@ -95,12 +93,6 @@ export function useTradeFilters(trades: Trade[]): UseTradeFiltersResult {
 
       if (filters.typeOfTrade && filters.typeOfTrade !== 'All') {
         if (trade.typeOfTrade !== filters.typeOfTrade) {
-          return false;
-        }
-      }
-
-      if (filters.status && filters.status !== 'All') {
-        if (trade.status !== filters.status) {
           return false;
         }
       }
@@ -172,10 +164,10 @@ export function useTradeSorting(trades: Trade[]): UseTradeSortingResult {
           comparison = a.token.localeCompare(b.token);
           break;
         case 'totalPNL':
-          comparison = (a.totalPNL ?? 0) - (b.totalPNL ?? 0);
+          comparison = a.totalPNL - b.totalPNL;
           break;
         case 'percentage':
-          comparison = (a.percentage ?? 0) - (b.percentage ?? 0);
+          comparison = a.percentage - b.percentage;
           break;
         case 'leverage':
           comparison = a.leverage - b.leverage;

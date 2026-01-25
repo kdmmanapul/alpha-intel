@@ -128,13 +128,13 @@ export default function TradeForm({
 
         <div className="space-y-1.5">
           <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
-            Exit Price <span className="text-gray-600">(opt)</span>
+            Exit Price
           </label>
           <Input
             type="number"
             step="any"
             {...register("exitPrice", { valueAsNumber: true })}
-            placeholder="Open"
+            placeholder="0.00"
             error={errors.exitPrice}
           />
         </div>
@@ -221,14 +221,14 @@ export default function TradeForm({
         </div>
       </div>
 
-      {/* Reason for Entry */}
+      {/* Notes */}
       <div className="space-y-1.5">
         <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
-          Reason for Entry
+          Notes <span className="text-gray-600">(opt)</span>
         </label>
         <textarea
           {...register("reasonForEntry")}
-          placeholder="Why did you enter this trade?"
+          placeholder="Any notes about this trade..."
           rows={2}
           className="w-full px-4 py-2.5 rounded-lg text-sm text-white font-space-grotesk placeholder:text-[#9CA3AF] focus:outline-none resize-none"
           style={{

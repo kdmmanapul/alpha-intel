@@ -138,12 +138,10 @@ export default function CalendarDaySheet({
                       </div>
                       <span
                         className={`text-sm font-semibold font-space-grotesk ${
-                          trade.status === "Closed"
-                            ? "bg-blue-500/20 text-blue-400"
-                            : "bg-yellow-500/20 text-yellow-400"
-                        } px-2 py-0.5 rounded`}
+                          trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
+                        }`}
                       >
-                        {trade.status}
+                        {formatCurrency(trade.totalPNL)}
                       </span>
                     </div>
 
@@ -155,30 +153,13 @@ export default function CalendarDaySheet({
                       <div className="text-xs text-gray-400 font-space-grotesk">
                         {trade.leverage}x leverage
                       </div>
-                      <div className="text-right">
-                        {trade.totalPNL !== null ? (
-                          <span
-                            className={`text-sm font-semibold font-space-grotesk ${
-                              trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
-                            }`}
-                          >
-                            {formatCurrency(trade.totalPNL)}
-                          </span>
-                        ) : (
-                          <span className="text-sm text-gray-500 font-space-grotesk">
-                            Open
-                          </span>
-                        )}
-                        {trade.percentage !== null && (
-                          <span
-                            className={`text-xs ml-2 ${
-                              trade.percentage >= 0 ? "text-lime-400/70" : "text-red-400/70"
-                            }`}
-                          >
-                            ({formatPercentage(trade.percentage)})
-                          </span>
-                        )}
-                      </div>
+                      <span
+                        className={`text-xs ${
+                          trade.percentage >= 0 ? "text-lime-400/70" : "text-red-400/70"
+                        }`}
+                      >
+                        ({formatPercentage(trade.percentage)})
+                      </span>
                     </div>
                   </Link>
                 ))}
@@ -291,19 +272,13 @@ export default function CalendarDaySheet({
                         </span>
                       )}
                     </div>
-                    {trade.totalPNL !== null ? (
-                      <span
-                        className={`text-sm font-semibold font-space-grotesk ${
-                          trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
-                        }`}
-                      >
-                        {formatCurrency(trade.totalPNL)}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-gray-500 font-space-grotesk">
-                        Open
-                      </span>
-                    )}
+                    <span
+                      className={`text-sm font-semibold font-space-grotesk ${
+                        trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
+                      }`}
+                    >
+                      {formatCurrency(trade.totalPNL)}
+                    </span>
                   </div>
                   <p className="text-xs text-gray-500 font-space-grotesk line-clamp-1">
                     {trade.reasonForEntry}

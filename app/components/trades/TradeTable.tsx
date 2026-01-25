@@ -14,7 +14,6 @@ interface TradeTableProps {
 }
 
 const columns: { key: SortField | string; label: string; sortable: boolean }[] = [
-  { key: "reasonForEntry", label: "Reason", sortable: false },
   { key: "token", label: "Token", sortable: false },
   { key: "timeOfTrade", label: "Time", sortable: true },
   { key: "amountCostMargin", label: "Margin", sortable: true },
@@ -27,7 +26,7 @@ const columns: { key: SortField | string; label: string; sortable: boolean }[] =
   { key: "endMoney", label: "End $", sortable: false },
   { key: "totalPNL", label: "PNL", sortable: true },
   { key: "caller", label: "Caller", sortable: false },
-  { key: "status", label: "Status", sortable: false },
+  { key: "notes", label: "Notes", sortable: false },
   { key: "actions", label: "", sortable: false },
 ];
 

@@ -74,8 +74,7 @@ export function useTradeCalendar(trades: Trade[]): UseTradeCalendarResult {
     const calendarDays: CalendarDay[] = allDays.map((date) => {
       const dateString = format(date, 'yyyy-MM-dd');
       const dayTrades = tradesByDay.get(dateString) ?? [];
-      const closedTrades = dayTrades.filter((t) => t.status === 'Closed' && t.totalPNL !== null);
-      const totalPNL = closedTrades.reduce((sum, t) => sum + (t.totalPNL ?? 0), 0);
+      const totalPNL = dayTrades.reduce((sum, t) => sum + t.totalPNL, 0);
 
       return {
         date,
@@ -125,9 +124,7 @@ export function useTradeCalendar(trades: Trade[]): UseTradeCalendarResult {
 
   const getDayPNL = useCallback((date: Date): number => {
     const dayTrades = getTradesForDay(date);
-    return dayTrades
-      .filter((t) => t.status === 'Closed' && t.totalPNL !== null)
-      .reduce((sum, t) => sum + (t.totalPNL ?? 0), 0);
+    return dayTrades.reduce((sum, t) => sum + t.totalPNL, 0);
   }, [getTradesForDay]);
 
   return {

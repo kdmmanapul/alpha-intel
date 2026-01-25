@@ -14,6 +14,7 @@ export const DATE_FILTER_OPTIONS = [
 ] as const;
 
 export const ARTICLES_PER_PAGE = 6;
+export const TRADES_PER_PAGE = 10;
 
 export type SortValue = (typeof SORT_OPTIONS)[number]["value"];
 export type DateFilterValue = (typeof DATE_FILTER_OPTIONS)[number]["value"];

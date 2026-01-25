@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
+import Pagination from "@/app/components/home/Pagination";
 import {
   TradeTable,
   TradeCard,
@@ -17,11 +18,11 @@ import {
   TradeSummaryStripSkeleton,
 } from "@/app/components/trades";
 import { useTrades } from "@/lib/hooks/useTrades";
-import { useTradeStats } from "@/lib/hooks/useTradeStats";
-import { useTradeFilters, useTradeSorting } from "@/lib/hooks/useTradeFilters";
 import { exportTradesToCSV } from "@/lib/utils/csvExport";
-import type { Trade, TradeFormData } from "@/lib/types/trade";
+import { TRADES_PER_PAGE } from "@/lib/constants/filterOptions";
+import type { Trade, TradeFormData, TradeFilters as TradeFiltersType } from "@/lib/types/trade";
 import type { TradeFormInput } from "@/lib/validations/trade";
+import type { SortField, SortDirection } from "@/lib/hooks/useTradeFilters";
 
 function formInputToTradeData(input: TradeFormInput): TradeFormData {
   return {
@@ -31,18 +32,55 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     amountCostMargin: input.amountCostMargin,
     typeOfTrade: input.typeOfTrade,
     entryPrice: input.entryPrice,
-    exitPrice: input.exitPrice ?? null,
+    exitPrice: input.exitPrice,
     leverage: input.leverage,
     startMoney: input.startMoney,
-    caller: input.caller ?? '',
+    caller: input.caller ?? "",
   };
 }
+
+const defaultFilters: TradeFiltersType = {
+  dateFrom: undefined,
+  dateTo: undefined,
+  token: undefined,
+  caller: undefined,
+  typeOfTrade: "All",
+  reasonForEntry: undefined,
+  minLeverage: undefined,
+  maxLeverage: undefined,
+};
 
 export default function TradesPage() {
   const router = useRouter();
   const { loading: authLoading, hasCoursesAccess } = useAuthContext();
   const { openModal, closeModal } = useModal();
-  const { trades, metadata, isLoading, addTrade, updateTrade, deleteTrade } = useTrades();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortField, setSortField] = useState<SortField>("timeOfTrade");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [filters, setFilters] = useState<TradeFiltersType>(defaultFilters);
+
+  const {
+    trades,
+    pagination,
+    metadata,
+    stats,
+    isLoading,
+    addTrade,
+    updateTrade,
+    deleteTrade,
+    refreshMetadata,
+  } = useTrades({
+    page: currentPage,
+    limit: TRADES_PER_PAGE,
+    sortField,
+    sortDirection,
+    filters,
+  });
+
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [deleteConfirmTrade, setDeleteConfirmTrade] = useState<Trade | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !hasCoursesAccess) {
@@ -50,38 +88,85 @@ export default function TradesPage() {
     }
   }, [authLoading, hasCoursesAccess, router]);
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen px-4 lg:px-6 py-6">
-        <TradeSummaryStripSkeleton />
-        <div className="mt-6">
-          <TradeTableSkeleton />
-        </div>
-      </div>
-    );
-  }
-
-  if (!hasCoursesAccess) {
-    return null;
-  }
-  const stats = useTradeStats(trades);
-  const { filters, setFilter, resetFilters, filteredTrades, hasActiveFilters } =
-    useTradeFilters(trades);
-  const { sortField, sortDirection, setSorting, sortedTrades } =
-    useTradeSorting(filteredTrades);
-
-  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
-  const [deleteConfirmTrade, setDeleteConfirmTrade] = useState<Trade | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
   useEffect(() => {
     if (filters.token && !metadata.uniqueTokens.includes(filters.token)) {
-      setFilter("token", undefined);
+      setFilters((prev) => ({ ...prev, token: undefined }));
     }
     if (filters.caller && !metadata.uniqueCallers.includes(filters.caller)) {
-      setFilter("caller", undefined);
+      setFilters((prev) => ({ ...prev, caller: undefined }));
     }
-  }, [metadata.uniqueTokens, metadata.uniqueCallers, filters.token, filters.caller, setFilter]);
+  }, [metadata.uniqueTokens, metadata.uniqueCallers, filters.token, filters.caller]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters, sortField, sortDirection]);
+
+  const hasActiveFilters = useMemo(() => {
+    return (
+      filters.dateFrom !== undefined ||
+      filters.dateTo !== undefined ||
+      (filters.token !== undefined && filters.token !== "") ||
+      (filters.caller !== undefined && filters.caller !== "") ||
+      (filters.typeOfTrade !== undefined && filters.typeOfTrade !== "All") ||
+      (filters.reasonForEntry !== undefined && filters.reasonForEntry !== "") ||
+      filters.minLeverage !== undefined ||
+      filters.maxLeverage !== undefined
+    );
+  }, [filters]);
+
+  const handleFilterChange = useCallback(<K extends keyof TradeFiltersType>(
+    key: K,
+    value: TradeFiltersType[K]
+  ) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setFilters(defaultFilters);
+  }, []);
+
+  const handleSort = useCallback((field: SortField) => {
+    if (field === sortField) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDirection("desc");
+    }
+  }, [sortField]);
+
+  const pageNumbers = useMemo(() => {
+    const pages: (number | string)[] = [];
+    const totalPages = pagination.totalPages;
+
+    if (totalPages <= 5) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      if (currentPage <= 3) {
+        for (let i = 1; i <= 3; i++) {
+          pages.push(i);
+        }
+        pages.push("...");
+        pages.push(totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1);
+        pages.push("...");
+        for (let i = totalPages - 2; i <= totalPages; i++) {
+          pages.push(i);
+        }
+      } else {
+        pages.push(1);
+        pages.push("...");
+        pages.push(currentPage - 1);
+        pages.push(currentPage);
+        pages.push(currentPage + 1);
+        pages.push("...");
+        pages.push(totalPages);
+      }
+    }
+    return pages;
+  }, [currentPage, pagination.totalPages]);
 
   const handleAddTrade = useCallback(() => {
     openModal({
@@ -91,13 +176,14 @@ export default function TradesPage() {
           onSubmit={async (data) => {
             const tradeData = formInputToTradeData(data);
             await addTrade(tradeData);
+            refreshMetadata();
             return {} as Trade;
           }}
         />
       ),
       maxWidth: "700px",
     });
-  }, [openModal, closeModal, addTrade]);
+  }, [openModal, closeModal, addTrade, refreshMetadata]);
 
   const handleEditTrade = useCallback(
     (trade: Trade) => {
@@ -108,6 +194,7 @@ export default function TradesPage() {
             onSubmit={async (data) => {
               const tradeData = formInputToTradeData(data);
               await updateTrade(trade.id, tradeData);
+              refreshMetadata();
               return {} as Trade;
             }}
             initialData={trade}
@@ -117,7 +204,7 @@ export default function TradesPage() {
         maxWidth: "700px",
       });
     },
-    [openModal, closeModal, updateTrade]
+    [openModal, closeModal, updateTrade, refreshMetadata]
   );
 
   const handleDeleteTrade = useCallback((trade: Trade) => {
@@ -134,8 +221,23 @@ export default function TradesPage() {
   }, [deleteConfirmTrade, deleteTrade]);
 
   const handleExport = useCallback(() => {
-    exportTradesToCSV(sortedTrades);
-  }, [sortedTrades]);
+    exportTradesToCSV(trades);
+  }, [trades]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen px-4 lg:px-6 py-6">
+        <TradeSummaryStripSkeleton />
+        <div className="mt-6">
+          <TradeTableSkeleton />
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen pb-24 lg:pb-8">
@@ -155,7 +257,7 @@ export default function TradesPage() {
             {/* Export Button */}
             <button
               onClick={handleExport}
-              disabled={sortedTrades.length === 0}
+              disabled={trades.length === 0}
               className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-gray-300 border border-white/10 hover:border-white/20 hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg
@@ -229,8 +331,8 @@ export default function TradesPage() {
         <div className="hidden lg:block mt-6">
           <TradeFilters
             filters={filters}
-            onFilterChange={setFilter}
-            onReset={resetFilters}
+            onFilterChange={handleFilterChange}
+            onReset={handleResetFilters}
             hasActiveFilters={hasActiveFilters}
             uniqueTokens={metadata.uniqueTokens}
             uniqueCallers={metadata.uniqueCallers}
@@ -240,7 +342,7 @@ export default function TradesPage() {
         {/* Results Info */}
         <div className="flex items-center justify-between mt-6 mb-4">
           <p className="text-sm text-gray-400 font-space-grotesk">
-            Showing {sortedTrades.length} of {trades.length} trades
+            Showing {trades.length} of {pagination.total} trades
           </p>
         </div>
 
@@ -259,10 +361,10 @@ export default function TradesPage() {
             {/* Desktop Table */}
             <div className="hidden lg:block">
               <TradeTable
-                trades={sortedTrades}
+                trades={trades}
                 sortField={sortField}
                 sortDirection={sortDirection}
-                onSort={setSorting}
+                onSort={handleSort}
                 onEdit={handleEditTrade}
                 onDelete={handleDeleteTrade}
               />
@@ -270,7 +372,7 @@ export default function TradesPage() {
 
             {/* Mobile Cards */}
             <div className="lg:hidden space-y-3">
-              {sortedTrades.length === 0 ? (
+              {trades.length === 0 ? (
                 <div className="text-center py-12">
                   <svg
                     className="w-12 h-12 text-gray-600 mx-auto mb-3"
@@ -291,7 +393,7 @@ export default function TradesPage() {
                   </p>
                 </div>
               ) : (
-                sortedTrades.map((trade) => (
+                trades.map((trade) => (
                   <TradeCard
                     key={trade.id}
                     trade={trade}
@@ -301,6 +403,17 @@ export default function TradesPage() {
                 ))
               )}
             </div>
+
+            {/* Pagination */}
+            {pagination.totalPages > 1 && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={pagination.totalPages}
+                pageNumbers={pageNumbers}
+                onPageChange={setCurrentPage}
+                keyPrefix="trades-"
+              />
+            )}
           </>
         )}
       </div>
@@ -310,8 +423,8 @@ export default function TradesPage() {
         isOpen={isFilterSheetOpen}
         onClose={() => setIsFilterSheetOpen(false)}
         filters={filters}
-        onFilterChange={setFilter}
-        onReset={resetFilters}
+        onFilterChange={handleFilterChange}
+        onReset={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
         uniqueTokens={metadata.uniqueTokens}
         uniqueCallers={metadata.uniqueCallers}

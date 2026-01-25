@@ -3,8 +3,7 @@ import { z } from 'zod';
 export const tradeSchema = z.object({
   reasonForEntry: z
     .string()
-    .min(1, 'Reason for entry is required')
-    .max(500, 'Reason must be less than 500 characters'),
+    .max(500, 'Notes must be less than 500 characters'),
   token: z
     .string()
     .min(1, 'Token is required')
@@ -21,10 +20,8 @@ export const tradeSchema = z.object({
     .number({ message: 'Entry price is required' })
     .positive('Entry price must be positive'),
   exitPrice: z
-    .number()
-    .positive('Exit price must be positive')
-    .nullable()
-    .optional(),
+    .number({ message: 'Exit price is required' })
+    .positive('Exit price must be positive'),
   leverage: z
     .number({ message: 'Leverage is required' })
     .int('Leverage must be a whole number')
@@ -45,7 +42,6 @@ export const tradeFilterSchema = z.object({
   dateTo: z.string().optional(),
   token: z.string().optional(),
   typeOfTrade: z.enum(['Long', 'Short', 'All']).optional(),
-  status: z.enum(['Open', 'Closed', 'All']).optional(),
   reasonForEntry: z.string().optional(),
   minLeverage: z.number().optional(),
   maxLeverage: z.number().optional(),

@@ -41,18 +41,8 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
         </div>
 
         <div className="flex items-center gap-1">
-          <span
-            className={`px-2 py-0.5 rounded text-xs font-medium font-space-grotesk ${
-              trade.status === "Closed"
-                ? "bg-blue-500/20 text-blue-400"
-                : "bg-yellow-500/20 text-yellow-400"
-            }`}
-          >
-            {trade.status}
-          </span>
-
           {/* Action Buttons */}
-          <div className="flex items-center ml-2">
+          <div className="flex items-center">
             {onEdit && (
               <button
                 onClick={(e) => {
@@ -130,7 +120,7 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
         <div>
           <p className="text-xs text-gray-500 font-space-grotesk">Exit</p>
           <p className="text-sm text-gray-300 font-space-grotesk">
-            {trade.exitPrice?.toFixed(4) ?? "—"}
+            {trade.exitPrice.toFixed(4)}
           </p>
         </div>
         <div>
@@ -151,28 +141,20 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
           <p className="text-xs text-gray-500 font-space-grotesk">PNL</p>
           <p
             className={`text-lg font-semibold font-space-grotesk ${
-              trade.totalPNL !== null
-                ? trade.totalPNL >= 0
-                  ? "text-lime-400"
-                  : "text-red-400"
-                : "text-gray-500"
+              trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
             }`}
           >
-            {trade.totalPNL !== null ? formatCurrency(trade.totalPNL) : "—"}
+            {formatCurrency(trade.totalPNL)}
           </p>
         </div>
         <div className="text-right">
           <p className="text-xs text-gray-500 font-space-grotesk">Percentage</p>
           <p
             className={`text-lg font-semibold font-space-grotesk ${
-              trade.percentage !== null
-                ? trade.percentage >= 0
-                  ? "text-lime-400"
-                  : "text-red-400"
-                : "text-gray-500"
+              trade.percentage >= 0 ? "text-lime-400" : "text-red-400"
             }`}
           >
-            {trade.percentage !== null ? formatPercentage(trade.percentage) : "—"}
+            {formatPercentage(trade.percentage)}
           </p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { TradeFilters as TradeFiltersType } from "@/lib/types/trade";
-import { TRADE_TYPES, TRADE_STATUSES } from "@/lib/types/trade";
+import { TRADE_TYPES } from "@/lib/types/trade";
 
 interface TradeFiltersProps {
   filters: TradeFiltersType;
@@ -142,34 +142,9 @@ export default function TradeFilters({
           </select>
         </div>
 
-        {/* Status */}
+        {/* Notes */}
         <div className="space-y-1.5">
-          <label className="block text-xs text-gray-400 font-space-grotesk">Status</label>
-          <select
-            value={filters.status ?? "All"}
-            onChange={(e) =>
-              onFilterChange(
-                "status",
-                e.target.value === "All" ? undefined : (e.target.value as "Open" | "Closed")
-              )
-            }
-            className="pl-3 pr-8 py-2 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
-            style={selectStyle}
-          >
-            <option value="All" className="bg-[#1a1a1a]">
-              All
-            </option>
-            {TRADE_STATUSES.map((status) => (
-              <option key={status} value={status} className="bg-[#1a1a1a]">
-                {status}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Reason */}
-        <div className="space-y-1.5">
-          <label className="block text-xs text-gray-400 font-space-grotesk">Reason</label>
+          <label className="block text-xs text-gray-400 font-space-grotesk">Notes</label>
           <input
             type="text"
             value={filters.reasonForEntry ?? ""}

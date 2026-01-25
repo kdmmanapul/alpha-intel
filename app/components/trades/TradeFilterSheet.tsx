@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import type { TradeFilters as TradeFiltersType } from "@/lib/types/trade";
-import { TRADE_TYPES, TRADE_STATUSES } from "@/lib/types/trade";
+import { TRADE_TYPES } from "@/lib/types/trade";
 
 interface TradeFilterSheetProps {
   isOpen: boolean;
@@ -172,68 +172,39 @@ export default function TradeFilterSheet({
                 </div>
               </div>
 
-              {/* Type & Status Row */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
-                    Type
-                  </label>
-                  <select
-                    value={filters.typeOfTrade ?? "All"}
-                    onChange={(e) =>
-                      onFilterChange(
-                        "typeOfTrade",
-                        e.target.value === "All"
-                          ? undefined
-                          : (e.target.value as "Long" | "Short")
-                      )
-                    }
-                    className="w-full pl-3 pr-8 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
-                    style={selectStyle}
-                  >
-                    <option value="All" className="bg-[#1a1a1a]">
-                      All Types
-                    </option>
-                    {TRADE_TYPES.map((type) => (
-                      <option key={type} value={type} className="bg-[#1a1a1a]">
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
-                    Status
-                  </label>
-                  <select
-                    value={filters.status ?? "All"}
-                    onChange={(e) =>
-                      onFilterChange(
-                        "status",
-                        e.target.value === "All"
-                          ? undefined
-                          : (e.target.value as "Open" | "Closed")
-                      )
-                    }
-                    className="w-full pl-3 pr-8 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
-                    style={selectStyle}
-                  >
-                    <option value="All" className="bg-[#1a1a1a]">
-                      All Statuses
-                    </option>
-                    {TRADE_STATUSES.map((status) => (
-                      <option key={status} value={status} className="bg-[#1a1a1a]">
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Reason */}
+              {/* Type */}
               <div>
                 <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
-                  Reason for Entry
+                  Type
+                </label>
+                <select
+                  value={filters.typeOfTrade ?? "All"}
+                  onChange={(e) =>
+                    onFilterChange(
+                      "typeOfTrade",
+                      e.target.value === "All"
+                        ? undefined
+                        : (e.target.value as "Long" | "Short")
+                    )
+                  }
+                  className="w-full pl-3 pr-8 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50 cursor-pointer"
+                  style={selectStyle}
+                >
+                  <option value="All" className="bg-[#1a1a1a]">
+                    All Types
+                  </option>
+                  {TRADE_TYPES.map((type) => (
+                    <option key={type} value={type} className="bg-[#1a1a1a]">
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
+                  Notes
                 </label>
                 <input
                   type="text"
@@ -241,7 +212,7 @@ export default function TradeFilterSheet({
                   onChange={(e) =>
                     onFilterChange("reasonForEntry", e.target.value || undefined)
                   }
-                  placeholder="Search by reason..."
+                  placeholder="Search notes..."
                   className="w-full px-3 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
                   style={inputStyle}
                 />

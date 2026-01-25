@@ -8,7 +8,6 @@ import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
-import { useTrades } from "@/lib/hooks/useTrades";
 import { formatCurrency, formatPercentage, formatNumber } from "@/lib/utils/tradeCalculations";
 import type { Trade, TradeFormData } from "@/lib/types/trade";
 import type { TradeFormInput } from "@/lib/validations/trade";
@@ -21,7 +20,7 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     amountCostMargin: input.amountCostMargin,
     typeOfTrade: input.typeOfTrade,
     entryPrice: input.entryPrice,
-    exitPrice: input.exitPrice ?? null,
+    exitPrice: input.exitPrice,
     leverage: input.leverage,
     startMoney: input.startMoney,
     caller: input.caller ?? '',
@@ -33,8 +32,8 @@ export default function TradeDetailPage() {
   const router = useRouter();
   const { loading: authLoading, hasCoursesAccess } = useAuthContext();
   const { openModal, closeModal } = useModal();
-  const { trades, isLoading, updateTrade, deleteTrade, getTradeById } = useTrades();
   const [trade, setTrade] = useState<Trade | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -45,11 +44,26 @@ export default function TradeDetailPage() {
   }, [authLoading, hasCoursesAccess, router]);
 
   useEffect(() => {
-    if (!isLoading && params.id) {
-      const foundTrade = getTradeById(params.id as string);
-      setTrade(foundTrade ?? null);
+    async function fetchTrade() {
+      if (!params.id) return;
+
+      try {
+        const response = await fetch(`/api/trades/${params.id}`);
+        if (response.ok) {
+          const data = await response.json();
+          setTrade(data);
+        } else {
+          setTrade(null);
+        }
+      } catch {
+        setTrade(null);
+      } finally {
+        setIsLoading(false);
+      }
     }
-  }, [isLoading, params.id, getTradeById, trades]);
+
+    fetchTrade();
+  }, [params.id]);
 
   if (authLoading) {
     return (
@@ -80,7 +94,15 @@ export default function TradeDetailPage() {
           onClose={closeModal}
           onSubmit={async (data) => {
             const tradeData = formInputToTradeData(data);
-            const updated = await updateTrade(trade.id, tradeData);
+            const response = await fetch(`/api/trades/${trade.id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(tradeData),
+            });
+            if (!response.ok) {
+              throw new Error("Failed to update trade");
+            }
+            const updated = await response.json();
             setTrade(updated);
             return updated;
           }}
@@ -90,15 +112,15 @@ export default function TradeDetailPage() {
       ),
       maxWidth: "700px",
     });
-  }, [trade, openModal, closeModal, updateTrade]);
+  }, [trade, openModal, closeModal]);
 
   const handleDelete = useCallback(async () => {
     if (!trade) return;
     setIsDeleting(true);
-    await deleteTrade(trade.id);
+    await fetch(`/api/trades/${trade.id}`, { method: "DELETE" });
     setIsDeleting(false);
     router.push("/trades");
-  }, [trade, deleteTrade, router]);
+  }, [trade, router]);
 
   if (isLoading) {
     return (
@@ -179,15 +201,6 @@ export default function TradeDetailPage() {
           >
             {trade.typeOfTrade}
           </span>
-          <span
-            className={`px-3 py-1 rounded-full text-sm font-medium font-space-grotesk ${
-              trade.status === "Closed"
-                ? "bg-blue-500/20 text-blue-400"
-                : "bg-yellow-500/20 text-yellow-400"
-            }`}
-          >
-            {trade.status}
-          </span>
           {trade.caller && (
             <span className="px-3 py-1 rounded-full text-sm font-medium font-space-grotesk bg-purple-500/20 text-purple-400 border border-purple-500/30">
               {trade.caller}
@@ -242,7 +255,7 @@ export default function TradeDetailPage() {
         }}
       >
         <h3 className="text-sm text-gray-400 font-space-grotesk mb-2">
-          Reason for Entry
+          Notes
         </h3>
         <p className="text-white font-space-grotesk">{trade.reasonForEntry}</p>
         <p className="text-sm text-gray-500 font-space-grotesk mt-3">
@@ -255,18 +268,12 @@ export default function TradeDetailPage() {
         <MetricCard label="Entry Price" value={formatNumber(trade.entryPrice, 6)} />
         <MetricCard
           label="Exit Price"
-          value={trade.exitPrice ? formatNumber(trade.exitPrice, 6) : "—"}
+          value={formatNumber(trade.exitPrice, 6)}
         />
         <MetricCard
           label="Percentage"
-          value={trade.percentage !== null ? formatPercentage(trade.percentage) : "—"}
-          valueClassName={
-            trade.percentage !== null
-              ? trade.percentage >= 0
-                ? "text-lime-400"
-                : "text-red-400"
-              : ""
-          }
+          value={formatPercentage(trade.percentage)}
+          valueClassName={trade.percentage >= 0 ? "text-lime-400" : "text-red-400"}
         />
         <MetricCard label="Leverage" value={`${trade.leverage}x`} />
         <MetricCard label="Margin" value={formatCurrency(trade.amountCostMargin)} />
@@ -277,14 +284,8 @@ export default function TradeDetailPage() {
         <MetricCard label="Starting Balance" value={formatCurrency(trade.startMoney)} />
         <MetricCard
           label="Ending Balance"
-          value={trade.endMoney !== null ? formatCurrency(trade.endMoney) : "—"}
-          valueClassName={
-            trade.endMoney !== null
-              ? trade.endMoney >= trade.startMoney
-                ? "text-lime-400"
-                : "text-red-400"
-              : ""
-          }
+          value={formatCurrency(trade.endMoney)}
+          valueClassName={trade.endMoney >= trade.startMoney ? "text-lime-400" : "text-red-400"}
         />
       </div>
 
@@ -293,17 +294,13 @@ export default function TradeDetailPage() {
         className="rounded-xl p-6"
         style={{
           background:
-            trade.totalPNL !== null
-              ? trade.totalPNL >= 0
-                ? "linear-gradient(135deg, rgba(132, 204, 22, 0.1) 0%, rgba(132, 204, 22, 0.05) 100%)"
-                : "linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%)"
-              : "rgba(255, 255, 255, 0.05)",
+            trade.totalPNL >= 0
+              ? "linear-gradient(135deg, rgba(132, 204, 22, 0.1) 0%, rgba(132, 204, 22, 0.05) 100%)"
+              : "linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%)",
           border:
-            trade.totalPNL !== null
-              ? trade.totalPNL >= 0
-                ? "1px solid rgba(132, 204, 22, 0.2)"
-                : "1px solid rgba(239, 68, 68, 0.2)"
-              : "1px solid rgba(255, 255, 255, 0.08)",
+            trade.totalPNL >= 0
+              ? "1px solid rgba(132, 204, 22, 0.2)"
+              : "1px solid rgba(239, 68, 68, 0.2)",
         }}
       >
         <h3 className="text-sm text-gray-400 font-space-grotesk mb-2">
@@ -311,20 +308,11 @@ export default function TradeDetailPage() {
         </h3>
         <p
           className={`text-3xl font-bold font-space-grotesk ${
-            trade.totalPNL !== null
-              ? trade.totalPNL >= 0
-                ? "text-lime-400"
-                : "text-red-400"
-              : "text-gray-500"
+            trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
           }`}
         >
-          {trade.totalPNL !== null ? formatCurrency(trade.totalPNL) : "Pending"}
+          {formatCurrency(trade.totalPNL)}
         </p>
-        {trade.status === "Open" && (
-          <p className="text-sm text-gray-500 font-space-grotesk mt-2">
-            Set an exit price to close this trade and calculate PNL
-          </p>
-        )}
       </div>
 
       {/* Timestamps */}
