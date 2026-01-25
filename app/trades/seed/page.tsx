@@ -56,8 +56,7 @@ function generateTradeData(): TradeFormData {
       ? randomBetween(300, 600)
       : randomBetween(0.5, 50);
 
-  const startMoney = randomBetween(100, 5000);
-  const amountCostMargin = randomBetween(50, startMoney * 0.5);
+  const amountCostMargin = randomBetween(50, 2500);
 
   const priceChangePercent = randomBetween(-0.15, 0.2);
   const exitPrice = entryPrice * (1 + priceChangePercent);
@@ -71,7 +70,6 @@ function generateTradeData(): TradeFormData {
     entryPrice: Math.round(entryPrice * 100) / 100,
     exitPrice: Math.round(exitPrice * 100) / 100,
     leverage,
-    startMoney: Math.round(startMoney * 100) / 100,
     caller,
   };
 }

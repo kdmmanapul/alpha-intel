@@ -85,24 +85,6 @@ export default function TradeRow({ trade, onEdit, onDelete }: TradeRowProps) {
         </span>
       </td>
 
-      {/* Start Money */}
-      <td className="px-3 py-3">
-        <span className="text-sm text-gray-300 font-space-grotesk">
-          {formatCurrency(trade.startMoney)}
-        </span>
-      </td>
-
-      {/* End Money */}
-      <td className="px-3 py-3">
-        <span
-          className={`text-sm font-space-grotesk ${
-            trade.endMoney >= trade.startMoney ? "text-lime-400" : "text-red-400"
-          }`}
-        >
-          {formatCurrency(trade.endMoney)}
-        </span>
-      </td>
-
       {/* Total PNL */}
       <td className="px-3 py-3">
         <span

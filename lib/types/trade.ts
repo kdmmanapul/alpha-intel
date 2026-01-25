@@ -10,12 +10,10 @@ export interface Trade {
   entryPrice: number;
   exitPrice: number;
   leverage: number;
-  startMoney: number;
   caller: string;
   percentage: number;
   positionNotional: number;
   totalPNL: number;
-  endMoney: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,7 +27,6 @@ export interface TradeFormData {
   entryPrice: number;
   exitPrice: number;
   leverage: number;
-  startMoney: number;
   caller: string;
 }
 

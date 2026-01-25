@@ -13,12 +13,10 @@ interface TradeRow {
   entry_price: number;
   exit_price: number;
   leverage: number;
-  start_money: number;
   caller: string;
   percentage: number;
   position_notional: number;
   total_pnl: number;
-  end_money: number;
   created_at: string;
   updated_at: string;
 }
@@ -34,12 +32,10 @@ function mapRowToTrade(row: TradeRow) {
     entryPrice: Number(row.entry_price),
     exitPrice: Number(row.exit_price),
     leverage: row.leverage,
-    startMoney: Number(row.start_money),
     caller: row.caller,
     percentage: Number(row.percentage),
     positionNotional: Number(row.position_notional),
     totalPNL: Number(row.total_pnl),
-    endMoney: Number(row.end_money),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -159,7 +155,6 @@ export async function POST(request: NextRequest) {
   const rawPnlPercent = (priceDiff / body.entryPrice) * direction * body.leverage;
   const percentage = Math.round(rawPnlPercent * 10000) / 100;
   const totalPNL = Math.round(body.amountCostMargin * rawPnlPercent * 100) / 100;
-  const endMoney = Math.round((body.startMoney + totalPNL) * 100) / 100;
 
   const { data, error } = await supabase
     .from("trades")
@@ -173,12 +168,10 @@ export async function POST(request: NextRequest) {
       entry_price: body.entryPrice,
       exit_price: body.exitPrice,
       leverage: body.leverage,
-      start_money: body.startMoney,
       caller: body.caller || "",
       percentage,
       position_notional: positionNotional,
       total_pnl: totalPNL,
-      end_money: endMoney,
     })
     .select()
     .single();

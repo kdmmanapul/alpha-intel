@@ -38,7 +38,6 @@ export default function TradeForm({
       entryPrice: initialData?.entryPrice ?? undefined,
       exitPrice: initialData?.exitPrice ?? undefined,
       leverage: initialData?.leverage ?? 1,
-      startMoney: initialData?.startMoney ?? undefined,
       caller: initialData?.caller ?? "",
     },
   });
@@ -194,31 +193,16 @@ export default function TradeForm({
         </div>
       </div>
 
-      {/* Starting Balance & Caller Row */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
-            Starting Balance
-          </label>
-          <Input
-            type="number"
-            step="any"
-            {...register("startMoney", { valueAsNumber: true })}
-            placeholder="0.00"
-            error={errors.startMoney}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
-            Caller <span className="text-gray-600">(opt)</span>
-          </label>
-          <Input
-            {...register("caller")}
-            placeholder="e.g. @trader"
-            error={errors.caller}
-          />
-        </div>
+      {/* Caller */}
+      <div className="space-y-1.5">
+        <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
+          Caller <span className="text-gray-600">(opt)</span>
+        </label>
+        <Input
+          {...register("caller")}
+          placeholder="e.g. @trader"
+          error={errors.caller}
+        />
       </div>
 
       {/* Notes */}

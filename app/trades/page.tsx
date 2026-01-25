@@ -34,7 +34,6 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     entryPrice: input.entryPrice,
     exitPrice: input.exitPrice,
     leverage: input.leverage,
-    startMoney: input.startMoney,
     caller: input.caller ?? "",
   };
 }
@@ -403,18 +402,18 @@ export default function TradesPage() {
                 ))
               )}
             </div>
-
-            {/* Pagination */}
-            {pagination.totalPages > 1 && (
-              <Pagination
-                currentPage={currentPage}
-                totalPages={pagination.totalPages}
-                pageNumbers={pageNumbers}
-                onPageChange={setCurrentPage}
-                keyPrefix="trades-"
-              />
-            )}
           </>
+        )}
+
+        {/* Pagination - outside loading state to stay visible */}
+        {pagination.totalPages > 1 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={pagination.totalPages}
+            pageNumbers={pageNumbers}
+            onPageChange={setCurrentPage}
+            keyPrefix="trades-"
+          />
         )}
       </div>
 

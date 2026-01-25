@@ -29,10 +29,6 @@ export function calculatePNL(
   return positionNotional * percentageChange;
 }
 
-export function calculateEndMoney(startMoney: number, pnl: number): number {
-  return startMoney + pnl;
-}
-
 export function generateTradeId(): string {
   return `trade_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }
@@ -56,8 +52,6 @@ export function createTradeFromFormData(formData: TradeFormData): Trade {
     formData.typeOfTrade
   );
 
-  const endMoney = calculateEndMoney(formData.startMoney, totalPNL);
-
   const now = new Date().toISOString();
 
   return {
@@ -70,12 +64,10 @@ export function createTradeFromFormData(formData: TradeFormData): Trade {
     entryPrice: formData.entryPrice,
     exitPrice: formData.exitPrice,
     leverage: formData.leverage,
-    startMoney: formData.startMoney,
     caller: formData.caller ?? '',
     percentage,
     positionNotional,
     totalPNL,
-    endMoney,
     createdAt: now,
     updatedAt: now,
   };
@@ -91,7 +83,6 @@ export function updateTradeCalculations(trade: Trade, updates: Partial<TradeForm
     entryPrice: updates.entryPrice ?? trade.entryPrice,
     exitPrice: updates.exitPrice ?? trade.exitPrice,
     leverage: updates.leverage ?? trade.leverage,
-    startMoney: updates.startMoney ?? trade.startMoney,
     caller: updates.caller ?? trade.caller ?? '',
   };
 
@@ -110,8 +101,6 @@ export function updateTradeCalculations(trade: Trade, updates: Partial<TradeForm
     merged.typeOfTrade
   );
 
-  const endMoney = calculateEndMoney(merged.startMoney, totalPNL);
-
   return {
     ...trade,
     ...merged,
@@ -119,7 +108,6 @@ export function updateTradeCalculations(trade: Trade, updates: Partial<TradeForm
     positionNotional,
     percentage,
     totalPNL,
-    endMoney,
     updatedAt: new Date().toISOString(),
   };
 }

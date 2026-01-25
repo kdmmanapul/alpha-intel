@@ -82,12 +82,10 @@ export async function GET(request: NextRequest) {
     entryPrice: Number(t.entry_price),
     exitPrice: Number(t.exit_price),
     leverage: t.leverage,
-    startMoney: Number(t.start_money),
     caller: t.caller,
     percentage: Number(t.percentage),
     positionNotional: Number(t.position_notional),
     totalPNL: Number(t.total_pnl),
-    endMoney: Number(t.end_money),
     createdAt: t.created_at,
     updatedAt: t.updated_at,
   }) : null;

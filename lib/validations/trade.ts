@@ -27,9 +27,6 @@ export const tradeSchema = z.object({
     .int('Leverage must be a whole number')
     .min(1, 'Leverage must be at least 1')
     .max(200, 'Leverage cannot exceed 200'),
-  startMoney: z
-    .number({ message: 'Starting balance is required' })
-    .positive('Starting balance must be positive'),
   caller: z
     .string()
     .max(100, 'Caller must be less than 100 characters'),

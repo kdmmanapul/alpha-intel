@@ -10,12 +10,10 @@ CREATE TABLE IF NOT EXISTS trades (
   entry_price DECIMAL(20, 8) NOT NULL,
   exit_price DECIMAL(20, 8) NOT NULL,
   leverage INTEGER NOT NULL CHECK (leverage >= 1 AND leverage <= 200),
-  start_money DECIMAL(20, 8) NOT NULL,
   caller VARCHAR(100) NOT NULL DEFAULT '',
   percentage DECIMAL(10, 4) NOT NULL,
   position_notional DECIMAL(20, 8) NOT NULL,
   total_pnl DECIMAL(20, 8) NOT NULL,
-  end_money DECIMAL(20, 8) NOT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );

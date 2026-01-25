@@ -22,7 +22,6 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     entryPrice: input.entryPrice,
     exitPrice: input.exitPrice,
     leverage: input.leverage,
-    startMoney: input.startMoney,
     caller: input.caller ?? '',
   };
 }
@@ -264,14 +263,14 @@ export default function TradeDetailPage() {
       </div>
 
       {/* Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
         <MetricCard label="Entry Price" value={formatNumber(trade.entryPrice, 6)} />
         <MetricCard
           label="Exit Price"
           value={formatNumber(trade.exitPrice, 6)}
         />
         <MetricCard
-          label="Percentage"
+          label="PNL %"
           value={formatPercentage(trade.percentage)}
           valueClassName={trade.percentage >= 0 ? "text-lime-400" : "text-red-400"}
         />
@@ -280,12 +279,6 @@ export default function TradeDetailPage() {
         <MetricCard
           label="Position Size"
           value={formatCurrency(trade.positionNotional)}
-        />
-        <MetricCard label="Starting Balance" value={formatCurrency(trade.startMoney)} />
-        <MetricCard
-          label="Ending Balance"
-          value={formatCurrency(trade.endMoney)}
-          valueClassName={trade.endMoney >= trade.startMoney ? "text-lime-400" : "text-red-400"}
         />
       </div>
 

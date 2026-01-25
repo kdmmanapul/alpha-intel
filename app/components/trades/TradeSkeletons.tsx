@@ -28,7 +28,7 @@ function Skeleton({ className = "", style }: { className?: string; style?: React
   );
 }
 
-export function TradeTableSkeleton({ rows = 5 }: { rows?: number }) {
+export function TradeTableSkeleton({ rows = 10 }: { rows?: number }) {
   return (
     <div className="w-full overflow-hidden rounded-xl border border-white/10">
       {/* Header */}

@@ -13,12 +13,10 @@ interface TradeRow {
   entry_price: number;
   exit_price: number;
   leverage: number;
-  start_money: number;
   caller: string;
   percentage: number;
   position_notional: number;
   total_pnl: number;
-  end_money: number;
   created_at: string;
   updated_at: string;
 }
@@ -34,12 +32,10 @@ function mapRowToTrade(row: TradeRow) {
     entryPrice: Number(row.entry_price),
     exitPrice: Number(row.exit_price),
     leverage: row.leverage,
-    startMoney: Number(row.start_money),
     caller: row.caller,
     percentage: Number(row.percentage),
     positionNotional: Number(row.position_notional),
     totalPNL: Number(row.total_pnl),
-    endMoney: Number(row.end_money),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -125,7 +121,6 @@ export async function PUT(
     entryPrice: body.entryPrice ?? Number(existing.entry_price),
     exitPrice: body.exitPrice ?? Number(existing.exit_price),
     leverage: body.leverage ?? existing.leverage,
-    startMoney: body.startMoney ?? Number(existing.start_money),
     caller: body.caller ?? existing.caller,
   };
 
@@ -136,7 +131,6 @@ export async function PUT(
   const rawPnlPercent = (priceDiff / merged.entryPrice) * direction * merged.leverage;
   const percentage = Math.round(rawPnlPercent * 10000) / 100;
   const totalPNL = Math.round(merged.amountCostMargin * rawPnlPercent * 100) / 100;
-  const endMoney = Math.round((merged.startMoney + totalPNL) * 100) / 100;
 
   const { data, error } = await supabase
     .from("trades")
@@ -149,12 +143,10 @@ export async function PUT(
       entry_price: merged.entryPrice,
       exit_price: merged.exitPrice,
       leverage: merged.leverage,
-      start_money: merged.startMoney,
       caller: merged.caller || "",
       percentage,
       position_notional: positionNotional,
       total_pnl: totalPNL,
-      end_money: endMoney,
     })
     .eq("id", id)
     .eq("user_id", user.id)
