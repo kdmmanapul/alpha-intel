@@ -28,6 +28,11 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const isCoursePublicActive = pathname === '/course' || (pathname.startsWith('/course/') && !pathname.includes('/manage') && !pathname.includes('/create') && !pathname.includes('/edit'));
   const isCourseAdminActive = pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || pathname.includes('/edit');
 
+  const isTradesActive = pathname.startsWith('/trades');
+  const isTradesList = pathname === '/trades';
+  const isTradesCalendar = pathname === '/trades/calendar';
+  const isTradesDashboard = pathname === '/trades/dashboard';
+
   const handleDarkModeToggle = () => {
     setDarkMode(!darkMode);
     // You can add logic here to toggle theme
@@ -353,6 +358,138 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               Research
             </span>
           </Link>
+
+          {/* Trade Logs Section */}
+          <Link
+            href="/trades"
+            onClick={handleLinkClick}
+            className="flex items-center px-[18px] relative group"
+            style={{
+              height: "40px",
+              backgroundColor: isTradesActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+              backdropFilter: isTradesActive ? "blur(23px)" : "none",
+              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+            }}>
+            <motion.div
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{
+                height: isTradesActive ? "60%" : 0,
+                opacity: isTradesActive ? 1 : 0,
+              }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{
+                background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
+                boxShadow: isTradesActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
+              }}
+            />
+            <div
+              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              style={{
+                background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
+              }}
+            />
+            <span
+              className={`relative z-10 transition-colors duration-200 ${isTradesActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+              style={{
+                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                fontWeight: 500,
+                fontSize: "14px",
+                lineHeight: "1.71em",
+              }}>
+              Trade Logs
+            </span>
+          </Link>
+
+          {/* Trade Logs Subnav */}
+          {isTradesActive && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="overflow-hidden">
+              <Link
+                href="/trades/dashboard"
+                onClick={handleLinkClick}
+                className="flex items-center pl-8 pr-[18px] relative group"
+                style={{
+                  height: "36px",
+                  backgroundColor: isTradesDashboard ? "rgba(255, 255, 255, 0.04)" : "transparent",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  style={{
+                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.03) 0%, transparent 100%)",
+                  }}
+                />
+                <span
+                  className={`relative z-10 transition-colors duration-200 ${isTradesDashboard ? "text-[#A2FE00]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 400,
+                    fontSize: "13px",
+                    lineHeight: "1.5em",
+                  }}>
+                  Dashboard
+                </span>
+              </Link>
+              <Link
+                href="/trades"
+                onClick={handleLinkClick}
+                className="flex items-center pl-8 pr-[18px] relative group"
+                style={{
+                  height: "36px",
+                  backgroundColor: isTradesList ? "rgba(255, 255, 255, 0.04)" : "transparent",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  style={{
+                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.03) 0%, transparent 100%)",
+                  }}
+                />
+                <span
+                  className={`relative z-10 transition-colors duration-200 ${isTradesList ? "text-[#A2FE00]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 400,
+                    fontSize: "13px",
+                    lineHeight: "1.5em",
+                  }}>
+                  Trades
+                </span>
+              </Link>
+              <Link
+                href="/trades/calendar"
+                onClick={handleLinkClick}
+                className="flex items-center pl-8 pr-[18px] relative group"
+                style={{
+                  height: "36px",
+                  backgroundColor: isTradesCalendar ? "rgba(255, 255, 255, 0.04)" : "transparent",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  style={{
+                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.03) 0%, transparent 100%)",
+                  }}
+                />
+                <span
+                  className={`relative z-10 transition-colors duration-200 ${isTradesCalendar ? "text-[#A2FE00]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 400,
+                    fontSize: "13px",
+                    lineHeight: "1.5em",
+                  }}>
+                  Calendar
+                </span>
+              </Link>
+            </motion.div>
+          )}
+
           {hasCoursesAccess && (
             <Link
               href="/course"

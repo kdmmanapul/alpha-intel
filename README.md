@@ -87,9 +87,9 @@ The app uses a role-based access system with the following roles:
 Edit the role mapping in `app/auth/callback/route.ts`:
 
 ```typescript
-const DISCORD_ROLE_MAPPING: Record<string, string> = {
-  "YOUR_DISCORD_ADMIN_ROLE_ID": "admin",
-  "YOUR_DISCORD_PREMIUM_ROLE_ID": "premium",
+const DISCORD_ROLE_MAPPING: Record<string, UserRole> = {
+  "YOUR_DISCORD_ADMIN_ROLE_ID": UserRole.ADMIN,
+  "YOUR_DISCORD_MEXC_VERIFIED_ROLE_ID": UserRole.MEXC_VERIFIED,
 };
 ```
 

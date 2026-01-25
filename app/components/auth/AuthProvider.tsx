@@ -9,6 +9,11 @@ import {
 } from "react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { User, Session } from "@supabase/supabase-js";
+import {
+  isAdmin as checkIsAdmin,
+  isMexcVerified as checkIsMexcVerified,
+  hasCoursesAccess as checkHasCoursesAccess,
+} from "@/lib/types/roles";
 
 interface AuthContextType {
   user: User | null;
@@ -18,7 +23,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   role: string | null;
   isAdmin: boolean;
-  isPremium: boolean;
+  isMexcVerified: boolean;
   hasCoursesAccess: boolean;
 }
 
@@ -57,9 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ...auth,
     role,
     roleLoading,
-    isAdmin: role === "admin",
-    isPremium: role === "premium",
-    hasCoursesAccess: role === "admin" || role === "premium",
+    isAdmin: checkIsAdmin(role),
+    isMexcVerified: checkIsMexcVerified(role),
+    hasCoursesAccess: checkHasCoursesAccess(role),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
