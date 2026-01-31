@@ -10,16 +10,16 @@ import type { Course } from '@/lib/types/course';
 export default function EditCoursePage() {
   const params = useParams();
   const router = useRouter();
-  const { loading: authLoading, isAdmin } = useAuthContext();
+  const { loading: authLoading, isAdminOrSuperOrSuper } = useAuthContext();
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !isAdmin) {
+    if (!authLoading && !isAdminOrSuper) {
       router.push('/course');
     }
-  }, [authLoading, isAdmin, router]);
+  }, [authLoading, isAdminOrSuper, router]);
 
   useEffect(() => {
     const fetchCourse = async () => {
@@ -38,10 +38,10 @@ export default function EditCoursePage() {
       }
     };
 
-    if (params.id && isAdmin) {
+    if (params.id && isAdminOrSuper) {
       fetchCourse();
     }
-  }, [params.id, isAdmin]);
+  }, [params.id, isAdminOrSuper]);
 
   if (authLoading || loading) {
     return (
@@ -54,7 +54,7 @@ export default function EditCoursePage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!isAdminOrSuper) {
     return null;
   }
 

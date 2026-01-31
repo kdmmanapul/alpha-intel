@@ -9,16 +9,16 @@ import ArticleImagePlaceholder from '@/app/components/ArticleImagePlaceholder';
 
 export default function ManageArticlesPage() {
   const router = useRouter();
-  const { loading: authLoading, isAdmin } = useAuthContext();
+  const { loading: authLoading, isAdminOrSuperOrSuper } = useAuthContext();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'published' | 'draft'>('all');
 
   useEffect(() => {
-    if (!authLoading && !isAdmin) {
+    if (!authLoading && !isAdminOrSuper) {
       router.push('/demo');
     }
-  }, [authLoading, isAdmin, router]);
+  }, [authLoading, isAdminOrSuper, router]);
 
   useEffect(() => {
     const fetchArticles = async () => {
@@ -41,10 +41,10 @@ export default function ManageArticlesPage() {
       }
     };
 
-    if (isAdmin) {
+    if (isAdminOrSuper) {
       fetchArticles();
     }
-  }, [isAdmin, filter]);
+  }, [isAdminOrSuper, filter]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this article?')) return;
@@ -97,7 +97,7 @@ export default function ManageArticlesPage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!isAdminOrSuper) {
     return null;
   }
 

@@ -17,7 +17,7 @@ function formatBytes(bytes: number): string {
 
 export default function ManageCoursesPage() {
   const router = useRouter();
-  const { loading: authLoading, isAdmin } = useAuthContext();
+  const { loading: authLoading, isAdminOrSuperOrSuper } = useAuthContext();
   const { uploads, removeUpload } = useUpload();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,10 +28,10 @@ export default function ManageCoursesPage() {
   );
 
   useEffect(() => {
-    if (!authLoading && !isAdmin) {
+    if (!authLoading && !isAdminOrSuper) {
       router.push('/course');
     }
-  }, [authLoading, isAdmin, router]);
+  }, [authLoading, isAdminOrSuper, router]);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -54,10 +54,10 @@ export default function ManageCoursesPage() {
       }
     };
 
-    if (isAdmin) {
+    if (isAdminOrSuper) {
       fetchCourses();
     }
-  }, [isAdmin, filter]);
+  }, [isAdminOrSuper, filter]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this course? This will also delete associated video and thumbnail files.')) return;
@@ -110,7 +110,7 @@ export default function ManageCoursesPage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!isAdminOrSuper) {
     return null;
   }
 

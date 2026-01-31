@@ -8,13 +8,13 @@ import { useAuthContext } from '@/app/components/auth/AuthProvider';
 
 export default function CreateCoursePage() {
   const router = useRouter();
-  const { loading, isAdmin } = useAuthContext();
+  const { loading, isAdminOrSuperOrSuper } = useAuthContext();
 
   useEffect(() => {
-    if (!loading && !isAdmin) {
+    if (!loading && !isAdminOrSuper) {
       router.push('/course');
     }
-  }, [loading, isAdmin, router]);
+  }, [loading, isAdminOrSuper, router]);
 
   if (loading) {
     return (
@@ -27,7 +27,7 @@ export default function CreateCoursePage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!isAdminOrSuper) {
     return null;
   }
 

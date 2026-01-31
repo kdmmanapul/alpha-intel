@@ -11,8 +11,11 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { User, Session } from "@supabase/supabase-js";
 import {
   isAdmin as checkIsAdmin,
+  isSuperAdmin as checkIsSuperAdmin,
+  isAdminOrSuper as checkIsAdminOrSuper,
   isMexcVerified as checkIsMexcVerified,
   hasCoursesAccess as checkHasCoursesAccess,
+  canAccessKOL as checkCanAccessKOL,
 } from "@/lib/types/roles";
 
 interface AuthContextType {
@@ -23,8 +26,11 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   role: string | null;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
+  isAdminOrSuper: boolean;
   isMexcVerified: boolean;
   hasCoursesAccess: boolean;
+  canAccessKOL: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -63,8 +69,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     role,
     roleLoading,
     isAdmin: checkIsAdmin(role),
+    isSuperAdmin: checkIsSuperAdmin(role),
+    isAdminOrSuper: checkIsAdminOrSuper(role),
     isMexcVerified: checkIsMexcVerified(role),
     hasCoursesAccess: checkHasCoursesAccess(role),
+    canAccessKOL: checkCanAccessKOL(role),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

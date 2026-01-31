@@ -10,16 +10,16 @@ import type { Article } from '@/lib/types/article';
 export default function EditArticlePage() {
   const params = useParams();
   const router = useRouter();
-  const { loading: authLoading, isAdmin } = useAuthContext();
+  const { loading: authLoading, isAdminOrSuperOrSuper } = useAuthContext();
   const [article, setArticle] = useState<Article | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !isAdmin) {
+    if (!authLoading && !isAdminOrSuper) {
       router.push('/demo');
     }
-  }, [authLoading, isAdmin, router]);
+  }, [authLoading, isAdminOrSuper, router]);
 
   useEffect(() => {
     const fetchArticle = async () => {
@@ -38,10 +38,10 @@ export default function EditArticlePage() {
       }
     };
 
-    if (params.id && isAdmin) {
+    if (params.id && isAdminOrSuper) {
       fetchArticle();
     }
-  }, [params.id, isAdmin]);
+  }, [params.id, isAdminOrSuper]);
 
   if (authLoading || loading) {
     return (
@@ -54,7 +54,7 @@ export default function EditArticlePage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!isAdminOrSuper) {
     return null;
   }
 

@@ -76,7 +76,7 @@ function generateTradeData(): TradeFormData {
 
 export default function SeedPage() {
   const router = useRouter();
-  const { loading: authLoading, isAdmin } = useAuthContext();
+  const { loading: authLoading, isAdminOrSuper } = useAuthContext();
   const [seeded, setSeeded] = useState(false);
   const [count, setCount] = useState(50);
   const [isSeeding, setIsSeeding] = useState(false);
@@ -84,10 +84,10 @@ export default function SeedPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !isAdmin) {
+    if (!authLoading && !isAdminOrSuper) {
       router.push("/trades");
     }
-  }, [authLoading, isAdmin, router]);
+  }, [authLoading, isAdminOrSuper, router]);
 
   const handleSeed = async () => {
     setIsSeeding(true);
@@ -128,7 +128,7 @@ export default function SeedPage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!isAdminOrSuper) {
     return null;
   }
 
