@@ -134,7 +134,7 @@ export default function KolPartnersPage() {
                     }}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                      <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
                     </svg>
                   </div>
                   <h2
@@ -176,7 +176,7 @@ export default function KolPartnersPage() {
                     }}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
                     </svg>
                   </div>
                   <h2
@@ -373,16 +373,20 @@ function KolCard({ kol }: { kol: KolPartner }) {
 }
 
 function PartnerMarqueeItem({ partner }: { partner: KolPartner }) {
+  const [imageError, setImageError] = useState(false);
+
   const handleClick = () => {
     if (partner.website_url) {
       window.open(partner.website_url, '_blank', 'noopener,noreferrer');
     }
   };
 
+  const showImage = partner.image_url && !imageError;
+
   return (
     <div
       onClick={handleClick}
-      className="flex items-center gap-2 px-5 py-2.5 rounded-lg transition-colors justify-center group"
+      className="flex items-center gap-3 px-5 py-3 rounded-xl transition-colors group"
       style={{
         background: 'rgba(255, 255, 255, 0.03)',
         border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -395,31 +399,19 @@ function PartnerMarqueeItem({ partner }: { partner: KolPartner }) {
         e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
       }}
     >
-      {partner.image_url ? (
-        <div className="w-5 h-5 flex items-center justify-center overflow-hidden group-hover:scale-110 transition-transform">
+      {showImage && (
+        <div className="w-6 h-6 flex-shrink-0 rounded overflow-hidden">
           <img
-            src={partner.image_url}
-            alt={partner.name}
-            className="w-5 h-5 object-contain"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-              e.currentTarget.parentElement!.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#A3FF12"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>`;
-            }}
+            src={partner.image_url!}
+            alt=""
+            className="w-full h-full object-contain"
+            onError={() => setImageError(true)}
           />
-        </div>
-      ) : (
-        <div
-          className="w-5 h-5 rounded flex items-center justify-center group-hover:scale-110 transition-transform"
-          style={{ color: '#A3FF12' }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
-          </svg>
         </div>
       )}
       <span
-        className="font-semibold uppercase tracking-widest text-xs group-hover:text-[#A3FF12] transition-colors"
-        style={{ color: '#64748B' }}
+        className="font-semibold text-sm group-hover:text-[#A3FF12] transition-colors whitespace-nowrap"
+        style={{ color: '#E2E8F0' }}
       >
         {partner.name}
       </span>
