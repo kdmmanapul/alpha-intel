@@ -623,7 +623,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 fontSize: "14px",
                 lineHeight: "1.71em",
               }}>
-              Network
+              KOLs & Partners
             </span>
           </Link>
 
@@ -799,7 +799,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                     fontSize: "14px",
                     lineHeight: "1.71em",
                   }}>
-                  Network
+                  KOLs & Partners
                 </span>
               </Link>
             </>

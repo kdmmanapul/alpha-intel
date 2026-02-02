@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import type { KolPartner } from '@/lib/types/kol-partner';
-import { formatFollowerCount, getInitials } from '@/lib/types/kol-partner';
+import { getInitials } from '@/lib/types/kol-partner';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -56,18 +56,20 @@ export default function KolPartnersPage() {
   }, []);
 
   return (
-    <div className="min-h-screen lg:p-[30px] relative overflow-hidden" style={{ backgroundColor: '#141614' }}>
+    <div className="min-h-screen relative overflow-hidden" style={{ backgroundColor: '#0B0E0B' }}>
       {/* Ambient Background Orbs */}
-      <div
-        className="absolute top-20 left-10 w-[400px] h-[400px] rounded-full opacity-20 blur-[120px] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #A2FE00 0%, transparent 70%)' }}
-      />
-      <div
-        className="absolute bottom-40 right-10 w-[300px] h-[300px] rounded-full opacity-15 blur-[100px] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #008B01 0%, transparent 70%)' }}
-      />
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div
+          className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[400px] h-[400px] rounded-full"
+          style={{ background: 'rgba(163, 255, 18, 0.04)', filter: 'blur(120px)' }}
+        />
+        <div
+          className="absolute bottom-20 right-20 w-[250px] h-[250px] rounded-full"
+          style={{ background: 'rgba(163, 255, 18, 0.03)', filter: 'blur(100px)' }}
+        />
+      </div>
 
-      <div className="container mx-auto max-w-7xl px-5 lg:px-0 py-8 lg:py-12 relative z-10">
+      <div className="relative z-10 p-6 lg:p-12 max-w-7xl mx-auto">
         {/* Hero Section */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -76,32 +78,31 @@ export default function KolPartnersPage() {
           className="text-center mb-16"
         >
           <h1
-            className="text-4xl lg:text-5xl mb-4"
-            style={{
-              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-              fontWeight: 700,
-              background: 'linear-gradient(135deg, #FFFFFF 0%, #A2FE00 50%, #008B01 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              textShadow: '0 0 40px rgba(162, 254, 0, 0.3)',
-            }}
+            className="text-4xl lg:text-5xl font-black mb-4 text-white tracking-tight"
+            style={{ fontFamily: 'var(--font-space-grotesk), Inter, sans-serif' }}
           >
-            Our Network
+            Our{' '}
+            <span
+              className="underline underline-offset-8 decoration-4"
+              style={{ color: '#A3FF12', textDecorationColor: 'rgba(163, 255, 18, 0.3)' }}
+            >
+              Network
+            </span>
           </h1>
           <p
-            className="text-[#9CA3AF] max-w-2xl mx-auto text-lg"
+            className="max-w-2xl mx-auto text-lg leading-relaxed"
             style={{
-              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-              lineHeight: '1.6em',
+              fontFamily: 'var(--font-space-grotesk), Inter, sans-serif',
+              color: '#94A3B8',
             }}
           >
-            Backed by leading voices in crypto and strategic partnerships with top-tier organizations in the industry.
+            Backed by leading voices in crypto and strategic partnerships with top-tier organizations across the global web3 ecosystem.
           </p>
         </motion.div>
 
         {loading ? (
           <div className="text-center py-20">
-            <div className="inline-flex items-center gap-3 text-[#9CA3AF]">
+            <div className="inline-flex items-center gap-3" style={{ color: '#94A3B8' }}>
               <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path
@@ -110,7 +111,7 @@ export default function KolPartnersPage() {
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 />
               </svg>
-              <span style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>Loading...</span>
+              <span style={{ fontFamily: 'var(--font-space-grotesk), Inter, sans-serif' }}>Loading...</span>
             </div>
           </div>
         ) : (
@@ -122,41 +123,33 @@ export default function KolPartnersPage() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="mb-8"
+                  className="flex items-center gap-4 mb-8"
                 >
-                  <div className="flex items-center gap-3 mb-2">
-                    <div
-                      className="w-10 h-10 rounded-lg flex items-center justify-center"
-                      style={{
-                        background: 'linear-gradient(135deg, rgba(162, 254, 0, 0.2) 0%, rgba(0, 139, 1, 0.1) 100%)',
-                        border: '1px solid rgba(162, 254, 0, 0.3)',
-                      }}
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="9" cy="7" r="4" />
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                      </svg>
-                    </div>
-                    <h2
-                      className="text-white text-2xl lg:text-3xl"
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 700,
-                      }}
-                    >
-                      Key Opinion Leaders
-                    </h2>
+                  <div
+                    className="p-2 rounded-lg"
+                    style={{
+                      background: 'rgba(163, 255, 18, 0.1)',
+                      border: '1px solid rgba(163, 255, 18, 0.2)',
+                      color: '#A3FF12',
+                    }}
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
                   </div>
-                  <div className="h-0.5 w-32 rounded-full" style={{ background: 'linear-gradient(90deg, #A2FE00 0%, transparent 100%)' }} />
+                  <h2
+                    className="text-2xl font-bold text-white"
+                    style={{ fontFamily: 'var(--font-space-grotesk), Inter, sans-serif' }}
+                  >
+                    Key Opinion Leaders
+                  </h2>
                 </motion.div>
 
                 <motion.div
                   variants={containerVariants}
                   initial="hidden"
                   animate="visible"
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+                  className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
                 >
                   {kols.map((kol) => (
                     <KolCard key={kol.id} kol={kol} />
@@ -172,43 +165,56 @@ export default function KolPartnersPage() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5, delay: 0.2 }}
-                  className="mb-8"
+                  className="flex items-center gap-4 mb-10"
                 >
-                  <div className="flex items-center gap-3 mb-2">
-                    <div
-                      className="w-10 h-10 rounded-lg flex items-center justify-center"
-                      style={{
-                        background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%)',
-                        border: '1px solid rgba(59, 130, 246, 0.3)',
-                      }}
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" strokeWidth="2">
-                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                      </svg>
-                    </div>
-                    <h2
-                      className="text-white text-2xl lg:text-3xl"
-                      style={{
-                        fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        fontWeight: 700,
-                      }}
-                    >
-                      Strategic Partners
-                    </h2>
+                  <div
+                    className="p-2 rounded-lg"
+                    style={{
+                      background: 'rgba(163, 255, 18, 0.1)',
+                      border: '1px solid rgba(163, 255, 18, 0.2)',
+                      color: '#A3FF12',
+                    }}
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                    </svg>
                   </div>
-                  <div className="h-0.5 w-32 rounded-full" style={{ background: 'linear-gradient(90deg, #60A5FA 0%, transparent 100%)' }} />
+                  <h2
+                    className="text-2xl font-bold text-white"
+                    style={{ fontFamily: 'var(--font-space-grotesk), Inter, sans-serif' }}
+                  >
+                    Strategic Partners
+                  </h2>
                 </motion.div>
 
+                {/* Partners Marquee */}
                 <motion.div
-                  variants={containerVariants}
-                  initial="hidden"
-                  animate="visible"
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.3 }}
+                  className="rounded-2xl p-6 relative overflow-hidden"
+                  style={{
+                    background: 'rgba(23, 28, 23, 0.6)',
+                    backdropFilter: 'blur(12px)',
+                    border: '1px solid rgba(163, 255, 18, 0.1)',
+                  }}
                 >
-                  {partners.map((partner) => (
-                    <PartnerCard key={partner.id} partner={partner} />
-                  ))}
+                  {/* Gradient Overlay */}
+                  <div
+                    className="absolute inset-0 pointer-events-none z-10"
+                    style={{
+                      background: 'linear-gradient(to right, #0B0E0B, transparent 10%, transparent 90%, #0B0E0B)',
+                    }}
+                  />
+
+                  {/* Marquee */}
+                  <div className="flex overflow-hidden gap-8 marquee-container">
+                    <div className="flex gap-8 animate-marquee">
+                      {[...partners, ...partners].map((partner, index) => (
+                        <PartnerMarqueeItem key={`${partner.id}-${index}`} partner={partner} />
+                      ))}
+                    </div>
+                  </div>
                 </motion.div>
               </section>
             )}
@@ -216,14 +222,32 @@ export default function KolPartnersPage() {
             {/* Empty State */}
             {kols.length === 0 && partners.length === 0 && (
               <div className="text-center py-20">
-                <p className="text-[#9CA3AF]" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
+                <p style={{ color: '#94A3B8', fontFamily: 'var(--font-space-grotesk), Inter, sans-serif' }}>
                   No KOLs or Partners to display yet.
                 </p>
               </div>
             )}
           </>
         )}
+
       </div>
+
+      <style jsx global>{`
+        @keyframes marquee {
+          0% {
+            transform: translateX(0);
+          }
+          100% {
+            transform: translateX(-50%);
+          }
+        }
+        .animate-marquee {
+          animation: marquee 30s linear infinite;
+        }
+        .marquee-container:hover .animate-marquee {
+          animation-play-state: paused;
+        }
+      `}</style>
     </div>
   );
 }
@@ -241,243 +265,169 @@ function KolCard({ kol }: { kol: KolPartner }) {
     <motion.div
       variants={itemVariants}
       whileHover={{
-        scale: 1.02,
-        boxShadow: '0 0 30px rgba(162, 254, 0, 0.2)',
+        scale: 1.03,
+        boxShadow: '0 0 40px rgba(163, 255, 18, 0.15)',
+        borderColor: 'rgba(163, 255, 18, 0.4)',
       }}
-      transition={{ duration: 0.15, ease: 'easeOut' }}
-      className="rounded-[12px] p-5 cursor-default"
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="rounded-2xl p-6 relative group flex flex-col h-full cursor-default"
       style={{
-        background: 'rgba(255, 255, 255, 0.05)',
-        backdropFilter: 'blur(15px)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        background: 'rgba(23, 28, 23, 0.6)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(163, 255, 18, 0.1)',
       }}
     >
-      {/* Profile Image */}
-      <div className="flex justify-center mb-4">
-        {kol.image_url ? (
-          <img
-            src={kol.image_url}
-            alt={kol.name}
-            className="w-20 h-20 rounded-full object-cover"
-            style={{
-              border: '3px solid #A2FE00',
-              boxShadow: '0 0 20px rgba(162, 254, 0, 0.3)',
-            }}
-          />
-        ) : (
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold"
-            style={{
-              background: 'linear-gradient(135deg, rgba(0, 139, 1, 0.4) 0%, rgba(162, 254, 0, 0.2) 100%)',
-              border: '3px solid #A2FE00',
-              boxShadow: '0 0 20px rgba(162, 254, 0, 0.3)',
-              color: '#A2FE00',
-              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-            }}
+      {/* Featured Star */}
+      {kol.is_featured && (
+        <div className="absolute top-4 right-4">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            className="group-hover:scale-125 transition-transform"
+            style={{ color: '#A3FF12' }}
+            fill="currentColor"
           >
-            {getInitials(kol.name)}
-          </div>
-        )}
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+        </div>
+      )}
+
+      {/* Profile Image */}
+      <div className="flex justify-start mb-6">
+        <div
+          className="w-20 h-20 rounded-full overflow-hidden"
+          style={{
+            boxShadow: '0 0 20px rgba(163, 255, 18, 0.4)',
+            border: '2px solid #A3FF12',
+          }}
+        >
+          {kol.image_url ? (
+            <img src={kol.image_url} alt={kol.name} className="w-full h-full object-cover" />
+          ) : (
+            <div
+              className="w-full h-full flex items-center justify-center text-2xl font-bold"
+              style={{
+                background: 'linear-gradient(135deg, rgba(163, 255, 18, 0.3) 0%, rgba(23, 28, 23, 0.8) 100%)',
+                color: '#A3FF12',
+                fontFamily: 'var(--font-space-grotesk), Inter, sans-serif',
+              }}
+            >
+              {getInitials(kol.name)}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Name */}
       <h3
-        className="text-white text-center text-lg mb-1"
-        style={{
-          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-          fontWeight: 600,
-          textShadow: '0 0 10px rgba(255, 255, 255, 0.1)',
-        }}
+        className="text-xl font-bold text-white mb-1"
+        style={{ fontFamily: 'var(--font-space-grotesk), Inter, sans-serif' }}
       >
         {kol.name}
       </h3>
 
-      {/* Follower Count */}
-      {kol.follower_count !== null && (
-        <div className="flex items-center justify-center gap-1.5 mb-3">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-          </svg>
-          <span
-            className="text-sm"
+      {/* Bio */}
+      <div className="flex-1">
+        {kol.bio && (
+          <p
+            className="text-sm leading-relaxed line-clamp-3"
             style={{
-              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-              color: '#A2FE00',
-              fontWeight: 600,
+              fontFamily: 'var(--font-space-grotesk), Inter, sans-serif',
+              color: '#94A3B8',
             }}
           >
-            {formatFollowerCount(kol.follower_count)}
-          </span>
-          <span className="text-[#6B7280] text-sm" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
-            followers
-          </span>
-        </div>
-      )}
-
-      {/* Bio */}
-      {kol.bio && (
-        <p
-          className="text-[#9CA3AF] text-sm text-center mb-4 line-clamp-3"
-          style={{
-            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-            lineHeight: '1.5em',
-          }}
-        >
-          {kol.bio}
-        </p>
-      )}
+            {kol.bio}
+          </p>
+        )}
+      </div>
 
       {/* Social Links */}
       {socialLinks.length > 0 && (
-        <div className="flex justify-center gap-2">
+        <div className="flex gap-2 mt-4 pt-4" style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
           {socialLinks.map((link) => (
             <a
               key={link.icon}
               href={link.url!}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:scale-110"
+              className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors"
               style={{
                 backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
               }}
               title={link.label}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(163, 255, 18, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
+              }}
             >
               <SocialIcon type={link.icon} />
             </a>
           ))}
         </div>
       )}
-
-      {/* Featured Badge */}
-      {kol.is_featured && (
-        <div className="absolute top-3 right-3">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="#A2FE00">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-        </div>
-      )}
     </motion.div>
   );
 }
 
-function PartnerCard({ partner }: { partner: KolPartner }) {
-  const socialLinks = [
-    { url: partner.twitter_url, icon: 'twitter', label: 'X (Twitter)' },
-    { url: partner.telegram_url, icon: 'telegram', label: 'Telegram' },
-    { url: partner.youtube_url, icon: 'youtube', label: 'YouTube' },
-    { url: partner.discord_url, icon: 'discord', label: 'Discord' },
-    { url: partner.website_url, icon: 'website', label: 'Website' },
-  ].filter((link) => link.url);
+function PartnerMarqueeItem({ partner }: { partner: KolPartner }) {
+  const handleClick = () => {
+    if (partner.website_url) {
+      window.open(partner.website_url, '_blank', 'noopener,noreferrer');
+    }
+  };
 
   return (
-    <motion.div
-      variants={itemVariants}
-      whileHover={{
-        scale: 1.02,
-        boxShadow: '0 0 30px rgba(59, 130, 246, 0.2)',
-      }}
-      transition={{ duration: 0.15, ease: 'easeOut' }}
-      className="rounded-[12px] p-5 cursor-default"
+    <div
+      onClick={handleClick}
+      className="flex items-center gap-2 px-5 py-2.5 rounded-lg transition-colors justify-center group"
       style={{
-        background: 'rgba(255, 255, 255, 0.05)',
-        backdropFilter: 'blur(15px)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        background: 'rgba(255, 255, 255, 0.03)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        cursor: partner.website_url ? 'pointer' : 'default',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = 'rgba(163, 255, 18, 0.05)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
       }}
     >
-      {/* Logo */}
-      <div className="flex justify-center mb-4">
-        {partner.image_url ? (
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden p-2"
-            style={{
-              background: '#FFFFFF',
-              border: '3px solid #3B82F6',
-              boxShadow: '0 0 20px rgba(59, 130, 246, 0.3)',
+      {partner.image_url ? (
+        <div className="w-5 h-5 flex items-center justify-center overflow-hidden group-hover:scale-110 transition-transform">
+          <img
+            src={partner.image_url}
+            alt={partner.name}
+            className="w-5 h-5 object-contain"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              e.currentTarget.parentElement!.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#A3FF12"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>`;
             }}
-          >
-            <img
-              src={partner.image_url}
-              alt={partner.name}
-              className="max-w-full max-h-full object-contain"
-            />
-          </div>
-        ) : (
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold"
-            style={{
-              background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.4) 0%, rgba(37, 99, 235, 0.2) 100%)',
-              border: '3px solid #3B82F6',
-              boxShadow: '0 0 20px rgba(59, 130, 246, 0.3)',
-              color: '#3B82F6',
-              fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-            }}
-          >
-            {getInitials(partner.name)}
-          </div>
-        )}
-      </div>
-
-      {/* Company Name */}
-      <h3
-        className="text-white text-center text-lg mb-1"
-        style={{
-          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-          fontWeight: 600,
-        }}
-      >
-        {partner.name}
-      </h3>
-
-      {/* Description */}
-      {partner.bio && (
-        <p
-          className="text-[#9CA3AF] text-sm text-center mb-4 line-clamp-3"
-          style={{
-            fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-            lineHeight: '1.5em',
-          }}
-        >
-          {partner.bio}
-        </p>
-      )}
-
-      {/* Social Links */}
-      {socialLinks.length > 0 && (
-        <div className="flex justify-center gap-2">
-          {socialLinks.map((link) => (
-            <a
-              key={link.icon}
-              href={link.url!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:scale-110"
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-              }}
-              title={link.label}
-            >
-              <SocialIcon type={link.icon} color="#9CA3AF" size={14} />
-            </a>
-          ))}
+          />
         </div>
-      )}
-
-      {/* Featured Badge */}
-      {partner.is_featured && (
-        <div className="absolute top-3 right-3">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="#3B82F6">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      ) : (
+        <div
+          className="w-5 h-5 rounded flex items-center justify-center group-hover:scale-110 transition-transform"
+          style={{ color: '#A3FF12' }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
           </svg>
         </div>
       )}
-    </motion.div>
+      <span
+        className="font-semibold uppercase tracking-widest text-xs group-hover:text-[#A3FF12] transition-colors"
+        style={{ color: '#64748B' }}
+      >
+        {partner.name}
+      </span>
+    </div>
   );
 }
 
-function SocialIcon({ type, color = '#9CA3AF', size = 16 }: { type: string; color?: string; size?: number }) {
+function SocialIcon({ type, color = '#FFFFFF', size = 16 }: { type: string; color?: string; size?: number }) {
   switch (type) {
     case 'twitter':
       return (

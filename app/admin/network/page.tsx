@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { KolPartner, KolPartnerFormData } from '@/lib/types/kol-partner';
-import { formatFollowerCount, getInitials } from '@/lib/types/kol-partner';
+import { getInitials } from '@/lib/types/kol-partner';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
 
 type FilterType = 'all' | 'kol' | 'partner';
@@ -353,16 +353,6 @@ export default function KolPartnersPage() {
                           </svg>
                         )}
                       </div>
-
-                      {/* Follower Count for KOLs */}
-                      {item.type === 'kol' && item.follower_count !== null && (
-                        <div
-                          className="text-sm text-[#9CA3AF] mb-1"
-                          style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                        >
-                          <span className="text-[#A2FE00]">{formatFollowerCount(item.follower_count)}</span> followers
-                        </div>
-                      )}
 
                       {item.bio && (
                         <p
@@ -870,31 +860,6 @@ function KolPartnerFormModal({ item, onSave, onClose }: KolPartnerFormModalProps
             )}
           </div>
 
-          {/* Follower Count - Only for KOLs */}
-          {isKol && (
-            <div>
-              <label className="block text-sm mb-2" style={labelStyle}>
-                Follower Count
-              </label>
-              <input
-                type="number"
-                value={formData.follower_count ?? ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    follower_count: e.target.value ? parseInt(e.target.value, 10) : undefined,
-                  })
-                }
-                placeholder="e.g., 150000"
-                className="w-full px-4 py-3 rounded-lg outline-none focus:ring-2 focus:ring-[#A2FE00]/50"
-                style={inputStyle}
-              />
-              <p className="text-xs text-[#6B7280] mt-1" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
-                Total followers across platforms (will display as 150K, 1.5M, etc.)
-              </p>
-            </div>
-          )}
-
           {/* Social Links */}
           <div className="pt-4 border-t border-[#212922]">
             <p className="text-sm text-[#9CA3AF] mb-3" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
@@ -983,15 +948,15 @@ function KolPartnerFormModal({ item, onSave, onClose }: KolPartnerFormModalProps
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, is_featured: !formData.is_featured })}
-                  className="w-11 h-6 rounded-full transition-colors relative"
+                  className="w-11 h-6 rounded-full transition-colors relative flex-shrink-0"
                   style={{
                     backgroundColor: formData.is_featured ? '#A2FE00' : 'rgba(255, 255, 255, 0.1)',
                   }}
                 >
                   <span
-                    className="absolute top-1 w-4 h-4 rounded-full bg-white transition-transform"
+                    className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-all duration-200"
                     style={{
-                      transform: formData.is_featured ? 'translateX(22px)' : 'translateX(4px)',
+                      transform: formData.is_featured ? 'translateX(20px)' : 'translateX(0)',
                     }}
                   />
                 </button>
@@ -1010,15 +975,15 @@ function KolPartnerFormModal({ item, onSave, onClose }: KolPartnerFormModalProps
                       status: formData.status === 'active' ? 'inactive' : 'active',
                     })
                   }
-                  className="w-11 h-6 rounded-full transition-colors relative"
+                  className="w-11 h-6 rounded-full transition-colors relative flex-shrink-0"
                   style={{
                     backgroundColor: formData.status === 'active' ? '#A2FE00' : 'rgba(255, 255, 255, 0.1)',
                   }}
                 >
                   <span
-                    className="absolute top-1 w-4 h-4 rounded-full bg-white transition-transform"
+                    className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-all duration-200"
                     style={{
-                      transform: formData.status === 'active' ? 'translateX(22px)' : 'translateX(4px)',
+                      transform: formData.status === 'active' ? 'translateX(20px)' : 'translateX(0)',
                     }}
                   />
                 </button>
