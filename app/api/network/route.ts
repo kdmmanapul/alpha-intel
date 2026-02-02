@@ -1,0 +1,99 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import type { KolPartner, KolPartnerFormData } from '@/lib/types/kol-partner';
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+
+  if (!supabase) {
+    return NextResponse.json({ error: 'Database not configured' }, { status: 500 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const type = searchParams.get('type');
+  const status = searchParams.get('status');
+  const featured = searchParams.get('featured');
+  const limit = searchParams.get('limit');
+
+  let query = supabase.from('kol_partners').select('*');
+
+  if (type && (type === 'kol' || type === 'partner')) {
+    query = query.eq('type', type);
+  }
+
+  if (status && (status === 'active' || status === 'inactive')) {
+    query = query.eq('status', status);
+  }
+
+  if (featured === 'true') {
+    query = query.eq('is_featured', true);
+  }
+
+  query = query.order('display_order', { ascending: true }).order('name', { ascending: true });
+
+  if (limit) {
+    query = query.limit(parseInt(limit, 10));
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json(data as KolPartner[]);
+}
+
+export async function POST(request: NextRequest) {
+  const supabase = await createClient();
+
+  if (!supabase) {
+    return NextResponse.json({ error: 'Database not configured' }, { status: 500 });
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { data: roleData } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .single();
+
+  if (roleData?.role !== 'admin') {
+    return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+  }
+
+  const body: KolPartnerFormData = await request.json();
+
+  const { data, error } = await supabase
+    .from('kol_partners')
+    .insert({
+      name: body.name,
+      type: body.type,
+      bio: body.bio || null,
+      image_url: body.image_url || null,
+      twitter_url: body.twitter_url || null,
+      telegram_url: body.telegram_url || null,
+      youtube_url: body.youtube_url || null,
+      discord_url: body.discord_url || null,
+      website_url: body.website_url || null,
+      follower_count: body.follower_count ?? null,
+      is_featured: body.is_featured ?? false,
+      status: body.status ?? 'active',
+      display_order: body.display_order ?? 0,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json(data as KolPartner, { status: 201 });
+}
