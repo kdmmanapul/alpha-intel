@@ -49,7 +49,7 @@ export default function Footer() {
                 About
               </Link>
               <Link
-                href="/contact"
+                href="/contact-us"
                 className="px-2 py-2"
                 style={{
                   fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
@@ -59,10 +59,10 @@ export default function Footer() {
                   color: '#9CA3AF',
                 }}
               >
-                Contact
+                Contact Us
               </Link>
               <Link
-                href="/service-offer"
+                href="/services"
                 className="px-2 py-2"
                 style={{
                   fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
@@ -72,8 +72,9 @@ export default function Footer() {
                   color: '#9CA3AF',
                 }}
               >
-                Service Offer
+                Services
               </Link>
+              {/* Hidden for now
               <Link
                 href="/meet-the-team"
                 className="px-2 py-2"
@@ -87,6 +88,7 @@ export default function Footer() {
               >
                 Meet The Team
               </Link>
+              */}
               <Link
                 href="/terms-of-use"
                 className="px-2 py-2"
