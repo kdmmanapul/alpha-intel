@@ -22,6 +22,8 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
   // Pages where sidebar should not be shown (hide hamburger menu)
   const hideSidebarPages = [
     '/contact',
+    '/contact-us',
+    '/services',
     '/service-policy',
     '/meet-the-team',
     '/service-offer',
@@ -145,7 +147,7 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                 />
               </Link>
               <Link
-                href="/contact"
+                href="/services"
                 className="text-white relative group"
                 style={{
                   fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
@@ -153,7 +155,24 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                   lineHeight: '1.71em',
                 }}
               >
-                <span className="relative z-10 transition-colors duration-200 group-hover:text-[#A2FE00]">Contact</span>
+                <span className="relative z-10 transition-colors duration-200 group-hover:text-[#A2FE00]">Services</span>
+                <span
+                  className="absolute bottom-0 left-0 w-0 h-[1px] group-hover:w-full transition-all duration-300"
+                  style={{
+                    background: 'linear-gradient(90deg, rgba(162, 254, 0, 0.8), rgba(0, 139, 1, 0.6))',
+                  }}
+                />
+              </Link>
+              <Link
+                href="/contact-us"
+                className="text-white relative group"
+                style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
+                  fontSize: '14px',
+                  lineHeight: '1.71em',
+                }}
+              >
+                <span className="relative z-10 transition-colors duration-200 group-hover:text-[#A2FE00]">Contact Us</span>
                 <span
                   className="absolute bottom-0 left-0 w-0 h-[1px] group-hover:w-full transition-all duration-300"
                   style={{
