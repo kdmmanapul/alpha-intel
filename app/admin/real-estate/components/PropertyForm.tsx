@@ -529,10 +529,10 @@ export default function PropertyForm({ property, isEdit = false }: PropertyFormP
                     }}
                   />
                   {/* Show custom amenities (ones not in predefined list) */}
-                  {(formData.amenities || []).filter((a) => !PROPERTY_AMENITIES.includes(a)).length > 0 && (
+                  {(formData.amenities || []).filter((a) => !(PROPERTY_AMENITIES as readonly string[]).includes(a)).length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-3">
                       {(formData.amenities || [])
-                        .filter((a) => !PROPERTY_AMENITIES.includes(a))
+                        .filter((a) => !(PROPERTY_AMENITIES as readonly string[]).includes(a))
                         .map((amenity) => (
                           <div
                             key={amenity}
