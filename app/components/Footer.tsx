@@ -119,13 +119,12 @@ export default function Footer() {
           </div>
 
           {/* Social Media Section */}
-          <div style={{ maxWidth: '1095px', width: '100%' }}>
+          <div className="flex gap-6">
             <Image
               src="/social-media-icons.svg"
               alt="Social Media Icons"
-              width={1095}
+              width={220}
               height={42}
-              style={{ width: '100%', height: 'auto' }}
             />
           </div>
 
