@@ -208,7 +208,7 @@ export default function ServiceContactModal({ onClose, serviceType }: ServiceCon
                   </option>
                 ))}
               </select>
-              {errors.budget && (
+              {"budget" in errors && errors.budget && (
                 <p className="mt-1 text-xs text-red-400">{errors.budget.message as string}</p>
               )}
             </div>
@@ -221,7 +221,7 @@ export default function ServiceContactModal({ onClose, serviceType }: ServiceCon
                 rows={4}
                 className="w-full px-4 py-3 rounded-lg bg-[#1a1a1a] border border-[#333] text-white text-sm focus:outline-none focus:border-[#bef264] transition-colors resize-none"
               />
-              {errors.goals && (
+              {"goals" in errors && errors.goals && (
                 <p className="mt-1 text-xs text-red-400">{errors.goals.message as string}</p>
               )}
             </div>
@@ -246,7 +246,7 @@ export default function ServiceContactModal({ onClose, serviceType }: ServiceCon
                   </option>
                 ))}
               </select>
-              {errors.projectType && (
+              {"projectType" in errors && errors.projectType && (
                 <p className="mt-1 text-xs text-red-400">{errors.projectType.message as string}</p>
               )}
             </div>
@@ -269,7 +269,7 @@ export default function ServiceContactModal({ onClose, serviceType }: ServiceCon
                   </option>
                 ))}
               </select>
-              {errors.timeline && (
+              {"timeline" in errors && errors.timeline && (
                 <p className="mt-1 text-xs text-red-400">{errors.timeline.message as string}</p>
               )}
             </div>
@@ -282,7 +282,7 @@ export default function ServiceContactModal({ onClose, serviceType }: ServiceCon
                 rows={4}
                 className="w-full px-4 py-3 rounded-lg bg-[#1a1a1a] border border-[#333] text-white text-sm focus:outline-none focus:border-[#bef264] transition-colors resize-none"
               />
-              {errors.description && (
+              {"description" in errors && errors.description && (
                 <p className="mt-1 text-xs text-red-400">{errors.description.message as string}</p>
               )}
             </div>
