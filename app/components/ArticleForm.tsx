@@ -4,6 +4,7 @@ import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { Article, ArticleFormData } from '@/lib/types/article';
+import RichTextEditor from './RichTextEditor';
 
 interface ArticleFormProps {
   article?: Article;
@@ -239,14 +240,10 @@ export default function ArticleForm({ article, isEdit = false }: ArticleFormProp
         <label className="block text-[#9CA3AF] text-sm mb-2" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
           Content *
         </label>
-        <textarea
-          required
-          value={formData.content}
-          onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-          className="w-full px-4 py-3 rounded-lg text-white placeholder-[#595959] focus:outline-none focus:ring-2 focus:ring-[#A2FE00] resize-none"
-          style={inputStyle}
+        <RichTextEditor
+          content={formData.content}
+          onChange={(content) => setFormData({ ...formData, content })}
           placeholder="Write your article content here..."
-          rows={12}
         />
       </div>
 

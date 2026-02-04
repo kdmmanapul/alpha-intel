@@ -73,7 +73,7 @@ export default function FilterDropdown({
 
       {isOpen && (
         <div
-          className="absolute top-full left-0 right-0 mt-1 rounded-[10px] z-10 overflow-hidden"
+          className="absolute top-full left-0 right-0 mt-1 rounded-[10px] z-50 overflow-hidden"
           style={{
             backgroundColor: "rgba(20, 22, 20, 0.95)",
             backdropFilter: "blur(23px)",

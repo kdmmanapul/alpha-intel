@@ -34,6 +34,11 @@ export const metadata: Metadata = {
     maximumScale: 5,
     userScalable: true,
   },
+  icons: {
+    icon: "/images/ai_favicon.png",
+    shortcut: "/images/ai_favicon.png",
+    apple: "/images/ai_favicon.png",
+  },
 };
 
 export default function RootLayout({
