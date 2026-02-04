@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import type { Property } from '@/lib/types/property';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
@@ -20,6 +21,7 @@ const sortOptions = [
 ];
 
 export default function RealEstatePage() {
+  const router = useRouter();
   const { isAdmin } = useAuthContext();
   const [properties, setProperties] = useState<Property[]>([]);
   const [featuredProperties, setFeaturedProperties] = useState<Property[]>([]);
@@ -30,6 +32,11 @@ export default function RealEstatePage() {
   const [sortBy, setSortBy] = useState('latest');
 
   const ITEMS_PER_PAGE = 9;
+
+  // Real estate is currently hidden - redirect to home
+  useEffect(() => {
+    router.replace('/');
+  }, [router]);
 
   useEffect(() => {
     const fetchProperties = async () => {

@@ -22,6 +22,11 @@ export default function PropertyDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Real estate is currently hidden - redirect to home
+  useEffect(() => {
+    router.replace('/');
+  }, [router]);
+
   useEffect(() => {
     const fetchProperty = async () => {
       try {
