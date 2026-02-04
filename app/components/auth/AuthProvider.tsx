@@ -21,6 +21,7 @@ interface AuthContextType {
   loading: boolean;
   roleLoading: boolean;
   signOut: () => Promise<void>;
+  refreshSession: () => Promise<void>;
   role: string | null;
   isAdmin: boolean;
   isMexcVerified: boolean;

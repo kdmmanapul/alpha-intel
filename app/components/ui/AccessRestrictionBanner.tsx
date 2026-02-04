@@ -8,6 +8,7 @@ interface AccessRestrictionBannerProps {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionHref?: string;
 }
 
 export default function AccessRestrictionBanner({
@@ -15,6 +16,7 @@ export default function AccessRestrictionBanner({
   message,
   actionLabel,
   onAction,
+  actionHref,
 }: AccessRestrictionBannerProps) {
   return (
     <div style={styles.container}>
@@ -32,17 +34,32 @@ export default function AccessRestrictionBanner({
 
         <p style={styles.message}>{message}</p>
 
-        {actionLabel && onAction && (
-          <motion.button
-            onClick={onAction}
-            style={styles.actionButton}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            transition={{ duration: 0.2 }}
-          >
-            <DiscordIcon />
-            <span>{actionLabel}</span>
-          </motion.button>
+        {actionLabel && (onAction || actionHref) && (
+          actionHref ? (
+            <motion.a
+              href={actionHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={styles.actionButton}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+            >
+              <DiscordIcon />
+              <span>{actionLabel}</span>
+            </motion.a>
+          ) : (
+            <motion.button
+              onClick={onAction}
+              style={styles.actionButton}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+            >
+              <DiscordIcon />
+              <span>{actionLabel}</span>
+            </motion.button>
+          )
         )}
 
         <div style={styles.helpText}>

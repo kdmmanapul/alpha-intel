@@ -5,6 +5,9 @@ import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
+
+const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
+
 import {
   TradeCalendarGrid,
   CalendarDaySheet,
@@ -22,6 +25,11 @@ export default function CalendarPage() {
   const { openModal, closeModal } = useModal();
   const { trades, isLoading, addTrade } = useTrades();
   const supabase = createClient();
+
+  // Check if user has Discord connected
+  const hasDiscordConnected = user?.identities?.some(
+    (identity) => identity.provider === "discord"
+  ) ?? false;
 
   const {
     currentDate,
@@ -92,9 +100,14 @@ export default function CalendarPage() {
     return (
       <AccessRestrictionBanner
         title="MEXC Verification Required"
-        message="The Calendar is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
-        actionLabel="Connect Discord Account"
-        onAction={handleConnectDiscord}
+        message={
+          hasDiscordConnected
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "The Calendar is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
+        }
+        actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
+        onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
+        actionHref={hasDiscordConnected ? DISCORD_INVITE_URL : undefined}
       />
     );
   }

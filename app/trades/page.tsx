@@ -26,6 +26,8 @@ import type { Trade, TradeFormData, TradeFilters as TradeFiltersType } from "@/l
 import type { TradeFormInput } from "@/lib/validations/trade";
 import type { SortField, SortDirection } from "@/lib/hooks/useTradeFilters";
 
+const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
+
 function formInputToTradeData(input: TradeFormInput): TradeFormData {
   return {
     reasonForEntry: input.reasonForEntry,
@@ -55,6 +57,11 @@ export default function TradesPage() {
   const { loading: authLoading, hasCoursesAccess, user } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const supabase = createClient();
+
+  // Check if user has Discord connected
+  const hasDiscordConnected = user?.identities?.some(
+    (identity) => identity.provider === "discord"
+  ) ?? false;
 
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState<SortField>("timeOfTrade");
@@ -267,9 +274,14 @@ export default function TradesPage() {
     return (
       <AccessRestrictionBanner
         title="MEXC Verification Required"
-        message="Trade Logs is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
-        actionLabel="Connect Discord Account"
-        onAction={handleConnectDiscord}
+        message={
+          hasDiscordConnected
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "Trade Logs is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
+        }
+        actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
+        onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
+        actionHref={hasDiscordConnected ? DISCORD_INVITE_URL : undefined}
       />
     );
   }

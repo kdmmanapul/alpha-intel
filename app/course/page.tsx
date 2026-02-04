@@ -26,9 +26,16 @@ const levels = [
   { id: 'Advanced', label: 'Advanced' },
 ];
 
+const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
+
 export default function CoursePage() {
   const { isAdmin, hasCoursesAccess, loading: authLoading, user } = useAuthContext();
   const supabase = createClient();
+
+  // Check if user has Discord connected
+  const hasDiscordConnected = user?.identities?.some(
+    (identity) => identity.provider === "discord"
+  ) ?? false;
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
@@ -220,9 +227,14 @@ export default function CoursePage() {
     return (
       <AccessRestrictionBanner
         title="MEXC Verification Required"
-        message="This content is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server to access courses."
-        actionLabel="Connect Discord Account"
-        onAction={handleConnectDiscord}
+        message={
+          hasDiscordConnected
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "This content is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server to access courses."
+        }
+        actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
+        onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
+        actionHref={hasDiscordConnected ? DISCORD_INVITE_URL : undefined}
       />
     );
   }

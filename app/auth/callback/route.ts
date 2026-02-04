@@ -113,9 +113,19 @@ export async function GET(request: Request) {
 
         console.log("[Auth Callback] New user check:", { isNewUser, hasCompletedProfile, hasSkippedProfile, shouldCompleteProfile });
 
-        const redirectPath = shouldCompleteProfile
-          ? `${next}?complete_profile=true`
-          : next;
+        // Build redirect URL with appropriate params
+        const isDiscordLogin = data.session.user.app_metadata?.provider === "discord";
+        const params = new URLSearchParams();
+
+        if (shouldCompleteProfile) {
+          params.set("complete_profile", "true");
+        }
+        if (isDiscordLogin) {
+          params.set("discord_login", "true");
+        }
+
+        const queryString = params.toString();
+        const redirectPath = queryString ? `${next}?${queryString}` : next;
 
         return NextResponse.redirect(`${origin}${redirectPath}`);
       }

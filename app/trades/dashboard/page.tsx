@@ -4,6 +4,9 @@ import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useDashboardStats } from "@/lib/hooks/useDashboardStats";
 import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
 import { createClient } from "@/lib/supabase/client";
+
+const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
+
 import {
   PeriodFilter,
   KPIGrid,
@@ -20,6 +23,11 @@ export default function DashboardPage() {
   const { loading: authLoading, hasCoursesAccess, user } = useAuthContext();
   const { stats, analytics, isLoading, period, setPeriod } = useDashboardStats();
   const supabase = createClient();
+
+  // Check if user has Discord connected
+  const hasDiscordConnected = user?.identities?.some(
+    (identity) => identity.provider === "discord"
+  ) ?? false;
 
   const handleConnectDiscord = async () => {
     if (!supabase) return;
@@ -56,9 +64,14 @@ export default function DashboardPage() {
     return (
       <AccessRestrictionBanner
         title="MEXC Verification Required"
-        message="The Dashboard is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
-        actionLabel="Connect Discord Account"
-        onAction={handleConnectDiscord}
+        message={
+          hasDiscordConnected
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "The Dashboard is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
+        }
+        actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
+        onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
+        actionHref={hasDiscordConnected ? DISCORD_INVITE_URL : undefined}
       />
     );
   }

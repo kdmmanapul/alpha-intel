@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
@@ -16,6 +16,8 @@ import {
   type ExtendedRegisterFormData,
 } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+
+type EmailStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 
 interface RegisterModalContentProps {
   onClose: () => void;
@@ -48,23 +50,136 @@ function ExternalLink({
   );
 }
 
+function EmailStatusIndicator({ status }: { status: EmailStatus }) {
+  if (status === "idle") return null;
+
+  if (status === "checking") {
+    return (
+      <div className="flex items-center gap-1.5 mt-1.5 ml-1.5">
+        <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+        <span className="text-xs text-gray-400 font-space-grotesk">Checking availability...</span>
+      </div>
+    );
+  }
+
+  if (status === "available") {
+    return (
+      <div className="flex items-center gap-1.5 mt-1.5 ml-1.5">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A2FE00" strokeWidth="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+        <span className="text-xs text-[#A2FE00] font-space-grotesk">Email is available</span>
+      </div>
+    );
+  }
+
+  if (status === "taken") {
+    return (
+      <div className="flex items-center gap-1.5 mt-1.5 ml-1.5">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="15" y1="9" x2="9" y2="15" />
+          <line x1="9" y1="9" x2="15" y2="15" />
+        </svg>
+        <span className="text-xs text-red-400 font-space-grotesk">Email is already registered</span>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+function PasswordToggleButton({
+  show,
+  onClick,
+}: {
+  show: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-gray-400 hover:text-gray-300 transition-colors"
+      aria-label={show ? "Hide password" : "Show password"}
+    >
+      {show ? (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+          <line x1="1" y1="1" x2="23" y2="23" />
+        </svg>
+      ) : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 export default function RegisterModalContent({
   onClose,
 }: RegisterModalContentProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const [showPasswordConfirmation, setShowPasswordConfirmation] =
-    useState(false);
+  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [emailStatus, setEmailStatus] = useState<EmailStatus>("idle");
+  const emailCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { openModal, closeModal } = useModal();
   const supabase = createClient();
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<ExtendedRegisterFormData>({
     resolver: zodResolver(extendedRegisterSchema),
   });
+
+  const emailValue = watch("email");
+
+  useEffect(() => {
+    if (emailCheckTimeoutRef.current) {
+      clearTimeout(emailCheckTimeoutRef.current);
+    }
+
+    if (!emailValue || emailValue.length < 5) {
+      setEmailStatus("idle");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(emailValue)) {
+      setEmailStatus("invalid");
+      return;
+    }
+
+    setEmailStatus("checking");
+
+    emailCheckTimeoutRef.current = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/auth/check-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: emailValue }),
+        });
+
+        const data = await response.json();
+        setEmailStatus(data.available ? "available" : "taken");
+      } catch {
+        setEmailStatus("idle");
+      }
+    }, 500);
+
+    return () => {
+      if (emailCheckTimeoutRef.current) {
+        clearTimeout(emailCheckTimeoutRef.current);
+      }
+    };
+  }, [emailValue]);
 
   const handleBeforeClose = useCallback(() => {
     if (isDirty) {
@@ -196,100 +311,39 @@ export default function RegisterModalContent({
             placeholder="Email Address *"
             register={register("email")}
             error={errors.email}
+            statusElement={<EmailStatusIndicator status={emailStatus} />}
             className="mb-3"
           />
 
-          <div className="mb-3">
-            <div className="relative">
-              <Input
-                type={showPassword ? "text" : "password"}
-                id="password"
-                placeholder="Password *"
-                register={register("password")}
-                error={errors.password}
-                className="pr-12"
-              />
-              <button
-                type="button"
+          <Input
+            type={showPassword ? "text" : "password"}
+            id="password"
+            placeholder="Password *"
+            register={register("password")}
+            error={errors.password}
+            className="mb-3 pr-12"
+            rightElement={
+              <PasswordToggleButton
+                show={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? (
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                  </svg>
-                ) : (
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                )}
-              </button>
-            </div>
-          </div>
+              />
+            }
+          />
 
-          <div className="relative">
-            <Input
-              type={showPasswordConfirmation ? "text" : "password"}
-              id="confirmPassword"
-              placeholder="Confirm Password *"
-              register={register("confirmPassword")}
-              error={errors.confirmPassword}
-              className="pr-12"
-            />
-            <button
-              type="button"
-              onClick={() =>
-                setShowPasswordConfirmation(!showPasswordConfirmation)
-              }
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
-              aria-label={
-                showPasswordConfirmation ? "Hide password" : "Show password"
-              }
-            >
-              {showPasswordConfirmation ? (
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                  <line x1="1" y1="1" x2="23" y2="23"></line>
-                </svg>
-              ) : (
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              )}
-            </button>
-          </div>
+          <Input
+            type={showPasswordConfirmation ? "text" : "password"}
+            id="confirmPassword"
+            placeholder="Confirm Password *"
+            register={register("confirmPassword")}
+            error={errors.confirmPassword}
+            className="pr-12"
+            rightElement={
+              <PasswordToggleButton
+                show={showPasswordConfirmation}
+                onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
+              />
+            }
+          />
         </div>
 
         <div>
@@ -315,6 +369,7 @@ export default function RegisterModalContent({
               placeholder="username"
               register={register("discordName")}
               error={errors.discordName}
+              autoComplete="off"
             />
           </div>
 
@@ -338,6 +393,7 @@ export default function RegisterModalContent({
               placeholder="123456789012345678"
               register={register("discordUserId")}
               error={errors.discordUserId}
+              autoComplete="off"
             />
           </div>
         </div>
@@ -350,6 +406,7 @@ export default function RegisterModalContent({
             placeholder="Telegram Name *"
             register={register("telegramName")}
             error={errors.telegramName}
+            autoComplete="off"
           />
         </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -69,12 +69,25 @@ function RoleBadge({ role }: { role: string | null }) {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, loading: authLoading, role } = useAuthContext();
+  const { user, loading: authLoading, role, refreshSession } = useAuthContext();
   const [error, setError] = useState<string | null>(null);
+  const [discordError, setDiscordError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [isLinkingDiscord, setIsLinkingDiscord] = useState(false);
   const supabase = createClient();
 
   const isOAuthUser = user?.app_metadata?.provider === "discord";
+
+  // Check if Discord identity is linked
+  const discordIdentity = user?.identities?.find(
+    (identity) => identity.provider === "discord"
+  );
+  const hasDiscordLinked = !!discordIdentity;
+
+  // Get Discord info from identity (when linked via OAuth)
+  const linkedDiscordName = discordIdentity?.identity_data?.full_name ||
+                            discordIdentity?.identity_data?.name || "";
+  const linkedDiscordId = discordIdentity?.id || "";
 
   const {
     register,
@@ -101,21 +114,97 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user?.user_metadata) {
-      const discordIdentity = user.identities?.find(
-        (identity) => identity.provider === "discord"
-      );
-      const discordIdFromIdentity = discordIdentity?.id || "";
+      // If Discord is linked, use identity data; otherwise use metadata
+      const discordName = hasDiscordLinked
+        ? linkedDiscordName
+        : (user.user_metadata.discord_name || user.user_metadata.full_name || "");
+      const discordUserId = hasDiscordLinked
+        ? linkedDiscordId
+        : (user.user_metadata.discord_user_id || "");
 
       reset({
-        discordName: user.user_metadata.discord_name || user.user_metadata.full_name || "",
-        discordUserId: user.user_metadata.discord_user_id || discordIdFromIdentity || "",
+        discordName,
+        discordUserId,
         telegramName: user.user_metadata.telegram_name || "",
         xLink: user.user_metadata.x_link || "",
         facebookLink: user.user_metadata.facebook_link || "",
         mexcUid: user.user_metadata.mexc_uid || "",
       });
     }
-  }, [user, reset]);
+  }, [user, reset, hasDiscordLinked, linkedDiscordName, linkedDiscordId]);
+
+  const handleLinkDiscord = useCallback(async () => {
+    if (!supabase) {
+      setDiscordError("Authentication is not configured");
+      return;
+    }
+
+    setIsLinkingDiscord(true);
+    setDiscordError(null);
+
+    // Store intended redirect so we can recover it if OAuth fails
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("oauth_redirect", "/profile");
+    }
+
+    const { error: linkError } = await supabase.auth.linkIdentity({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/profile`,
+        scopes: "identify email guilds.members.read",
+      },
+    });
+
+    if (linkError) {
+      setIsLinkingDiscord(false);
+      sessionStorage.removeItem("oauth_redirect");
+      // Handle specific error cases
+      if (linkError.message.includes("already linked")) {
+        setDiscordError("This Discord account is already linked to another user.");
+      } else {
+        setDiscordError(linkError.message);
+      }
+    }
+    // If successful, user will be redirected to Discord OAuth
+  }, [supabase]);
+
+  // Handle URL params for errors from OAuth callback
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const errorCode = urlParams.get("error_code");
+    const errorDescription = urlParams.get("error_description");
+
+    if (errorCode) {
+      // Map error codes to user-friendly messages
+      let friendlyMessage: string;
+      switch (errorCode) {
+        case "identity_already_exists":
+          friendlyMessage = "This Discord account is already linked to another user. Please use a different Discord account or contact support.";
+          break;
+        case "manual_linking_disabled":
+          friendlyMessage = "Account linking is currently disabled. Please contact support.";
+          break;
+        default:
+          friendlyMessage = errorDescription?.replace(/\+/g, " ") || "Failed to link Discord account. Please try again.";
+      }
+      setDiscordError(friendlyMessage);
+      setIsLinkingDiscord(false);
+
+      // Clean up URL and sessionStorage
+      window.history.replaceState({}, "", "/profile");
+      sessionStorage.removeItem("oauth_redirect");
+    }
+
+    // Check for success and refresh session
+    const linked = urlParams.get("discord_linked");
+    if (linked === "true" && refreshSession) {
+      refreshSession();
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+      window.history.replaceState({}, "", "/profile");
+      sessionStorage.removeItem("oauth_redirect");
+    }
+  }, [refreshSession]);
 
   const onSubmit = async (data: ProfileUpdateFormData) => {
     if (!supabase) {
@@ -125,9 +214,10 @@ export default function ProfilePage() {
     setError(null);
     setSuccess(false);
 
+    // If Discord is linked, use identity data; otherwise use form data
     const updateData: Record<string, string | null | boolean> = {
-      discord_name: data.discordName || null,
-      discord_user_id: data.discordUserId || null,
+      discord_name: hasDiscordLinked ? linkedDiscordName : (data.discordName || null),
+      discord_user_id: hasDiscordLinked ? linkedDiscordId : (data.discordUserId || null),
       telegram_name: data.telegramName || null,
       x_link: data.xLink || null,
       facebook_link: data.facebookLink || null,
@@ -207,7 +297,37 @@ export default function ProfilePage() {
             </div>
 
             <div style={styles.card}>
-              <SectionHeader>Discord Information</SectionHeader>
+              <div style={styles.sectionHeaderRow}>
+                <h3 style={{ ...styles.sectionHeader, marginBottom: 0 }}>Discord Information</h3>
+                {hasDiscordLinked ? (
+                  <div style={styles.connectedBadge}>
+                    <DiscordIcon />
+                    <span>Connected</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleLinkDiscord}
+                    disabled={isLinkingDiscord}
+                    style={styles.linkButton}
+                  >
+                    <DiscordIcon />
+                    <span>{isLinkingDiscord ? "Connecting..." : "Connect Discord"}</span>
+                  </button>
+                )}
+              </div>
+
+              {discordError && (
+                <div style={styles.discordErrorBox}>
+                  {discordError}
+                </div>
+              )}
+
+              {hasDiscordLinked && (
+                <p style={styles.syncNote}>
+                  Discord info is synced from your linked account and cannot be edited.
+                </p>
+              )}
 
               <div style={styles.fieldWrapper}>
                 <div style={styles.labelRow}>
@@ -225,6 +345,7 @@ export default function ProfilePage() {
                   placeholder="username"
                   register={register("discordName")}
                   error={errors.discordName}
+                  disabled={hasDiscordLinked}
                 />
               </div>
 
@@ -244,6 +365,7 @@ export default function ProfilePage() {
                   placeholder="123456789012345678"
                   register={register("discordUserId")}
                   error={errors.discordUserId}
+                  disabled={hasDiscordLinked}
                 />
               </div>
             </div>
@@ -359,6 +481,58 @@ const styles = StyleSheet.create({
     fontSize: "14px",
     color: "#9CA3AF",
     fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  sectionHeaderRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: "20px",
+  },
+  connectedBadge: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "6px 12px",
+    borderRadius: "6px",
+    backgroundColor: "rgba(34, 197, 94, 0.15)",
+    border: "1px solid rgba(34, 197, 94, 0.3)",
+    color: "#22C55E",
+    fontSize: "12px",
+    fontWeight: 500,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  linkButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "6px 12px",
+    borderRadius: "6px",
+    backgroundColor: "rgba(88, 101, 242, 0.2)",
+    border: "1px solid rgba(88, 101, 242, 0.3)",
+    color: "#5865F2",
+    fontSize: "12px",
+    fontWeight: 500,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    cursor: "pointer",
+    transition: "all 0.2s ease",
+  },
+  syncNote: {
+    fontSize: "12px",
+    color: "#6B7280",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "16px",
+    fontStyle: "italic",
+  },
+  discordErrorBox: {
+    padding: "12px 16px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(239, 68, 68, 0.1)",
+    border: "1px solid rgba(239, 68, 68, 0.2)",
+    color: "#f87171",
+    fontSize: "13px",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "16px",
+    lineHeight: 1.5,
   },
   loadingContainer: {
     minHeight: "100vh",
