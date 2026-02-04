@@ -6,6 +6,16 @@ import Link from 'next/link';
 import type { Article } from '@/lib/types/article';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
 
+function formatContent(text: string): string {
+  if (!text) return '';
+  const hasHtmlTags = /<[a-z][\s\S]*>/i.test(text);
+  if (hasHtmlTags) return text;
+  return text
+    .split('\n\n')
+    .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+    .join('');
+}
+
 export default function ArticlePage() {
   const params = useParams();
   const router = useRouter();
@@ -221,19 +231,96 @@ export default function ArticlePage() {
           )}
 
           <div
-            className="text-[#D1D5DB] prose prose-invert max-w-none"
+            className="article-content text-[#D1D5DB] max-w-none"
             style={{
               fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
               fontSize: '16px',
               lineHeight: '1.8em',
             }}
-          >
-            {article.content.split('\n').map((paragraph, index) => (
-              <p key={index} className="mb-4">
-                {paragraph}
-              </p>
-            ))}
-          </div>
+            dangerouslySetInnerHTML={{ __html: formatContent(article.content) }}
+          />
+
+          <style jsx global>{`
+            .article-content h1 {
+              font-size: 2em;
+              font-weight: 700;
+              margin-bottom: 0.5em;
+              margin-top: 1em;
+              color: #F3F4F6;
+            }
+            .article-content h2 {
+              font-size: 1.5em;
+              font-weight: 600;
+              margin-bottom: 0.5em;
+              margin-top: 1em;
+              color: #F3F4F6;
+            }
+            .article-content h3 {
+              font-size: 1.25em;
+              font-weight: 600;
+              margin-bottom: 0.5em;
+              margin-top: 1em;
+              color: #F3F4F6;
+            }
+            .article-content p {
+              margin-bottom: 1em;
+              line-height: 1.8;
+              color: #D1D5DB;
+            }
+            .article-content ul,
+            .article-content ol {
+              padding-left: 1.5em;
+              margin-bottom: 1em;
+            }
+            .article-content li {
+              margin-bottom: 0.5em;
+              color: #D1D5DB;
+            }
+            .article-content blockquote {
+              border-left: 3px solid #A2FE00;
+              padding-left: 1em;
+              margin-left: 0;
+              margin-bottom: 1em;
+              color: #9CA3AF;
+              font-style: italic;
+            }
+            .article-content code {
+              background-color: rgba(255, 255, 255, 0.1);
+              padding: 0.2em 0.4em;
+              border-radius: 4px;
+              font-family: monospace;
+              font-size: 0.9em;
+              color: #A2FE00;
+            }
+            .article-content pre {
+              background-color: rgba(0, 0, 0, 0.3);
+              padding: 1em;
+              border-radius: 8px;
+              margin-bottom: 1em;
+              overflow-x: auto;
+            }
+            .article-content pre code {
+              background-color: transparent;
+              padding: 0;
+              color: #D1D5DB;
+            }
+            .article-content a {
+              color: #A2FE00;
+              text-decoration: underline;
+              cursor: pointer;
+              transition: opacity 0.2s;
+            }
+            .article-content a:hover {
+              opacity: 0.8;
+            }
+            .article-content strong {
+              color: #F3F4F6;
+              font-weight: 600;
+            }
+            .article-content em {
+              font-style: italic;
+            }
+          `}</style>
         </article>
       </div>
     </div>

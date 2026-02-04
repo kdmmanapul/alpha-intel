@@ -422,7 +422,7 @@ export default function CoursePage() {
                 </button>
                 {showSortDropdown && (
                   <div
-                    className="absolute top-full left-0 mt-1 rounded-[10px] z-10 overflow-hidden min-w-[150px]"
+                    className="absolute top-full left-0 mt-1 rounded-[10px] z-50 overflow-hidden min-w-[150px]"
                     style={{
                       backgroundColor: 'rgba(20, 22, 20, 0.95)',
                       backdropFilter: 'blur(23px)',

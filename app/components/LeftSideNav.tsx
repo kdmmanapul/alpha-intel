@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -15,7 +14,6 @@ interface LeftSideNavProps {
 }
 
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
-  const [darkMode, setDarkMode] = useState(false);
   const { openModal, closeModal } = useModal();
   const { user, loading, signOut, isAdmin, hasCoursesAccess } = useAuthContext();
   const pathname = usePathname();
@@ -38,11 +36,6 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const isTradesList = pathname === '/trades';
   const isTradesCalendar = pathname === '/trades/calendar';
   const isTradesDashboard = pathname === '/trades/dashboard';
-
-  const handleDarkModeToggle = () => {
-    setDarkMode(!darkMode);
-    // You can add logic here to toggle theme
-  };
 
   const handleLinkClick = () => {
     if (onClose) {
@@ -805,50 +798,6 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
             </>
           )}
 
-          {/* Separator */}
-          <div
-            className="w-full"
-            style={{
-              height: "1px",
-              borderTop: "1px solid #212922",
-            }}
-          />
-
-          {/* Dark Mode Toggle */}
-          <div className="px-4 pt-2">
-            <div className="flex items-center justify-between">
-              <span
-                className="text-[#595959]"
-                style={{
-                  fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                  fontWeight: 500,
-                  fontSize: "14px",
-                  lineHeight: "1.71em",
-                }}>
-                Dark Mode
-              </span>
-              <button
-                onClick={handleDarkModeToggle}
-                className="relative w-[29px] h-[16px] rounded-full transition-colors flex items-center"
-                style={{
-                  background: darkMode
-                    ? "linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)"
-                    : "#2D2D2D",
-                  padding: "0 1.32px",
-                  justifyContent: darkMode ? "flex-end" : "flex-start",
-                }}>
-                <div
-                  className="rounded-full bg-[#090B09] transition-all"
-                  style={{
-                    width: "13.23px",
-                    height: "13.23px",
-                    boxShadow:
-                      "0px 4px 6px -2px rgba(0, 0, 0, 0.05), 0px 10px 15px -3px rgba(0, 0, 0, 0.1)",
-                  }}
-                />
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </aside>
