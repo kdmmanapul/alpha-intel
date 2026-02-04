@@ -222,7 +222,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   e.preventDefault();
                   openModal({
                     component: <RegisterModalContent onClose={closeModal} />,
-                    maxWidth: "440px",
+                    maxWidth: "540px",
                   });
                   if (onClose) {
                     onClose();

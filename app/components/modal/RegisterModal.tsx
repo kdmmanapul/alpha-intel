@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
@@ -10,16 +10,50 @@ import PrimaryButton from "../button/PrimaryButton";
 import { useModal } from "./ModalProvider";
 import LoginModalContent from "./LoginModal";
 import SuccessModalContent from "./SuccessModal";
-import { registerSchema, type RegisterFormData } from "@/lib/validations/auth";
+import Tooltip, { InfoIcon } from "../ui/Tooltip";
+import {
+  extendedRegisterSchema,
+  type ExtendedRegisterFormData,
+} from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
 
 interface RegisterModalContentProps {
   onClose: () => void;
 }
 
-export default function RegisterModalContent({ onClose }: RegisterModalContentProps) {
+function SectionHeader({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="text-xs font-medium uppercase tracking-wider text-gray-400 mb-3 font-space-grotesk">
+      {children}
+    </h3>
+  );
+}
+
+function ExternalLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-[#A2FE00] hover:text-[#8AE000] underline transition-colors"
+    >
+      {children}
+    </a>
+  );
+}
+
+export default function RegisterModalContent({
+  onClose,
+}: RegisterModalContentProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
+  const [showPasswordConfirmation, setShowPasswordConfirmation] =
+    useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const { openModal, closeModal } = useModal();
   const supabase = createClient();
@@ -27,10 +61,19 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<RegisterFormData>({
-    resolver: zodResolver(registerSchema),
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<ExtendedRegisterFormData>({
+    resolver: zodResolver(extendedRegisterSchema),
   });
+
+  const handleBeforeClose = useCallback(() => {
+    if (isDirty) {
+      return window.confirm(
+        "You have unsaved changes. Are you sure you want to close?"
+      );
+    }
+    return true;
+  }, [isDirty]);
 
   const handleDiscordLogin = async () => {
     if (!supabase) {
@@ -51,7 +94,7 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
     }
   };
 
-  const onSubmit = async (data: RegisterFormData) => {
+  const onSubmit = async (data: ExtendedRegisterFormData) => {
     if (!supabase) {
       setAuthError("Authentication is not configured");
       return;
@@ -63,8 +106,12 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
       password: data.password,
       options: {
         data: {
-          name: data.name,
-          full_name: data.name,
+          discord_name: data.discordName,
+          discord_user_id: data.discordUserId,
+          telegram_name: data.telegramName,
+          x_link: data.xLink || null,
+          facebook_link: data.facebookLink || null,
+          mexc_uid: data.mexcUid || null,
         },
       },
     });
@@ -87,11 +134,18 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
     });
   };
 
+  const handleOpenModal = useCallback(() => {
+    onClose();
+    openModal({
+      component: <LoginModalContent onClose={closeModal} />,
+      maxWidth: "440px",
+    });
+  }, [onClose, openModal, closeModal]);
+
   return (
     <>
-      {/* Logo and Title */}
       <div className="mb-[20px] text-center">
-        <div className="flex items-center flex-col justify-center ">
+        <div className="flex items-center flex-col justify-center">
           <Image
             src="/images/ai_mini_logo.png"
             alt="AI Alpha Intel Logo"
@@ -99,119 +153,116 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
             height={22}
             className="object-contain w-[42px] h-auto mb-[18px]"
           />
-          <span className=" text-2xl font-bold text-center font-space-grotesk text-[#F3F4F6]">
+          <span className="text-2xl font-bold text-center font-space-grotesk text-[#F3F4F6]">
             Create Account
           </span>
         </div>
       </div>
 
-      {/* Discord OAuth Button */}
       <button
         type="button"
         onClick={handleDiscordLogin}
         disabled={isSubmitting}
-        className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] transition-colors text-white font-medium text-sm disabled:opacity-50 mb-4">
+        className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] transition-colors text-white font-medium text-sm disabled:opacity-50 mb-4"
+      >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <path d="M20.317 4.369a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037 19.736 19.736 0 00-4.885 1.515.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.027c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.009c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028z" />
         </svg>
         Continue with Discord
       </button>
 
-      {/* Divider */}
       <div className="flex items-center gap-4 mb-4">
         <div className="flex-1 h-px bg-gray-700"></div>
         <span className="text-sm text-gray-400">or</span>
         <div className="flex-1 h-px bg-gray-700"></div>
       </div>
 
-      {/* Auth Error */}
       {authError && (
         <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
           {authError}
         </div>
       )}
 
-      {/* Register Form */}
-      <form onSubmit={handleSubmit(onSubmit)}>
-        {/* Name Field */}
-        <Input
-          type="text"
-          id="name"
-          placeholder="Name"
-          register={register("name")}
-          error={errors.name}
-          className="mb-[16px]"
-        />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <div>
+          <SectionHeader>Login Credentials</SectionHeader>
+          <p className="text-xs text-gray-400 mb-3 -mt-1">
+            These will be used to sign in to your account
+          </p>
 
-        {/* Email Field */}
-        <Input
-          type="email"
-          id="email"
-          placeholder="Email"
-          register={register("email")}
-          error={errors.email}
-          className="mb-[16px]"
-        />
+          <Input
+            type="email"
+            id="email"
+            placeholder="Email Address *"
+            register={register("email")}
+            error={errors.email}
+            className="mb-3"
+          />
 
-        {/* Password Field */}
-        <div className="mb-[16px]">
-          <div className="relative">
-            <Input
-              type={showPassword ? "text" : "password"}
-              id="password"
-              placeholder="Password"
-              register={register("password")}
-              error={errors.password}
-              className="pr-12"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
-              aria-label={showPassword ? "Hide password" : "Show password"}>
-              {showPassword ? (
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                  <line x1="1" y1="1" x2="23" y2="23"></line>
-                </svg>
-              ) : (
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              )}
-            </button>
+          <div className="mb-3">
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                id="password"
+                placeholder="Password *"
+                register={register("password")}
+                error={errors.password}
+                className="pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                ) : (
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* Password Confirmation Field */}
-        <div className="mb-[16px]">
           <div className="relative">
             <Input
               type={showPasswordConfirmation ? "text" : "password"}
               id="confirmPassword"
-              placeholder="Password Confirmation"
+              placeholder="Confirm Password *"
               register={register("confirmPassword")}
               error={errors.confirmPassword}
               className="pr-12"
             />
             <button
               type="button"
-              onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
+              onClick={() =>
+                setShowPasswordConfirmation(!showPasswordConfirmation)
+              }
               className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
-              aria-label={showPasswordConfirmation ? "Hide password" : "Show password"}>
+              aria-label={
+                showPasswordConfirmation ? "Hide password" : "Show password"
+              }
+            >
               {showPasswordConfirmation ? (
                 <svg
                   width="20"
@@ -219,7 +270,8 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2">
+                  strokeWidth="2"
+                >
                   <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
@@ -230,7 +282,8 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2">
+                  strokeWidth="2"
+                >
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
@@ -239,17 +292,158 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
           </div>
         </div>
 
-        {/* Terms and Privacy Policy */}
-        <p className="text-sm font-space-grotesk text-[#9CA3AF] font-normal mb-[20px] text-center max-w-[200px] mx-auto">
+        <div>
+          <SectionHeader>Discord Information</SectionHeader>
+
+          <div className="mb-3">
+            <div className="flex items-center gap-2 mb-1.5">
+              <label className="text-sm text-gray-300 font-space-grotesk">
+                Discord Name *
+              </label>
+              <Tooltip
+                content="Your Discord username (without the #). You can find this in your Discord profile settings."
+                imageSrc="/images/tooltips/discord-username.png"
+                imageAlt="How to find your Discord username"
+                position="right"
+              >
+                <InfoIcon />
+              </Tooltip>
+            </div>
+            <Input
+              type="text"
+              id="discordName"
+              placeholder="username"
+              register={register("discordName")}
+              error={errors.discordName}
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <label className="text-sm text-gray-300 font-space-grotesk">
+                Discord User ID *
+              </label>
+              <Tooltip
+                content="Enable Developer Mode in Discord Settings → Advanced, then right-click your profile and select 'Copy User ID'."
+                imageSrc="/images/tooltips/discord-userid.png"
+                imageAlt="How to copy your Discord User ID"
+                position="right"
+              >
+                <InfoIcon />
+              </Tooltip>
+            </div>
+            <Input
+              type="text"
+              id="discordUserId"
+              placeholder="123456789012345678"
+              register={register("discordUserId")}
+              error={errors.discordUserId}
+            />
+          </div>
+        </div>
+
+        <div>
+          <SectionHeader>Contact</SectionHeader>
+          <Input
+            type="text"
+            id="telegramName"
+            placeholder="Telegram Name *"
+            register={register("telegramName")}
+            error={errors.telegramName}
+          />
+        </div>
+
+        <div>
+          <SectionHeader>Social Media</SectionHeader>
+
+          <div className="mb-4">
+            <p className="text-xs text-gray-400 mb-2">
+              Follow us on X (Twitter):
+            </p>
+            <div className="flex flex-wrap gap-2 mb-3 text-xs">
+              <ExternalLink href="https://x.com/AlphaIntelMedia">
+                @AlphaIntelMedia
+              </ExternalLink>
+              <span className="text-gray-600">|</span>
+              <ExternalLink href="https://x.com/ZygfridS">
+                @ZygfridS
+              </ExternalLink>
+              <span className="text-gray-600">|</span>
+              <ExternalLink href="https://x.com/PancakeSyrupNFT">
+                @PancakeSyrupNFT
+              </ExternalLink>
+            </div>
+            <Input
+              type="text"
+              id="xLink"
+              placeholder="Your X (Twitter) Profile URL (optional)"
+              register={register("xLink")}
+              error={errors.xLink}
+            />
+          </div>
+
+          <div>
+            <p className="text-xs text-gray-400 mb-2">Follow us on socials:</p>
+            <div className="flex flex-wrap gap-2 mb-3 text-xs">
+              <ExternalLink href="https://facebook.com/AlphaIntelMedia">
+                Facebook
+              </ExternalLink>
+              <span className="text-gray-600">|</span>
+              <ExternalLink href="https://www.instagram.com/alphaintelmedia/">
+                Instagram
+              </ExternalLink>
+              <span className="text-gray-600">|</span>
+              <ExternalLink href="https://www.tiktok.com/@alphaintelmedia">
+                TikTok
+              </ExternalLink>
+            </div>
+            <Input
+              type="text"
+              id="facebookLink"
+              placeholder="Your Facebook/Instagram/TikTok URL (optional)"
+              register={register("facebookLink")}
+              error={errors.facebookLink}
+            />
+          </div>
+        </div>
+
+        <div>
+          <SectionHeader>Trading</SectionHeader>
+
+          <div className="mb-4">
+            <p className="text-xs text-gray-400 mb-2">
+              Don&apos;t have a MEXC account?{" "}
+              <ExternalLink href="https://www.mexc.co/acquisition/custom-sign-up?shareCode=mexc-3SqjB">
+                Register here
+              </ExternalLink>
+            </p>
+            <Input
+              type="text"
+              id="mexcUid"
+              placeholder='MEXC UID or "UID - REFERRER" (optional)'
+              register={register("mexcUid")}
+              error={errors.mexcUid}
+            />
+            <p className="text-xs text-gray-500 mt-1.5">
+              Format: &quot;12345678&quot; or &quot;12345678 - YourReferrer&quot;
+            </p>
+          </div>
+
+        </div>
+
+        <p className="text-sm font-space-grotesk text-[#9CA3AF] font-normal text-center max-w-[280px] mx-auto">
           By signing up, you agree to our{" "}
           <Link
             href="/terms"
             className="hover:text-decoration-none underline"
             onClick={(e) => {
               e.preventDefault();
-              onClose();
-              window.location.href = "/terms";
-            }}>
+              if (handleBeforeClose()) {
+                onClose();
+                window.location.href = "/terms";
+              }
+            }}
+          >
             Terms
           </Link>{" "}
           and{" "}
@@ -258,33 +452,38 @@ export default function RegisterModalContent({ onClose }: RegisterModalContentPr
             className="hover:text-decoration-none underline"
             onClick={(e) => {
               e.preventDefault();
-              onClose();
-              window.location.href = "/privacy";
-            }}>
+              if (handleBeforeClose()) {
+                onClose();
+                window.location.href = "/privacy";
+              }
+            }}
+          >
             Privacy Policy
           </Link>
           .
         </p>
 
-        {/* Sign Up Button */}
         <PrimaryButton type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Creating Account..." : "Sign Up"}
         </PrimaryButton>
       </form>
 
-      {/* Log In Link */}
       <p className="mt-[20px] text-center text-sm font-space-grotesk text-[#9CA3AF] font-normal">
         Already have an account?{" "}
         <button
           onClick={(e) => {
             e.preventDefault();
-            onClose();
-            openModal({ component: <LoginModalContent onClose={closeModal} />, maxWidth: "440px" });
+            if (handleBeforeClose()) {
+              handleOpenModal();
+            }
           }}
-          className="ml-1.5 font-medium hover:text-decoration-none text-[#A2FF00] underline">
+          className="ml-1.5 font-medium hover:text-decoration-none text-[#A2FF00] underline"
+        >
           Log in
         </button>
       </p>
     </>
   );
 }
+
+export { type RegisterModalContentProps };

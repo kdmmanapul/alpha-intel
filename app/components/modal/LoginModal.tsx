@@ -211,7 +211,7 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
             onClose();
             openModal({
               component: <RegisterModalContent onClose={closeModal} />,
-              maxWidth: "440px",
+              maxWidth: "540px",
             });
           }}
           className="ml-1.5 font-medium hover:text-decoration-none text-[#A2FF00] underline">
