@@ -6,6 +6,7 @@ import Modal from "./Modal";
 export interface OpenModalOptions {
   component: ReactNode;
   maxWidth?: string;
+  onBeforeClose?: () => boolean;
 }
 
 interface ModalContextType {
@@ -28,9 +29,10 @@ export function ModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [content, setContent] = useState<ReactNode>(null);
   const [maxWidth, setMaxWidth] = useState<string>("440px");
+  const [onBeforeClose, setOnBeforeClose] = useState<(() => boolean) | undefined>(undefined);
   const clearContentTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const openModal = ({ component, maxWidth: modalMaxWidth = "440px" }: OpenModalOptions) => {
+  const openModal = ({ component, maxWidth: modalMaxWidth = "440px", onBeforeClose: beforeClose }: OpenModalOptions) => {
     if (clearContentTimeoutRef.current) {
       clearTimeout(clearContentTimeoutRef.current);
       clearContentTimeoutRef.current = null;
@@ -38,11 +40,13 @@ export function ModalProvider({ children }: { children: ReactNode }) {
 
     setContent(component);
     setMaxWidth(modalMaxWidth);
+    setOnBeforeClose(() => beforeClose);
     setIsOpen(true);
   };
 
   const closeModal = () => {
     setIsOpen(false);
+    setOnBeforeClose(undefined);
 
     clearContentTimeoutRef.current = setTimeout(() => {
       setContent(null);
@@ -58,7 +62,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
         isOpen,
       }}>
       {children}
-      <Modal isOpen={isOpen} onClose={closeModal} maxWidth={maxWidth}>
+      <Modal isOpen={isOpen} onClose={closeModal} onBeforeClose={onBeforeClose} maxWidth={maxWidth}>
         {content}
       </Modal>
     </ModalContext.Provider>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import GradientBorder from "../ui/GradientBorder";
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onBeforeClose?: () => boolean;
   children: React.ReactNode;
   title?: string;
   maxWidth?: string;
@@ -15,11 +16,22 @@ interface ModalProps {
 export default function Modal({
   isOpen,
   onClose,
+  onBeforeClose,
   children,
   title,
   maxWidth = "440px",
 }: ModalProps) {
   const [isAnimating, setIsAnimating] = useState(false);
+
+  const handleClose = useCallback(() => {
+    if (onBeforeClose) {
+      const shouldClose = onBeforeClose();
+      if (!shouldClose) {
+        return;
+      }
+    }
+    onClose();
+  }, [onBeforeClose, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -43,12 +55,12 @@ export default function Modal({
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
-        onClose();
+        handleClose();
       }
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
+  }, [isOpen, handleClose]);
 
   return (
     <AnimatePresence>
@@ -66,7 +78,7 @@ export default function Modal({
               backdropFilter: "blur(8px)",
               WebkitBackdropFilter: "blur(8px)",
             }}
-            onClick={onClose}
+            onClick={handleClose}
           />
 
           {/* Modal Container */}
@@ -93,7 +105,7 @@ export default function Modal({
                 }}
               >
                 <div
-                  className="w-full h-full rounded-t-2xl p-5 overflow-y-auto"
+                  className="w-full h-full rounded-t-2xl p-5 overflow-y-auto custom-scrollbar"
                   style={{
                     background: "linear-gradient(145deg, rgba(32, 34, 32, 0.98) 0%, rgba(20, 22, 20, 0.98) 100%)",
                     maxHeight: "90vh",
@@ -102,7 +114,7 @@ export default function Modal({
                   }}
                 >
                   <button
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors z-10 w-8 h-8 flex items-center justify-center rounded-full"
                     style={{
                       background: "rgba(255, 255, 255, 0.08)",
@@ -167,13 +179,14 @@ export default function Modal({
 
               <GradientBorder borderWidth="1.5px" className="w-full">
                 <div
-                  className="w-full h-full rounded-lg p-5 relative"
+                  className="w-full h-full rounded-lg p-5 relative overflow-y-auto custom-scrollbar"
                   style={{
                     background: "linear-gradient(145deg, rgba(32, 34, 32, 0.98) 0%, rgba(20, 22, 20, 0.98) 100%)",
                     backdropFilter: "blur(30px)",
                     WebkitBackdropFilter: "blur(30px)",
                     boxShadow:
                       "0px 20px 60px rgba(0, 0, 0, 0.5), 0px 8px 24px rgba(0, 0, 0, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.05)",
+                    maxHeight: "85vh",
                   }}
                 >
                   {/* Inner highlight */}
@@ -185,7 +198,7 @@ export default function Modal({
                   />
 
                   <motion.button
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-full z-10"
                     style={{
                       background: "rgba(255, 255, 255, 0.06)",

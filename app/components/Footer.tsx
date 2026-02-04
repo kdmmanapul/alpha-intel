@@ -2,6 +2,17 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import { FaFacebookF, FaInstagram, FaTiktok, FaDiscord, FaTelegramPlane } from 'react-icons/fa';
+import { FaXTwitter } from 'react-icons/fa6';
+
+const socialLinks = [
+  { href: 'https://www.facebook.com/AlphaIntelMedia', icon: FaFacebookF, label: 'Facebook' },
+  { href: 'https://www.instagram.com/AlphaIntelMedia', icon: FaInstagram, label: 'Instagram' },
+  { href: 'https://x.com/AlphaIntelMedia', icon: FaXTwitter, label: 'X' },
+  { href: 'https://www.tiktok.com/@alphaintelmedia', icon: FaTiktok, label: 'TikTok' },
+  { href: 'https://discord.com/invite/alphaintel', icon: FaDiscord, label: 'Discord' },
+  { href: 'https://t.me/alphaintelpublic', icon: FaTelegramPlane, label: 'Telegram' },
+];
 
 export default function Footer() {
   return (
@@ -119,13 +130,20 @@ export default function Footer() {
           </div>
 
           {/* Social Media Section */}
-          <div className="flex gap-6">
-            <Image
-              src="/social-media-icons.svg"
-              alt="Social Media Icons"
-              width={220}
-              height={42}
-            />
+          <div className="flex gap-4">
+            {socialLinks.map(({ href, icon: Icon, label }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label}
+                className="flex items-center justify-center w-8 h-8 rounded-full hover:opacity-80 transition-opacity"
+                style={{ backgroundColor: '#1A1D1A' }}
+              >
+                <Icon size={16} color="#9CA3AF" />
+              </a>
+            ))}
           </div>
 
           {/* Divider Line */}

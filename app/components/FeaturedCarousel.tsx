@@ -21,7 +21,7 @@ interface FeaturedCarouselProps {
 function SkeletonCard({ isActive }: { isActive: boolean }) {
   return (
     <motion.div
-      className="shrink-0 w-[400px] h-[280px] sm:h-[300px] rounded-[14px] overflow-hidden relative"
+      className="shrink-0 w-[280px] sm:w-[350px] md:w-[400px] h-[240px] sm:h-[280px] md:h-[300px] rounded-[14px] overflow-hidden relative"
       animate={{
         scale: isActive ? 1 : 0.92,
         opacity: isActive ? 1 : 0.6,
@@ -196,7 +196,7 @@ export default function FeaturedCarousel({ articles, loading = false }: Featured
           }}
         >
           {/* Left spacer for centering first card */}
-          <div className="shrink-0" style={{ width: 'calc(50% - 200px)' }} />
+          <div className="shrink-0 w-[calc(50%-140px)] sm:w-[calc(50%-175px)] md:w-[calc(50%-200px)]" />
           {loading ? (
             [0, 1, 2, 3, 4].map((index) => (
               <SkeletonCard key={`skeleton-${index}`} isActive={index === 2} />
@@ -210,7 +210,7 @@ export default function FeaturedCarousel({ articles, loading = false }: Featured
                   key={article.id}
                   data-card-index={index}
                   onClick={() => scrollToCard(index)}
-                  className="shrink-0 w-[400px] h-[280px] sm:h-[300px] rounded-[14px] overflow-hidden relative cursor-pointer"
+                  className="shrink-0 w-[280px] sm:w-[350px] md:w-[400px] h-[240px] sm:h-[280px] md:h-[300px] rounded-[14px] overflow-hidden relative cursor-pointer"
                   animate={{
                     scale: isActive ? 1 : 0.92,
                     opacity: isActive ? 1 : 0.6,
@@ -276,7 +276,7 @@ export default function FeaturedCarousel({ articles, loading = false }: Featured
             })
           )}
           {/* Right spacer for centering last card */}
-          <div className="shrink-0" style={{ width: 'calc(50% - 200px)' }} />
+          <div className="shrink-0 w-[calc(50%-140px)] sm:w-[calc(50%-175px)] md:w-[calc(50%-200px)]" />
         </div>
 
         {/* Dots */}

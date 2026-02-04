@@ -368,6 +368,34 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   display: none;
 }
 
+/* ========================================
+   CUSTOM SCROLLBAR
+   ======================================== */
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(162, 254, 0, 0.3) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(162, 254, 0, 0.4) 0%, rgba(0, 139, 1, 0.3) 100%);
+  border-radius: 3px;
+  border: 1px solid rgba(162, 254, 0, 0.2);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(162, 254, 0, 0.6) 0%, rgba(0, 139, 1, 0.5) 100%);
+}
+
 /* Fragment animations */
 @keyframes fragmentFadeIn {
   from {

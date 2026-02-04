@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useCallback } from "react";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
+import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
+
+const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
+
 import {
   TradeCalendarGrid,
   CalendarDaySheet,
@@ -12,33 +15,22 @@ import {
 } from "@/app/components/trades";
 import { useTrades } from "@/lib/hooks/useTrades";
 import { useTradeCalendar, type CalendarDay } from "@/lib/hooks/useTradeCalendar";
+import { createClient } from "@/lib/supabase/client";
 import type { Trade, TradeFormData } from "@/lib/types/trade";
 
 type ViewMode = "pnl" | "count";
 
 export default function CalendarPage() {
-  const router = useRouter();
-  const { loading: authLoading, hasCoursesAccess } = useAuthContext();
+  const { loading: authLoading, hasCoursesAccess, user } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const { trades, isLoading, addTrade } = useTrades();
+  const supabase = createClient();
 
-  useEffect(() => {
-    if (!authLoading && !hasCoursesAccess) {
-      router.push("/no-access");
-    }
-  }, [authLoading, hasCoursesAccess, router]);
+  // Check if user has Discord connected
+  const hasDiscordConnected = user?.identities?.some(
+    (identity) => identity.provider === "discord"
+  ) ?? false;
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen px-4 lg:px-6 py-6">
-        <CalendarSkeleton />
-      </div>
-    );
-  }
-
-  if (!hasCoursesAccess) {
-    return null;
-  }
   const {
     currentDate,
     calendarMonth,
@@ -72,6 +64,54 @@ export default function CalendarPage() {
       maxWidth: "700px",
     });
   }, [openModal, closeModal, addTrade]);
+
+  const handleConnectDiscord = async () => {
+    if (!supabase) return;
+
+    await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/trades/calendar`,
+        scopes: "identify email guilds.members.read",
+      },
+    });
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen px-4 lg:px-6 py-6">
+        <CalendarSkeleton />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AccessRestrictionBanner
+        title="Login Required"
+        message="Please log in to access the Calendar. You'll need a verified account to view your trade history."
+        actionLabel="Connect with Discord"
+        onAction={handleConnectDiscord}
+      />
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return (
+      <AccessRestrictionBanner
+        title="Account Verification Required"
+        message={
+          hasDiscordConnected
+            ? "Your Discord account is connected but you don't have the required Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "The Calendar is only available to verified users. Please connect your Discord account and ensure you have the Verified role in our Discord server."
+        }
+        actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
+        onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
+        actionHref={hasDiscordConnected ? DISCORD_INVITE_URL : undefined}
+        showSyncHelp={hasDiscordConnected}
+      />
+    );
+  }
 
   if (isLoading) {
     return (

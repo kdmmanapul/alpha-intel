@@ -5,7 +5,7 @@ export async function GET() {
   const supabase = await createClient();
 
   if (!supabase) {
-    return NextResponse.json({ role: null });
+    return NextResponse.json({ role: null, discordRoles: [] });
   }
 
   const {
@@ -13,16 +13,17 @@ export async function GET() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ role: null });
+    return NextResponse.json({ role: null, discordRoles: [] });
   }
 
-  console.log("User ID: ", user.id);
-
-  const { data: roleData, error } = await supabase
+  const { data: roleData } = await supabase
     .from("user_roles")
-    .select("role")
+    .select("role, discord_roles")
     .eq("user_id", user.id)
     .single();
 
-  return NextResponse.json({ role: roleData?.role || "user" });
+  return NextResponse.json({
+    role: roleData?.role || "user",
+    discordRoles: roleData?.discord_roles || [],
+  });
 }

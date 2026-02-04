@@ -46,10 +46,18 @@ export function useAuth() {
     }
   }, [supabase]);
 
+  const refreshSession = useCallback(async () => {
+    if (supabase) {
+      const { data: { user: refreshedUser } } = await supabase.auth.getUser();
+      setUser(refreshedUser);
+    }
+  }, [supabase]);
+
   return {
     user,
     session,
     loading,
     signOut,
+    refreshSession,
   };
 }

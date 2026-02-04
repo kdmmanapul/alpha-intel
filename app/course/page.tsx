@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import type { Course } from '@/lib/types/course';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
+import AccessRestrictionBanner from '@/app/components/ui/AccessRestrictionBanner';
+import { createClient } from '@/lib/supabase/client';
 
 const categories = [
   { id: 'all', label: 'All' },
@@ -25,9 +26,16 @@ const levels = [
   { id: 'Advanced', label: 'Advanced' },
 ];
 
+const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
+
 export default function CoursePage() {
-  const { isAdmin, hasCoursesAccess, loading: authLoading } = useAuthContext();
-  const router = useRouter();
+  const { isAdmin, hasCoursesAccess, loading: authLoading, user } = useAuthContext();
+  const supabase = createClient();
+
+  // Check if user has Discord connected
+  const hasDiscordConnected = user?.identities?.some(
+    (identity) => identity.provider === "discord"
+  ) ?? false;
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
@@ -38,12 +46,6 @@ export default function CoursePage() {
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   const ITEMS_PER_PAGE = 9;
-
-  useEffect(() => {
-    if (!authLoading && !hasCoursesAccess) {
-      router.push('/no-access');
-    }
-  }, [authLoading, hasCoursesAccess, router]);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -190,11 +192,51 @@ export default function CoursePage() {
     });
   };
 
-  if (authLoading || loading || !hasCoursesAccess) {
+  const handleConnectDiscord = async () => {
+    if (!supabase) return;
+
+    await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/course`,
+        scopes: "identify email guilds.members.read",
+      },
+    });
+  };
+
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#141614' }}>
         <div className="text-white">{authLoading ? 'Checking access...' : 'Loading courses...'}</div>
       </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AccessRestrictionBanner
+        title="Login Required"
+        message="Please log in to access the courses section. You'll need a verified account to view course content."
+        actionLabel="Connect with Discord"
+        onAction={handleConnectDiscord}
+      />
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return (
+      <AccessRestrictionBanner
+        title="Account Verification Required"
+        message={
+          hasDiscordConnected
+            ? "Your Discord account is connected but you don't have the required Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "This content is only available to verified users. Please connect your Discord account and ensure you have the Verified role in our Discord server to access courses."
+        }
+        actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
+        onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
+        actionHref={hasDiscordConnected ? DISCORD_INVITE_URL : undefined}
+        showSyncHelp={hasDiscordConnected}
+      />
     );
   }
 

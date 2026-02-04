@@ -13,6 +13,21 @@ interface LeftSideNavProps {
   onClose?: () => void;
 }
 
+function LockIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      style={{ opacity: 0.6 }}
+    >
+      <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" />
+    </svg>
+  );
+}
+
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const { openModal, closeModal } = useModal();
   const { user, loading, signOut, isAdmin, hasCoursesAccess } = useAuthContext();
@@ -31,6 +46,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
 
   const isNetworkActive = pathname === '/network';
   const isNetworkAdminActive = pathname.startsWith('/admin/network');
+  const isProfileActive = pathname === '/profile';
 
   const isTradesActive = pathname.startsWith('/trades');
   const isTradesList = pathname === '/trades';
@@ -118,6 +134,32 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   </p>
                 </div>
               </div>
+
+              {/* My Profile Link */}
+              <Link
+                href="/profile"
+                onClick={handleLinkClick}
+                className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center mb-2"
+                style={{
+                  border: isProfileActive ? "1px solid rgba(162, 254, 0, 0.4)" : "1px solid rgba(255, 255, 255, 0.1)",
+                  padding: "8px 20px",
+                  height: "36px",
+                  background: isProfileActive ? "rgba(162, 254, 0, 0.1)" : "rgba(255, 255, 255, 0.05)",
+                  transition: "all 0.2s ease",
+                }}>
+                <span
+                  className="relative z-10"
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "1.7142857142857142em",
+                    textAlign: "center",
+                    color: isProfileActive ? "#A2FE00" : "#D1D5DB",
+                  }}>
+                  My Profile
+                </span>
+              </Link>
 
               {/* Sign Out Button */}
               <button
@@ -222,7 +264,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   e.preventDefault();
                   openModal({
                     component: <RegisterModalContent onClose={closeModal} />,
-                    maxWidth: "440px",
+                    maxWidth: "540px",
                   });
                   if (onClose) {
                     onClose();
@@ -316,48 +358,6 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
             </span>
           </Link>
 
-          {/* Navigation List */}
-          <Link
-            href="/research"
-            onClick={handleLinkClick}
-            className="flex items-center px-[18px] relative group"
-            style={{
-              height: "40px",
-              backgroundColor: isActive('/research') ? "rgba(255, 255, 255, 0.08)" : "transparent",
-              backdropFilter: isActive('/research') ? "blur(23px)" : "none",
-              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-            }}>
-            <motion.div
-              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{
-                height: isActive('/research') ? "60%" : 0,
-                opacity: isActive('/research') ? 1 : 0,
-              }}
-              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-              style={{
-                background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
-                boxShadow: isActive('/research') ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
-              }}
-            />
-            <div
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-              style={{
-                background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
-              }}
-            />
-            <span
-              className={`relative z-10 transition-colors duration-200 ${isActive('/research') ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
-              style={{
-                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                fontWeight: 500,
-                fontSize: "14px",
-                lineHeight: "1.71em",
-              }}>
-              Research
-            </span>
-          </Link>
-
           {/* Trade Logs Section - Only visible when logged in */}
           {user && (
             <>
@@ -391,7 +391,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   }}
                 />
                 <span
-                  className={`relative z-10 transition-colors duration-200 ${isTradesActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                  className={`relative z-10 transition-colors duration-200 flex items-center gap-2 ${isTradesActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
                   style={{
                     fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                     fontWeight: 500,
@@ -399,6 +399,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                     lineHeight: "1.71em",
                   }}>
                   Trade Logs
+                  {!hasCoursesAccess && <LockIcon />}
                 </span>
               </Link>
 
@@ -493,7 +494,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
             </>
           )}
 
-          {hasCoursesAccess && (
+          {user && (
             <Link
               href="/course"
               onClick={handleLinkClick}
@@ -524,7 +525,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 }}
               />
               <span
-                className={`relative z-10 transition-colors duration-200 ${isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                className={`relative z-10 transition-colors duration-200 flex items-center gap-2 ${isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
                 style={{
                   fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                   fontWeight: 500,
@@ -532,51 +533,10 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   lineHeight: "1.71em",
                 }}>
                 Course
+                {!hasCoursesAccess && <LockIcon />}
               </span>
             </Link>
           )}
-
-          {/* Real Estate Link */}
-          <Link
-            href="/real-estate"
-            onClick={handleLinkClick}
-            className="flex items-center px-[18px] relative group"
-            style={{
-              height: "40px",
-              backgroundColor: isRealEstatePublicActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
-              backdropFilter: isRealEstatePublicActive ? "blur(23px)" : "none",
-              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-            }}>
-            <motion.div
-              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{
-                height: isRealEstatePublicActive ? "60%" : 0,
-                opacity: isRealEstatePublicActive ? 1 : 0,
-              }}
-              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-              style={{
-                background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
-                boxShadow: isRealEstatePublicActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
-              }}
-            />
-            <div
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-              style={{
-                background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
-              }}
-            />
-            <span
-              className={`relative z-10 transition-colors duration-200 ${isRealEstatePublicActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
-              style={{
-                fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                fontWeight: 500,
-                fontSize: "14px",
-                lineHeight: "1.71em",
-              }}>
-              Real Estate
-            </span>
-          </Link>
 
           {/* Network Link */}
           <Link
