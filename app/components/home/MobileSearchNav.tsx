@@ -88,19 +88,6 @@ export default function MobileSearchNav({
             Browse Articles
           </Link>
           <Link
-            href="/research"
-            className="flex-1 flex items-center justify-center py-2.5 border-b-2 border-[#595959]"
-            style={{
-              fontFamily: FONT_FAMILY,
-              fontWeight: 500,
-              fontSize: "14px",
-              lineHeight: "1.71em",
-              color: "#595959",
-            }}
-          >
-            Research
-          </Link>
-          <Link
             href="/course"
             className="flex-1 flex items-center justify-center py-2.5 border-b-2 border-[#595959]"
             style={{

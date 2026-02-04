@@ -24,7 +24,7 @@ export const ROLE_HIERARCHY: UserRole[] = [
  */
 export function hasCoursesAccess(
   role: UserRole | string | null,
-  discordRoles: string[] = []
+  discordRoles: string[] = [],
 ): boolean {
   // Admins always have access
   if (role === UserRole.ADMIN || role === UserRole.SUPER_ADMIN) {
@@ -33,7 +33,7 @@ export function hasCoursesAccess(
 
   // Check if user has any verified Discord role
   return discordRoles.some((discordRole) =>
-    VERIFIED_DISCORD_ROLE_IDS.includes(discordRole)
+    VERIFIED_DISCORD_ROLE_IDS.includes(discordRole),
   );
 }
 
@@ -50,6 +50,6 @@ export function isSuperAdmin(role: UserRole | string | null): boolean {
  */
 export function hasVerifiedDiscordRole(discordRoles: string[] = []): boolean {
   return discordRoles.some((discordRole) =>
-    VERIFIED_DISCORD_ROLE_IDS.includes(discordRole)
+    VERIFIED_DISCORD_ROLE_IDS.includes(discordRole),
   );
 }
