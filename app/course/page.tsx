@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import type { Course } from '@/lib/types/course';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
+import AccessRestrictionBanner from '@/app/components/ui/AccessRestrictionBanner';
+import { createClient } from '@/lib/supabase/client';
 
 const categories = [
   { id: 'all', label: 'All' },
@@ -26,8 +27,8 @@ const levels = [
 ];
 
 export default function CoursePage() {
-  const { isAdmin, hasCoursesAccess, loading: authLoading } = useAuthContext();
-  const router = useRouter();
+  const { isAdmin, hasCoursesAccess, loading: authLoading, user } = useAuthContext();
+  const supabase = createClient();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
@@ -38,12 +39,6 @@ export default function CoursePage() {
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   const ITEMS_PER_PAGE = 9;
-
-  useEffect(() => {
-    if (!authLoading && !hasCoursesAccess) {
-      router.push('/no-access');
-    }
-  }, [authLoading, hasCoursesAccess, router]);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -190,11 +185,45 @@ export default function CoursePage() {
     });
   };
 
-  if (authLoading || loading || !hasCoursesAccess) {
+  const handleConnectDiscord = async () => {
+    if (!supabase) return;
+
+    await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/course`,
+        scopes: "identify email guilds.members.read",
+      },
+    });
+  };
+
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#141614' }}>
         <div className="text-white">{authLoading ? 'Checking access...' : 'Loading courses...'}</div>
       </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AccessRestrictionBanner
+        title="Login Required"
+        message="Please log in to access the courses section. You'll need a MEXC verified account to view course content."
+        actionLabel="Connect with Discord"
+        onAction={handleConnectDiscord}
+      />
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return (
+      <AccessRestrictionBanner
+        title="MEXC Verification Required"
+        message="This content is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server to access courses."
+        actionLabel="Connect Discord Account"
+        onAction={handleConnectDiscord}
+      />
     );
   }
 

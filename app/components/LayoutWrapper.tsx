@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import AnnouncementHeader from "./AnnouncementHeader";
 import NavigationHeader from "./NavigationHeader";
 import LeftSideNav from "./LeftSideNav";
 import Footer from "./Footer";
+import { useModal } from "./modal/ModalProvider";
+import { useAuthContext } from "./auth/AuthProvider";
+import CompleteProfileModalContent from "./modal/CompleteProfileModal";
 
 function AmbientBackground() {
   return (
@@ -77,7 +80,37 @@ function AmbientBackground() {
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { openModal, closeModal } = useModal();
+  const { user, loading: authLoading } = useAuthContext();
 
+  useEffect(() => {
+    const shouldCompleteProfile = searchParams.get('complete_profile') === 'true';
+
+    if (shouldCompleteProfile && user && !authLoading) {
+      const discordName = user.user_metadata?.full_name || "";
+      const discordIdentity = user.identities?.find(
+        (identity) => identity.provider === "discord"
+      );
+      const discordUserId = discordIdentity?.id || "";
+
+      openModal({
+        component: (
+          <CompleteProfileModalContent
+            onClose={() => {
+              closeModal();
+              const newUrl = pathname;
+              router.replace(newUrl);
+            }}
+            discordName={discordName}
+            discordUserId={discordUserId}
+          />
+        ),
+        maxWidth: "540px",
+      });
+    }
+  }, [searchParams, user, authLoading, openModal, closeModal, pathname, router]);
 
   // Pages where sidebar should not be shown
   const hideSidebarPages = [

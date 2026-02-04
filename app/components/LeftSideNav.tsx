@@ -13,6 +13,21 @@ interface LeftSideNavProps {
   onClose?: () => void;
 }
 
+function LockIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      style={{ opacity: 0.6 }}
+    >
+      <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" />
+    </svg>
+  );
+}
+
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const { openModal, closeModal } = useModal();
   const { user, loading, signOut, isAdmin, hasCoursesAccess } = useAuthContext();
@@ -31,6 +46,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
 
   const isNetworkActive = pathname === '/network';
   const isNetworkAdminActive = pathname.startsWith('/admin/network');
+  const isProfileActive = pathname === '/profile';
 
   const isTradesActive = pathname.startsWith('/trades');
   const isTradesList = pathname === '/trades';
@@ -118,6 +134,32 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   </p>
                 </div>
               </div>
+
+              {/* My Profile Link */}
+              <Link
+                href="/profile"
+                onClick={handleLinkClick}
+                className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center mb-2"
+                style={{
+                  border: isProfileActive ? "1px solid rgba(162, 254, 0, 0.4)" : "1px solid rgba(255, 255, 255, 0.1)",
+                  padding: "8px 20px",
+                  height: "36px",
+                  background: isProfileActive ? "rgba(162, 254, 0, 0.1)" : "rgba(255, 255, 255, 0.05)",
+                  transition: "all 0.2s ease",
+                }}>
+                <span
+                  className="relative z-10"
+                  style={{
+                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "1.7142857142857142em",
+                    textAlign: "center",
+                    color: isProfileActive ? "#A2FE00" : "#D1D5DB",
+                  }}>
+                  My Profile
+                </span>
+              </Link>
 
               {/* Sign Out Button */}
               <button
@@ -391,7 +433,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   }}
                 />
                 <span
-                  className={`relative z-10 transition-colors duration-200 ${isTradesActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                  className={`relative z-10 transition-colors duration-200 flex items-center gap-2 ${isTradesActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
                   style={{
                     fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                     fontWeight: 500,
@@ -399,6 +441,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                     lineHeight: "1.71em",
                   }}>
                   Trade Logs
+                  {!hasCoursesAccess && <LockIcon />}
                 </span>
               </Link>
 
@@ -493,7 +536,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
             </>
           )}
 
-          {hasCoursesAccess && (
+          {user && (
             <Link
               href="/course"
               onClick={handleLinkClick}
@@ -524,7 +567,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 }}
               />
               <span
-                className={`relative z-10 transition-colors duration-200 ${isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                className={`relative z-10 transition-colors duration-200 flex items-center gap-2 ${isCoursePublicActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
                 style={{
                   fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
                   fontWeight: 500,
@@ -532,6 +575,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   lineHeight: "1.71em",
                 }}>
                 Course
+                {!hasCoursesAccess && <LockIcon />}
               </span>
             </Link>
           )}

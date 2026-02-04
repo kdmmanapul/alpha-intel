@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
+import { createClient } from "@/lib/supabase/client";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
@@ -51,9 +52,9 @@ const defaultFilters: TradeFiltersType = {
 };
 
 export default function TradesPage() {
-  const router = useRouter();
-  const { loading: authLoading, hasCoursesAccess } = useAuthContext();
+  const { loading: authLoading, hasCoursesAccess, user } = useAuthContext();
   const { openModal, closeModal } = useModal();
+  const supabase = createClient();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState<SortField>("timeOfTrade");
@@ -81,12 +82,6 @@ export default function TradesPage() {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [deleteConfirmTrade, setDeleteConfirmTrade] = useState<Trade | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    if (!authLoading && !hasCoursesAccess) {
-      router.push("/no-access");
-    }
-  }, [authLoading, hasCoursesAccess, router]);
 
   useEffect(() => {
     if (filters.token && !metadata.uniqueTokens.includes(filters.token)) {
@@ -234,6 +229,18 @@ export default function TradesPage() {
     [openModal, closeModal]
   );
 
+  const handleConnectDiscord = async () => {
+    if (!supabase) return;
+
+    await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/trades`,
+        scopes: "identify email guilds.members.read",
+      },
+    });
+  };
+
   if (authLoading) {
     return (
       <div className="min-h-screen px-4 lg:px-6 py-6">
@@ -245,8 +252,26 @@ export default function TradesPage() {
     );
   }
 
+  if (!user) {
+    return (
+      <AccessRestrictionBanner
+        title="Login Required"
+        message="Please log in to access Trade Logs. You'll need a MEXC verified account to track your trades."
+        actionLabel="Connect with Discord"
+        onAction={handleConnectDiscord}
+      />
+    );
+  }
+
   if (!hasCoursesAccess) {
-    return null;
+    return (
+      <AccessRestrictionBanner
+        title="MEXC Verification Required"
+        message="Trade Logs is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
+        actionLabel="Connect Discord Account"
+        onAction={handleConnectDiscord}
+      />
+    );
   }
 
   return (

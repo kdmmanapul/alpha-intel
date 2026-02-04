@@ -101,7 +101,23 @@ export async function GET(request: Request) {
           console.warn("[Auth Callback] No provider_token available, skipping role sync");
         }
 
-        return NextResponse.redirect(`${origin}${next}`);
+        // Detect new user: Check if created_at is within last 10 seconds
+        const createdAt = new Date(data.session.user.created_at).getTime();
+        const now = Date.now();
+        const isNewUser = now - createdAt < 10000;
+        const hasCompletedProfile = data.session.user.user_metadata?.profile_completed === true;
+        const hasSkippedProfile = data.session.user.user_metadata?.profile_skipped === true;
+
+        // Only show profile completion for new OAuth users who haven't completed or skipped
+        const shouldCompleteProfile = isNewUser && !hasCompletedProfile && !hasSkippedProfile;
+
+        console.log("[Auth Callback] New user check:", { isNewUser, hasCompletedProfile, hasSkippedProfile, shouldCompleteProfile });
+
+        const redirectPath = shouldCompleteProfile
+          ? `${next}?complete_profile=true`
+          : next;
+
+        return NextResponse.redirect(`${origin}${redirectPath}`);
       }
     }
   }

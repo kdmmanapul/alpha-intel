@@ -1,0 +1,484 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { motion } from "framer-motion";
+import Input from "@/app/components/form/Input";
+import PrimaryButton from "@/app/components/button/PrimaryButton";
+import Tooltip, { InfoIcon } from "@/app/components/ui/Tooltip";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import {
+  profileUpdateSchema,
+  type ProfileUpdateFormData,
+} from "@/lib/validations/profile";
+import { createClient } from "@/lib/supabase/client";
+import { StyleSheet } from "@/lib/utils/styleSheet";
+
+function SectionHeader({ children }: { children: React.ReactNode }) {
+  return <h3 style={styles.sectionHeader}>{children}</h3>;
+}
+
+function RoleBadge({ role }: { role: string | null }) {
+  const getRoleBadgeStyle = () => {
+    switch (role) {
+      case "ADMIN":
+        return {
+          background: "linear-gradient(135deg, #EF4444 0%, #DC2626 100%)",
+          border: "1px solid rgba(239, 68, 68, 0.5)",
+          color: "#FFFFFF",
+        };
+      case "MEXC_VERIFIED":
+        return {
+          background: "linear-gradient(135deg, #A2FE00 0%, #008B01 100%)",
+          border: "1px solid rgba(162, 254, 0, 0.5)",
+          color: "#090B09",
+        };
+      default:
+        return {
+          background: "rgba(255, 255, 255, 0.1)",
+          border: "1px solid rgba(255, 255, 255, 0.2)",
+          color: "#9CA3AF",
+        };
+    }
+  };
+
+  const getRoleLabel = () => {
+    switch (role) {
+      case "ADMIN":
+        return "Admin";
+      case "MEXC_VERIFIED":
+        return "MEXC Verified";
+      default:
+        return "User";
+    }
+  };
+
+  return (
+    <span
+      style={{
+        ...styles.roleBadge,
+        ...getRoleBadgeStyle(),
+      }}
+    >
+      {getRoleLabel()}
+    </span>
+  );
+}
+
+export default function ProfilePage() {
+  const router = useRouter();
+  const { user, loading: authLoading, role } = useAuthContext();
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+  const supabase = createClient();
+
+  const isOAuthUser = user?.app_metadata?.provider === "discord";
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<ProfileUpdateFormData>({
+    resolver: zodResolver(profileUpdateSchema),
+    defaultValues: {
+      discordName: "",
+      discordUserId: "",
+      telegramName: "",
+      xLink: "",
+      facebookLink: "",
+      mexcUid: "",
+    },
+  });
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push("/");
+    }
+  }, [authLoading, user, router]);
+
+  useEffect(() => {
+    if (user?.user_metadata) {
+      const discordIdentity = user.identities?.find(
+        (identity) => identity.provider === "discord"
+      );
+      const discordIdFromIdentity = discordIdentity?.id || "";
+
+      reset({
+        discordName: user.user_metadata.discord_name || user.user_metadata.full_name || "",
+        discordUserId: user.user_metadata.discord_user_id || discordIdFromIdentity || "",
+        telegramName: user.user_metadata.telegram_name || "",
+        xLink: user.user_metadata.x_link || "",
+        facebookLink: user.user_metadata.facebook_link || "",
+        mexcUid: user.user_metadata.mexc_uid || "",
+      });
+    }
+  }, [user, reset]);
+
+  const onSubmit = async (data: ProfileUpdateFormData) => {
+    if (!supabase) {
+      setError("Authentication is not configured");
+      return;
+    }
+    setError(null);
+    setSuccess(false);
+
+    const updateData: Record<string, string | null | boolean> = {
+      discord_name: data.discordName || null,
+      discord_user_id: data.discordUserId || null,
+      telegram_name: data.telegramName || null,
+      x_link: data.xLink || null,
+      facebook_link: data.facebookLink || null,
+      mexc_uid: data.mexcUid || null,
+      profile_completed: true,
+    };
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      data: updateData,
+    });
+
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+
+    setSuccess(true);
+    setTimeout(() => setSuccess(false), 3000);
+  };
+
+  if (authLoading) {
+    return (
+      <div style={styles.loadingContainer}>
+        <div style={styles.loadingText}>Loading profile...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <div style={styles.container}>
+      <div style={styles.content}>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
+          <div style={styles.header}>
+            <h1 style={styles.title}>My Profile</h1>
+            <p style={styles.subtitle}>Manage your account settings and preferences</p>
+          </div>
+
+          {error && <div style={styles.errorBox}>{error}</div>}
+
+          {success && (
+            <div style={styles.successBox}>
+              Profile updated successfully!
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit(onSubmit)} style={styles.form}>
+            <div style={styles.card}>
+              <SectionHeader>Account Information</SectionHeader>
+
+              <div style={styles.readOnlyField}>
+                <label style={styles.readOnlyLabel}>Email</label>
+                <div style={styles.readOnlyValue}>
+                  {user.email}
+                  {isOAuthUser && (
+                    <span style={styles.oauthBadge}>
+                      <DiscordIcon />
+                      Discord
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div style={styles.readOnlyField}>
+                <label style={styles.readOnlyLabel}>Role</label>
+                <div style={styles.readOnlyValue}>
+                  <RoleBadge role={role} />
+                </div>
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <SectionHeader>Discord Information</SectionHeader>
+
+              <div style={styles.fieldWrapper}>
+                <div style={styles.labelRow}>
+                  <label style={styles.label}>Discord Name</label>
+                  <Tooltip
+                    content="Your Discord username (without the #)."
+                    position="right"
+                  >
+                    <InfoIcon />
+                  </Tooltip>
+                </div>
+                <Input
+                  type="text"
+                  id="discordName"
+                  placeholder="username"
+                  register={register("discordName")}
+                  error={errors.discordName}
+                />
+              </div>
+
+              <div style={styles.fieldWrapper}>
+                <div style={styles.labelRow}>
+                  <label style={styles.label}>Discord User ID</label>
+                  <Tooltip
+                    content="Enable Developer Mode in Discord Settings → Advanced, then right-click your profile and select 'Copy User ID'."
+                    position="right"
+                  >
+                    <InfoIcon />
+                  </Tooltip>
+                </div>
+                <Input
+                  type="text"
+                  id="discordUserId"
+                  placeholder="123456789012345678"
+                  register={register("discordUserId")}
+                  error={errors.discordUserId}
+                />
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <SectionHeader>Contact</SectionHeader>
+
+              <div style={styles.fieldWrapper}>
+                <label style={styles.label}>Telegram Name</label>
+                <Input
+                  type="text"
+                  id="telegramName"
+                  placeholder="@username"
+                  register={register("telegramName")}
+                  error={errors.telegramName}
+                />
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <SectionHeader>Social Media</SectionHeader>
+
+              <div style={styles.fieldWrapper}>
+                <label style={styles.label}>X (Twitter) Profile URL</label>
+                <Input
+                  type="text"
+                  id="xLink"
+                  placeholder="https://x.com/yourusername"
+                  register={register("xLink")}
+                  error={errors.xLink}
+                />
+              </div>
+
+              <div style={styles.fieldWrapper}>
+                <label style={styles.label}>Facebook/Instagram/TikTok URL</label>
+                <Input
+                  type="text"
+                  id="facebookLink"
+                  placeholder="https://facebook.com/yourusername"
+                  register={register("facebookLink")}
+                  error={errors.facebookLink}
+                />
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <SectionHeader>Trading</SectionHeader>
+
+              <div style={styles.fieldWrapper}>
+                <label style={styles.label}>MEXC UID</label>
+                <Input
+                  type="text"
+                  id="mexcUid"
+                  placeholder='12345678 or "12345678 - Referrer"'
+                  register={register("mexcUid")}
+                  error={errors.mexcUid}
+                />
+                <p style={styles.hint}>
+                  Don&apos;t have a MEXC account?{" "}
+                  <a
+                    href="https://www.mexc.co/acquisition/custom-sign-up?shareCode=mexc-3SqjB"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={styles.link}
+                  >
+                    Register here
+                  </a>
+                </p>
+              </div>
+            </div>
+
+            <div style={styles.buttonContainer}>
+              <PrimaryButton type="submit" disabled={isSubmitting || !isDirty}>
+                {isSubmitting ? "Saving..." : "Save Changes"}
+              </PrimaryButton>
+            </div>
+          </form>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+function DiscordIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M20.317 4.369a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037 19.736 19.736 0 00-4.885 1.515.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.027c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.009c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028z" />
+    </svg>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    minHeight: "100vh",
+    backgroundColor: "#141614",
+    padding: "30px",
+  },
+  content: {
+    maxWidth: "640px",
+    margin: "0 auto",
+  },
+  header: {
+    marginBottom: "32px",
+  },
+  title: {
+    fontSize: "28px",
+    fontWeight: 700,
+    color: "#F3F4F6",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "8px",
+  },
+  subtitle: {
+    fontSize: "14px",
+    color: "#9CA3AF",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  loadingContainer: {
+    minHeight: "100vh",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#141614",
+  },
+  loadingText: {
+    color: "#FFFFFF",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  errorBox: {
+    marginBottom: "20px",
+    padding: "12px 16px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(239, 68, 68, 0.1)",
+    border: "1px solid rgba(239, 68, 68, 0.2)",
+    color: "#f87171",
+    fontSize: "14px",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  successBox: {
+    marginBottom: "20px",
+    padding: "12px 16px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(162, 254, 0, 0.1)",
+    border: "1px solid rgba(162, 254, 0, 0.2)",
+    color: "#A2FE00",
+    fontSize: "14px",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  form: {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "24px",
+  },
+  card: {
+    padding: "24px",
+    borderRadius: "12px",
+    background:
+      "linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)",
+    border: "1px solid rgba(255, 255, 255, 0.08)",
+    backdropFilter: "blur(20px)",
+    WebkitBackdropFilter: "blur(20px)",
+  },
+  sectionHeader: {
+    fontSize: "12px",
+    fontWeight: 600,
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.08em",
+    color: "#9CA3AF",
+    marginBottom: "20px",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  readOnlyField: {
+    marginBottom: "16px",
+  },
+  readOnlyLabel: {
+    fontSize: "12px",
+    color: "#6B7280",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "4px",
+    display: "block",
+  },
+  readOnlyValue: {
+    fontSize: "14px",
+    color: "#F3F4F6",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    flexWrap: "wrap" as const,
+  },
+  oauthBadge: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
+    padding: "4px 8px",
+    borderRadius: "4px",
+    backgroundColor: "rgba(88, 101, 242, 0.2)",
+    border: "1px solid rgba(88, 101, 242, 0.3)",
+    color: "#5865F2",
+    fontSize: "11px",
+    fontWeight: 500,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  roleBadge: {
+    display: "inline-block",
+    padding: "4px 12px",
+    borderRadius: "6px",
+    fontSize: "12px",
+    fontWeight: 600,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  fieldWrapper: {
+    marginBottom: "16px",
+  },
+  labelRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    marginBottom: "6px",
+  },
+  label: {
+    fontSize: "14px",
+    color: "#D1D5DB",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  hint: {
+    fontSize: "12px",
+    color: "#6B7280",
+    marginTop: "8px",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  link: {
+    color: "#A2FE00",
+    textDecoration: "underline",
+  },
+  buttonContainer: {
+    maxWidth: "200px",
+  },
+});

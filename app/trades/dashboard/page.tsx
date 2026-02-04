@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useDashboardStats } from "@/lib/hooks/useDashboardStats";
+import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
+import { createClient } from "@/lib/supabase/client";
 import {
   PeriodFilter,
   KPIGrid,
@@ -17,15 +17,21 @@ import {
 } from "@/app/components/trades/dashboard";
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const { loading: authLoading, hasCoursesAccess } = useAuthContext();
+  const { loading: authLoading, hasCoursesAccess, user } = useAuthContext();
   const { stats, analytics, isLoading, period, setPeriod } = useDashboardStats();
+  const supabase = createClient();
 
-  useEffect(() => {
-    if (!authLoading && !hasCoursesAccess) {
-      router.push("/no-access");
-    }
-  }, [authLoading, hasCoursesAccess, router]);
+  const handleConnectDiscord = async () => {
+    if (!supabase) return;
+
+    await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/trades/dashboard`,
+        scopes: "identify email guilds.members.read",
+      },
+    });
+  };
 
   if (authLoading) {
     return (
@@ -35,8 +41,26 @@ export default function DashboardPage() {
     );
   }
 
+  if (!user) {
+    return (
+      <AccessRestrictionBanner
+        title="Login Required"
+        message="Please log in to access the Dashboard. You'll need a MEXC verified account to view analytics."
+        actionLabel="Connect with Discord"
+        onAction={handleConnectDiscord}
+      />
+    );
+  }
+
   if (!hasCoursesAccess) {
-    return null;
+    return (
+      <AccessRestrictionBanner
+        title="MEXC Verification Required"
+        message="The Dashboard is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
+        actionLabel="Connect Discord Account"
+        onAction={handleConnectDiscord}
+      />
+    );
   }
 
   const tradeTypeData = [
