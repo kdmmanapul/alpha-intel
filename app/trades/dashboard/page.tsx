@@ -53,7 +53,7 @@ export default function DashboardPage() {
     return (
       <AccessRestrictionBanner
         title="Login Required"
-        message="Please log in to access the Dashboard. You'll need a MEXC verified account to view analytics."
+        message="Please log in to access the Dashboard. You'll need a verified account to view analytics."
         actionLabel="Connect with Discord"
         onAction={handleConnectDiscord}
       />
@@ -63,15 +63,16 @@ export default function DashboardPage() {
   if (!hasCoursesAccess) {
     return (
       <AccessRestrictionBanner
-        title="MEXC Verification Required"
+        title="Account Verification Required"
         message={
           hasDiscordConnected
-            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
-            : "The Dashboard is only available to MEXC verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
+            ? "Your Discord account is connected but you don't have the required Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "The Dashboard is only available to verified users. Please connect your Discord account and ensure you have the Verified role in our Discord server."
         }
         actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
         onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
         actionHref={hasDiscordConnected ? DISCORD_INVITE_URL : undefined}
+        showSyncHelp={hasDiscordConnected}
       />
     );
   }

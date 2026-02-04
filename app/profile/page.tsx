@@ -23,17 +23,17 @@ function SectionHeader({ children }: { children: React.ReactNode }) {
 function RoleBadge({ role }: { role: string | null }) {
   const getRoleBadgeStyle = () => {
     switch (role) {
-      case "ADMIN":
+      case "super_admin":
+        return {
+          background: "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+          border: "1px solid rgba(139, 92, 246, 0.5)",
+          color: "#FFFFFF",
+        };
+      case "admin":
         return {
           background: "linear-gradient(135deg, #EF4444 0%, #DC2626 100%)",
           border: "1px solid rgba(239, 68, 68, 0.5)",
           color: "#FFFFFF",
-        };
-      case "MEXC_VERIFIED":
-        return {
-          background: "linear-gradient(135deg, #A2FE00 0%, #008B01 100%)",
-          border: "1px solid rgba(162, 254, 0, 0.5)",
-          color: "#090B09",
         };
       default:
         return {
@@ -46,10 +46,10 @@ function RoleBadge({ role }: { role: string | null }) {
 
   const getRoleLabel = () => {
     switch (role) {
-      case "ADMIN":
+      case "super_admin":
+        return "Super Admin";
+      case "admin":
         return "Admin";
-      case "MEXC_VERIFIED":
-        return "MEXC Verified";
       default:
         return "User";
     }
@@ -67,13 +67,32 @@ function RoleBadge({ role }: { role: string | null }) {
   );
 }
 
+function VerifiedBadge({ isVerified }: { isVerified: boolean }) {
+  if (!isVerified) return null;
+
+  return (
+    <span
+      style={{
+        ...styles.roleBadge,
+        background: "linear-gradient(135deg, #A2FE00 0%, #008B01 100%)",
+        border: "1px solid rgba(162, 254, 0, 0.5)",
+        color: "#090B09",
+      }}
+    >
+      Verified
+    </span>
+  );
+}
+
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, loading: authLoading, role, refreshSession } = useAuthContext();
+  const { user, loading: authLoading, role, hasVerifiedDiscordRole, refreshSession } = useAuthContext();
   const [error, setError] = useState<string | null>(null);
   const [discordError, setDiscordError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isLinkingDiscord, setIsLinkingDiscord] = useState(false);
+  const [isSyncingRoles, setIsSyncingRoles] = useState(false);
+  const [syncSuccess, setSyncSuccess] = useState(false);
   const supabase = createClient();
 
   const isOAuthUser = user?.app_metadata?.provider === "discord";
@@ -168,6 +187,31 @@ export default function ProfilePage() {
     // If successful, user will be redirected to Discord OAuth
   }, [supabase]);
 
+  const handleSyncRoles = useCallback(async () => {
+    if (!supabase) {
+      setDiscordError("Authentication is not configured");
+      return;
+    }
+
+    setIsSyncingRoles(true);
+    setDiscordError(null);
+
+    // Trigger Discord OAuth to get fresh token and sync roles
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/profile&roles_synced=true`,
+        scopes: "identify email guilds.members.read",
+      },
+    });
+
+    if (oauthError) {
+      setIsSyncingRoles(false);
+      setDiscordError(oauthError.message);
+    }
+    // If successful, user will be redirected to Discord OAuth
+  }, [supabase]);
+
   // Handle URL params for errors from OAuth callback
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -203,6 +247,15 @@ export default function ProfilePage() {
       setTimeout(() => setSuccess(false), 3000);
       window.history.replaceState({}, "", "/profile");
       sessionStorage.removeItem("oauth_redirect");
+    }
+
+    // Check for roles sync success
+    const rolesSynced = urlParams.get("roles_synced");
+    if (rolesSynced === "true" && refreshSession) {
+      refreshSession();
+      setSyncSuccess(true);
+      setTimeout(() => setSyncSuccess(false), 3000);
+      window.history.replaceState({}, "", "/profile");
     }
   }, [refreshSession]);
 
@@ -271,6 +324,12 @@ export default function ProfilePage() {
             </div>
           )}
 
+          {syncSuccess && (
+            <div style={styles.successBox}>
+              Discord roles synced successfully!
+            </div>
+          )}
+
           <form onSubmit={handleSubmit(onSubmit)} style={styles.form}>
             <div style={styles.card}>
               <SectionHeader>Account Information</SectionHeader>
@@ -287,22 +346,26 @@ export default function ProfilePage() {
                   )}
                 </div>
               </div>
-
-              <div style={styles.readOnlyField}>
-                <label style={styles.readOnlyLabel}>Role</label>
-                <div style={styles.readOnlyValue}>
-                  <RoleBadge role={role} />
-                </div>
-              </div>
             </div>
 
             <div style={styles.card}>
               <div style={styles.sectionHeaderRow}>
                 <h3 style={{ ...styles.sectionHeader, marginBottom: 0 }}>Discord Information</h3>
                 {hasDiscordLinked ? (
-                  <div style={styles.connectedBadge}>
-                    <DiscordIcon />
-                    <span>Connected</span>
+                  <div style={styles.discordActions}>
+                    <div style={styles.connectedBadge}>
+                      <DiscordIcon />
+                      <span>Connected</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSyncRoles}
+                      disabled={isSyncingRoles}
+                      style={styles.syncButton}
+                    >
+                      <SyncIcon />
+                      <span>{isSyncingRoles ? "Syncing..." : "Sync Roles"}</span>
+                    </button>
                   </div>
                 ) : (
                   <button
@@ -328,6 +391,14 @@ export default function ProfilePage() {
                   Discord info is synced from your linked account and cannot be edited.
                 </p>
               )}
+
+              <div style={styles.readOnlyField}>
+                <label style={styles.readOnlyLabel}>Role</label>
+                <div style={styles.readOnlyValue}>
+                  <RoleBadge role={role} />
+                  <VerifiedBadge isVerified={hasVerifiedDiscordRole} />
+                </div>
+              </div>
 
               <div style={styles.fieldWrapper}>
                 <div style={styles.labelRow}>
@@ -457,6 +528,14 @@ function DiscordIcon() {
   );
 }
 
+function SyncIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
+    </svg>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     minHeight: "100vh",
@@ -488,6 +567,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: "20px",
   },
+  discordActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+  },
   connectedBadge: {
     display: "inline-flex",
     alignItems: "center",
@@ -500,6 +584,21 @@ const styles = StyleSheet.create({
     fontSize: "12px",
     fontWeight: 500,
     fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  syncButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "6px 12px",
+    borderRadius: "6px",
+    backgroundColor: "rgba(162, 254, 0, 0.15)",
+    border: "1px solid rgba(162, 254, 0, 0.3)",
+    color: "#A2FE00",
+    fontSize: "12px",
+    fontWeight: 500,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    cursor: "pointer",
+    transition: "all 0.2s ease",
   },
   linkButton: {
     display: "inline-flex",

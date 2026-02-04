@@ -9,6 +9,7 @@ interface AccessRestrictionBannerProps {
   actionLabel?: string;
   onAction?: () => void;
   actionHref?: string;
+  showSyncHelp?: boolean;
 }
 
 export default function AccessRestrictionBanner({
@@ -17,6 +18,7 @@ export default function AccessRestrictionBanner({
   actionLabel,
   onAction,
   actionHref,
+  showSyncHelp = false,
 }: AccessRestrictionBannerProps) {
   return (
     <div style={styles.container}>
@@ -60,6 +62,18 @@ export default function AccessRestrictionBanner({
               <span>{actionLabel}</span>
             </motion.button>
           )
+        )}
+
+        {showSyncHelp && (
+          <div style={styles.syncHelpText}>
+            <p>
+              Already have the role?{" "}
+              <a href="/profile" style={styles.link}>
+                Go to your Profile
+              </a>{" "}
+              and press <strong>Sync Roles</strong>, or re-login via Discord.
+            </p>
+          </div>
         )}
 
         <div style={styles.helpText}>
@@ -174,6 +188,18 @@ const styles = StyleSheet.create({
     cursor: "pointer",
     transition: "all 0.2s ease",
     boxShadow: "0px 4px 12px rgba(88, 101, 242, 0.3)",
+  },
+  syncHelpText: {
+    marginTop: "20px",
+    padding: "12px 16px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(162, 254, 0, 0.08)",
+    border: "1px solid rgba(162, 254, 0, 0.15)",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    fontWeight: 400,
+    fontSize: "13px",
+    color: "#9CA3AF",
+    lineHeight: 1.5,
   },
   helpText: {
     marginTop: "24px",
