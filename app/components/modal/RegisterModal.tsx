@@ -220,6 +220,7 @@ export default function RegisterModalContent({
       email: data.email,
       password: data.password,
       options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
         data: {
           discord_name: data.discordName,
           discord_user_id: data.discordUserId,

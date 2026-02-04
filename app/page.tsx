@@ -192,8 +192,8 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen lg:p-[30px]" style={{ backgroundColor: "#141614" }}>
-      <div className="container mx-auto">
+    <div className="min-h-screen lg:p-[30px] overflow-x-hidden" style={{ backgroundColor: "#141614" }}>
+      <div className="container mx-auto max-w-full overflow-hidden">
         <MobileSearchNav searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
         <CategoryFilterBar
@@ -201,8 +201,8 @@ export default function Home() {
           onCategoryChange={setActiveCategory}
         />
 
-        <div className="flex flex-col lg:flex-row gap-[18px] lg:gap-[30px] px-5 lg:px-0">
-          <div className="flex-1 w-full min-w-0">
+        <div className="flex flex-col lg:flex-row gap-[18px] lg:gap-[30px] px-5 lg:px-0 overflow-hidden">
+          <div className="flex-1 w-full min-w-0 overflow-hidden">
             <FilterBar
               sortBy={sortBy}
               dateFilter={dateFilter}

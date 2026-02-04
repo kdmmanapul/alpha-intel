@@ -224,7 +224,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const discordUsername = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
   return (
-    <div className="relative min-h-screen" style={{ backgroundColor: '#141614' }}>
+    <div className="relative min-h-screen overflow-x-hidden" style={{ backgroundColor: '#141614' }}>
       {/* Discord login banner */}
       <AnimatePresence>
         {showDiscordBanner && (
@@ -264,7 +264,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
             </>
           )}
 
-          <main className="flex-1 w-full lg:w-auto">
+          <main className="flex-1 w-full lg:w-auto min-w-0 overflow-x-hidden">
             {children}
           </main>
         </div>
