@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FaDiscord } from "react-icons/fa";
@@ -23,6 +24,7 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const { openModal, closeModal } = useModal();
+  const pathname = usePathname();
   const supabase = createClient();
 
   const {
@@ -42,7 +44,7 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "discord",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/demo`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${pathname}`,
         scopes: "identify email guilds.members.read",
       },
     });

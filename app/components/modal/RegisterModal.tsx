@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FaDiscord } from "react-icons/fa";
@@ -129,6 +130,7 @@ export default function RegisterModalContent({
   const [emailStatus, setEmailStatus] = useState<EmailStatus>("idle");
   const emailCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { openModal, closeModal } = useModal();
+  const pathname = usePathname();
   const supabase = createClient();
 
   const {
@@ -200,7 +202,7 @@ export default function RegisterModalContent({
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "discord",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/demo`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${pathname}`,
         scopes: "identify email guilds.members.read",
       },
     });
