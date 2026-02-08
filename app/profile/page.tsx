@@ -7,6 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import { FaDiscord } from "react-icons/fa";
 import Input from "@/app/components/form/Input";
+import CountrySelect from "@/app/components/form/CountrySelect";
+import Select from "@/app/components/form/Select";
 import PrimaryButton from "@/app/components/button/PrimaryButton";
 import Tooltip, { InfoIcon } from "@/app/components/ui/Tooltip";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
@@ -16,6 +18,21 @@ import {
 } from "@/lib/validations/profile";
 import { createClient } from "@/lib/supabase/client";
 import { StyleSheet } from "@/lib/utils/styleSheet";
+
+const WHERE_DID_YOU_HEAR_OPTIONS = [
+  { value: "X", label: "X" },
+  { value: "Discord", label: "Discord" },
+  { value: "Telegram", label: "Telegram" },
+  { value: "Facebook", label: "Facebook" },
+  { value: "Instagram", label: "Instagram" },
+  { value: "TikTok", label: "TikTok" },
+  { value: "YouTube", label: "YouTube" },
+  { value: "Google Search", label: "Google Search" },
+  { value: "Friend/Referral", label: "Friend/Referral" },
+  { value: "Reddit", label: "Reddit" },
+  { value: "Crypto News Site", label: "Crypto News Site" },
+  { value: "Other", label: "Other" },
+];
 
 function SectionHeader({ children }: { children: React.ReactNode }) {
   return <h3 style={styles.sectionHeader}>{children}</h3>;
@@ -112,6 +129,8 @@ export default function ProfilePage() {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     reset,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<ProfileUpdateFormData>({
@@ -119,12 +138,18 @@ export default function ProfilePage() {
     defaultValues: {
       discordName: "",
       discordUserId: "",
-      telegramName: "",
+      telegramAccount: "",
       xLink: "",
       facebookLink: "",
-      mexcUid: "",
+      instagramLink: "",
+      contactNumber: "",
+      country: "",
+      whereDidYouSeeAlphaIntel: "",
     },
   });
+
+  const countryValue = watch("country");
+  const whereDidYouSeeValue = watch("whereDidYouSeeAlphaIntel");
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -145,10 +170,13 @@ export default function ProfilePage() {
       reset({
         discordName,
         discordUserId,
-        telegramName: user.user_metadata.telegram_name || "",
+        telegramAccount: user.user_metadata.telegram_account || "",
         xLink: user.user_metadata.x_link || "",
         facebookLink: user.user_metadata.facebook_link || "",
-        mexcUid: user.user_metadata.mexc_uid || "",
+        instagramLink: user.user_metadata.instagram_link || "",
+        contactNumber: user.user_metadata.contact_number || "",
+        country: user.user_metadata.country || "",
+        whereDidYouSeeAlphaIntel: user.user_metadata.where_did_you_see_alpha_intel || "",
       });
     }
   }, [user, reset, hasDiscordLinked, linkedDiscordName, linkedDiscordId]);
@@ -272,10 +300,13 @@ export default function ProfilePage() {
     const updateData: Record<string, string | null | boolean> = {
       discord_name: hasDiscordLinked ? linkedDiscordName : (data.discordName || null),
       discord_user_id: hasDiscordLinked ? linkedDiscordId : (data.discordUserId || null),
-      telegram_name: data.telegramName || null,
+      telegram_account: data.telegramAccount || null,
       x_link: data.xLink || null,
       facebook_link: data.facebookLink || null,
-      mexc_uid: data.mexcUid || null,
+      instagram_link: data.instagramLink || null,
+      contact_number: data.contactNumber || null,
+      country: data.country || null,
+      where_did_you_see_alpha_intel: data.whereDidYouSeeAlphaIntel || null,
       profile_completed: true,
     };
 
@@ -443,69 +474,93 @@ export default function ProfilePage() {
             </div>
 
             <div style={styles.card}>
-              <SectionHeader>Contact</SectionHeader>
+              <SectionHeader>Contact Information</SectionHeader>
 
               <div style={styles.fieldWrapper}>
-                <label style={styles.label}>Telegram Name</label>
+                <label style={styles.label}>Telegram Account</label>
                 <Input
                   type="text"
-                  id="telegramName"
+                  id="telegramAccount"
                   placeholder="@username"
-                  register={register("telegramName")}
-                  error={errors.telegramName}
+                  register={register("telegramAccount")}
+                  error={errors.telegramAccount}
+                />
+              </div>
+
+              <div style={styles.fieldWrapper}>
+                <label style={styles.label}>Contact Number (Optional)</label>
+                <Input
+                  type="text"
+                  id="contactNumber"
+                  placeholder="+1234567890"
+                  register={register("contactNumber")}
+                  error={errors.contactNumber}
+                />
+              </div>
+
+              <div style={styles.fieldWrapper}>
+                <label style={styles.label}>Country</label>
+                <CountrySelect
+                  register={register("country")}
+                  error={errors.country}
+                  placeholder="Select a country"
+                  value={countryValue}
+                  onChange={(value) => setValue("country", value)}
                 />
               </div>
             </div>
 
             <div style={styles.card}>
-              <SectionHeader>Social Media</SectionHeader>
+              <SectionHeader>Social Media Links</SectionHeader>
 
               <div style={styles.fieldWrapper}>
-                <label style={styles.label}>X (Twitter) Profile URL</label>
+                <label style={styles.label}>X Profile Link</label>
                 <Input
                   type="text"
                   id="xLink"
-                  placeholder="https://x.com/yourusername"
+                  placeholder="https://x.com/username"
                   register={register("xLink")}
                   error={errors.xLink}
                 />
               </div>
 
               <div style={styles.fieldWrapper}>
-                <label style={styles.label}>Facebook/Instagram/TikTok URL</label>
+                <label style={styles.label}>Facebook Profile Link</label>
                 <Input
                   type="text"
                   id="facebookLink"
-                  placeholder="https://facebook.com/yourusername"
+                  placeholder="https://facebook.com/username"
                   register={register("facebookLink")}
                   error={errors.facebookLink}
+                />
+              </div>
+
+              <div style={styles.fieldWrapper}>
+                <label style={styles.label}>Instagram Profile Link (Optional)</label>
+                <Input
+                  type="text"
+                  id="instagramLink"
+                  placeholder="https://instagram.com/username"
+                  register={register("instagramLink")}
+                  error={errors.instagramLink}
                 />
               </div>
             </div>
 
             <div style={styles.card}>
-              <SectionHeader>Trading</SectionHeader>
+              <SectionHeader>How Did You Hear About Us?</SectionHeader>
 
               <div style={styles.fieldWrapper}>
-                <label style={styles.label}>MEXC UID</label>
-                <Input
-                  type="text"
-                  id="mexcUid"
-                  placeholder='12345678 or "12345678 - Referrer"'
-                  register={register("mexcUid")}
-                  error={errors.mexcUid}
+                <label style={styles.label}>Where did you see Alpha Intel?</label>
+                <Select
+                  options={WHERE_DID_YOU_HEAR_OPTIONS}
+                  register={register("whereDidYouSeeAlphaIntel")}
+                  error={errors.whereDidYouSeeAlphaIntel}
+                  placeholder="Select a source or type your own"
+                  value={whereDidYouSeeValue}
+                  onChange={(value) => setValue("whereDidYouSeeAlphaIntel", value)}
+                  allowCustom={true}
                 />
-                <p style={styles.hint}>
-                  Don&apos;t have a MEXC account?{" "}
-                  <a
-                    href="https://www.mexc.co/acquisition/custom-sign-up?shareCode=mexc-3SqjB"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={styles.link}
-                  >
-                    Register here
-                  </a>
-                </p>
               </div>
             </div>
 

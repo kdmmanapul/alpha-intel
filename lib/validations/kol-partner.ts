@@ -14,7 +14,10 @@ export const kolPartnerSchema = z.object({
     .optional()
     .or(z.literal('')),
   image_url: optionalUrl,
-  twitter_url: optionalUrl,
+  x_url: optionalUrl,
+  tiktok_url: optionalUrl,
+  instagram_url: optionalUrl,
+  facebook_url: optionalUrl,
   telegram_url: optionalUrl,
   youtube_url: optionalUrl,
   discord_url: optionalUrl,

@@ -98,6 +98,29 @@ export async function GET(request: Request) {
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
       if (!error && data.session) {
+        // Ensure user has a role entry (important for Discord users without email)
+        const serviceClient = createServiceRoleClient();
+        if (serviceClient) {
+          const { data: existingRole } = await serviceClient
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", data.session.user.id)
+            .single();
+
+          // Create user_roles entry if it doesn't exist
+          if (!existingRole) {
+            console.log(
+              "[Auth Callback] Creating user_roles entry for:",
+              data.session.user.id
+            );
+            await serviceClient.from("user_roles").insert({
+              user_id: data.session.user.id,
+              role: UserRole.USER,
+              discord_roles: [],
+            });
+          }
+        }
+
         // Sync Discord roles if provider token is available
         if (data.session.provider_token) {
           console.log(

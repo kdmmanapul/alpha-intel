@@ -568,7 +568,7 @@ function AgentFormModal({ agent, onSave, onClose }: AgentFormModalProps) {
               </div>
               <div>
                 <label className="block text-xs mb-1.5 text-[#9CA3AF]" style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}>
-                  X (Twitter)
+                  X
                 </label>
                 <input
                   type="url"

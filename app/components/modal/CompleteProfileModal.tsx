@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Input from "../form/Input";
+import CountrySelect from "../form/CountrySelect";
+import Select from "../form/Select";
 import PrimaryButton from "../button/PrimaryButton";
 import Tooltip, { InfoIcon } from "../ui/Tooltip";
 import {
@@ -13,6 +15,21 @@ import {
 } from "@/lib/validations/profile";
 import { createClient } from "@/lib/supabase/client";
 import { StyleSheet } from "@/lib/utils/styleSheet";
+
+const WHERE_DID_YOU_HEAR_OPTIONS = [
+  { value: "X", label: "X" },
+  { value: "Discord", label: "Discord" },
+  { value: "Telegram", label: "Telegram" },
+  { value: "Facebook", label: "Facebook" },
+  { value: "Instagram", label: "Instagram" },
+  { value: "TikTok", label: "TikTok" },
+  { value: "YouTube", label: "YouTube" },
+  { value: "Google Search", label: "Google Search" },
+  { value: "Friend/Referral", label: "Friend/Referral" },
+  { value: "Reddit", label: "Reddit" },
+  { value: "Crypto News Site", label: "Crypto News Site" },
+  { value: "Other", label: "Other" },
+];
 
 interface CompleteProfileModalContentProps {
   onClose: () => void;
@@ -28,25 +45,6 @@ function SectionHeader({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ExternalLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      style={styles.externalLink}
-    >
-      {children}
-    </a>
-  );
-}
-
 export default function CompleteProfileModalContent({
   onClose,
   discordName = "",
@@ -59,18 +57,26 @@ export default function CompleteProfileModalContent({
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<OAuthProfileCompletionFormData>({
     resolver: zodResolver(oauthProfileCompletionSchema),
     defaultValues: {
       discordName,
       discordUserId,
-      telegramName: "",
+      telegramAccount: "",
       xLink: "",
       facebookLink: "",
-      mexcUid: "",
+      instagramLink: "",
+      contactNumber: "",
+      country: "",
+      whereDidYouSeeAlphaIntel: "",
     },
   });
+
+  const countryValue = watch("country");
+  const whereDidYouSeeValue = watch("whereDidYouSeeAlphaIntel");
 
   const onSubmit = async (data: OAuthProfileCompletionFormData) => {
     if (!supabase) {
@@ -83,10 +89,13 @@ export default function CompleteProfileModalContent({
       data: {
         discord_name: data.discordName,
         discord_user_id: data.discordUserId,
-        telegram_name: data.telegramName,
-        x_link: data.xLink || null,
-        facebook_link: data.facebookLink || null,
-        mexc_uid: data.mexcUid || null,
+        telegram_account: data.telegramAccount,
+        x_link: data.xLink,
+        facebook_link: data.facebookLink,
+        instagram_link: data.instagramLink || null,
+        contact_number: data.contactNumber || null,
+        country: data.country,
+        where_did_you_see_alpha_intel: data.whereDidYouSeeAlphaIntel,
         profile_completed: true,
       },
     });
@@ -211,91 +220,84 @@ export default function CompleteProfileModalContent({
         </div>
 
         <div>
-          <SectionHeader>Contact</SectionHeader>
-          <Input
-            type="text"
-            id="telegramName"
-            placeholder="Telegram Name *"
-            register={register("telegramName")}
-            error={errors.telegramName}
-          />
+          <SectionHeader>Contact Information</SectionHeader>
+
+          <div style={styles.fieldWrapper}>
+            <Input
+              type="text"
+              id="telegramAccount"
+              placeholder="Telegram Account *"
+              register={register("telegramAccount")}
+              error={errors.telegramAccount}
+            />
+          </div>
+
+          <div style={styles.fieldWrapper}>
+            <Input
+              type="text"
+              id="contactNumber"
+              placeholder="Contact Number (optional)"
+              register={register("contactNumber")}
+              error={errors.contactNumber}
+            />
+          </div>
+
+          <div style={styles.fieldWrapper}>
+            <CountrySelect
+              register={register("country")}
+              error={errors.country}
+              placeholder="Country *"
+              value={countryValue}
+              onChange={(value) => setValue("country", value)}
+            />
+          </div>
         </div>
 
         <div>
-          <SectionHeader>Social Media</SectionHeader>
+          <SectionHeader>Social Media Links</SectionHeader>
 
           <div style={styles.fieldWrapper}>
-            <p style={styles.helpText}>
-              Follow us on X (Twitter):
-            </p>
-            <div style={styles.linksRow}>
-              <ExternalLink href="https://x.com/AlphaIntelMedia">
-                @AlphaIntelMedia
-              </ExternalLink>
-              <span style={styles.separator}>|</span>
-              <ExternalLink href="https://x.com/ZygfridS">
-                @ZygfridS
-              </ExternalLink>
-              <span style={styles.separator}>|</span>
-              <ExternalLink href="https://x.com/PancakeSyrupNFT">
-                @PancakeSyrupNFT
-              </ExternalLink>
-            </div>
             <Input
               type="text"
               id="xLink"
-              placeholder="Your X (Twitter) Profile URL (optional)"
+              placeholder="X Profile Link (e.g., https://x.com/username) *"
               register={register("xLink")}
               error={errors.xLink}
             />
           </div>
 
           <div style={styles.fieldWrapper}>
-            <p style={styles.helpText}>Follow us on socials:</p>
-            <div style={styles.linksRow}>
-              <ExternalLink href="https://facebook.com/AlphaIntelMedia">
-                Facebook
-              </ExternalLink>
-              <span style={styles.separator}>|</span>
-              <ExternalLink href="https://www.instagram.com/alphaintelmedia/">
-                Instagram
-              </ExternalLink>
-              <span style={styles.separator}>|</span>
-              <ExternalLink href="https://www.tiktok.com/@alphaintelmedia">
-                TikTok
-              </ExternalLink>
-            </div>
             <Input
               type="text"
               id="facebookLink"
-              placeholder="Your Facebook/Instagram/TikTok URL (optional)"
+              placeholder="Facebook Profile Link (e.g., https://facebook.com/username) *"
               register={register("facebookLink")}
               error={errors.facebookLink}
+            />
+          </div>
+
+          <div style={styles.fieldWrapper}>
+            <Input
+              type="text"
+              id="instagramLink"
+              placeholder="Instagram Profile Link (e.g., https://instagram.com/username) (optional)"
+              register={register("instagramLink")}
+              error={errors.instagramLink}
             />
           </div>
         </div>
 
         <div>
-          <SectionHeader>Trading</SectionHeader>
-
-          <div style={styles.fieldWrapper}>
-            <p style={styles.helpText}>
-              Don&apos;t have a MEXC account?{" "}
-              <ExternalLink href="https://www.mexc.co/acquisition/custom-sign-up?shareCode=mexc-3SqjB">
-                Register here
-              </ExternalLink>
-            </p>
-            <Input
-              type="text"
-              id="mexcUid"
-              placeholder='MEXC UID or "UID - REFERRER" (optional)'
-              register={register("mexcUid")}
-              error={errors.mexcUid}
-            />
-            <p style={styles.uidHint}>
-              Format: &quot;12345678&quot; or &quot;12345678 - YourReferrer&quot;
-            </p>
-          </div>
+          <SectionHeader>How Did You Hear About Us?</SectionHeader>
+          <Select
+            options={WHERE_DID_YOU_HEAR_OPTIONS}
+            register={register("whereDidYouSeeAlphaIntel")}
+            error={errors.whereDidYouSeeAlphaIntel}
+            placeholder="Where did you see Alpha Intel? *"
+            value={whereDidYouSeeValue}
+            onChange={(value) => setValue("whereDidYouSeeAlphaIntel", value)}
+            allowCustom={true}
+          />
         </div>
 
         <PrimaryButton type="submit" disabled={isSubmitting}>
@@ -389,26 +391,6 @@ const styles = StyleSheet.create({
     fontSize: "12px",
     color: "#9CA3AF",
     marginBottom: "8px",
-  },
-  linksRow: {
-    display: "flex",
-    flexWrap: "wrap" as const,
-    gap: "8px",
-    marginBottom: "12px",
-    fontSize: "12px",
-  },
-  separator: {
-    color: "#4B5563",
-  },
-  externalLink: {
-    color: "#A2FE00",
-    textDecoration: "underline",
-    transition: "color 0.2s ease",
-  },
-  uidHint: {
-    fontSize: "12px",
-    color: "#6B7280",
-    marginTop: "6px",
   },
   skipButton: {
     width: "100%",
