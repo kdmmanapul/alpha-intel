@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -18,7 +18,23 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
   const { user, loading, signOut } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const [showUserMenu, setShowUserMenu] = useState(false);
-  
+  const menuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showUserMenu) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const insideDesktop = menuRef.current?.contains(target);
+      const insideMobile = mobileMenuRef.current?.contains(target);
+      if (!insideDesktop && !insideMobile) {
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showUserMenu]);
+
   // Pages where sidebar should not be shown (hide hamburger menu)
   const hideSidebarPages = [
     '/contact',
@@ -42,7 +58,7 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
     <>
       {/* Desktop Navigation */}
       <header
-        className="hidden lg:block w-full relative"
+        className="hidden lg:block w-full relative z-50"
         style={{
           backgroundColor: 'rgba(7, 10, 7, 0.95)',
           height: '71px',
@@ -183,14 +199,24 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
 
               {!loading && (
                 user ? (
-                  <div className="relative">
+                  <div className="relative" ref={menuRef}>
                     <button
                       onClick={() => setShowUserMenu(!showUserMenu)}
                       className="flex items-center gap-2 text-white hover:opacity-80 transition-opacity"
                     >
-                      <div className="w-8 h-8 rounded-full bg-[#A2FE00] flex items-center justify-center text-black font-medium text-sm">
-                        {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
-                      </div>
+                      {user.user_metadata?.avatar_url ? (
+                        <Image
+                          src={user.user_metadata.avatar_url}
+                          alt="Profile"
+                          width={32}
+                          height={32}
+                          className="w-8 h-8 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-[#A2FE00] flex items-center justify-center text-black font-medium text-sm">
+                          {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
+                        </div>
+                      )}
                     </button>
                     {showUserMenu && (
                       <div
@@ -248,8 +274,8 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
       </header>
 
       {/* Mobile Navigation - Matches Figma Design */}
-      <header 
-        className="lg:hidden w-full"
+      <header
+        className="lg:hidden w-full relative z-50"
         style={{
           backgroundColor: '#000000',
           padding: '12px 20px',
@@ -308,15 +334,25 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
           {/* User Icon */}
           {!loading && (
             user ? (
-              <div className="relative">
+              <div className="relative" ref={mobileMenuRef}>
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
                   className="w-[22px] h-[22px] flex items-center justify-center"
                   aria-label="User menu"
                 >
-                  <div className="w-6 h-6 rounded-full bg-[#A2FE00] flex items-center justify-center text-black font-medium text-xs">
-                    {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
-                  </div>
+                  {user.user_metadata?.avatar_url ? (
+                    <Image
+                      src={user.user_metadata.avatar_url}
+                      alt="Profile"
+                      width={24}
+                      height={24}
+                      className="w-6 h-6 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-6 h-6 rounded-full bg-[#A2FE00] flex items-center justify-center text-black font-medium text-xs">
+                      {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
+                    </div>
+                  )}
                 </button>
                 {showUserMenu && (
                   <div

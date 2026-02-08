@@ -105,11 +105,21 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               {/* Logged In State */}
               <div className="flex items-start gap-[6px] mb-6">
                 <div className="relative flex-shrink-0">
-                  <div className="w-[42px] h-[42px] rounded-full bg-[#A2FE00] flex items-center justify-center">
-                    <span className="text-[#090B09] font-bold text-lg">
-                      {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
-                    </span>
-                  </div>
+                  {user.user_metadata?.avatar_url ? (
+                    <Image
+                      src={user.user_metadata.avatar_url}
+                      alt="Profile"
+                      width={42}
+                      height={42}
+                      className="w-[42px] h-[42px] rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-[42px] h-[42px] rounded-full bg-[#A2FE00] flex items-center justify-center">
+                      <span className="text-[#090B09] font-bold text-lg">
+                        {user.user_metadata?.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-col">
                   <p
