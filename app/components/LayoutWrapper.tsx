@@ -68,6 +68,85 @@ function DiscordLoginBanner({ username, onClose }: { username: string; onClose: 
   );
 }
 
+function AuthErrorBanner({ message, onClose }: { message: string; onClose: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onClose, 8000);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.3 }}
+      style={{
+        position: "fixed",
+        top: "80px",
+        left: 0,
+        right: 0,
+        marginLeft: "auto",
+        marginRight: "auto",
+        width: "fit-content",
+        zIndex: 100,
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        padding: "12px 20px",
+        borderRadius: "12px",
+        background: "linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.05) 100%)",
+        border: "1px solid rgba(239, 68, 68, 0.3)",
+        backdropFilter: "blur(20px)",
+        WebkitBackdropFilter: "blur(20px)",
+        boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
+        maxWidth: "90vw",
+      }}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <span style={{ color: "#FFFFFF", fontSize: "14px", fontFamily: "var(--font-space-grotesk)" }}>
+        {message}
+      </span>
+      <button
+        onClick={onClose}
+        style={{
+          background: "none",
+          border: "none",
+          color: "#9CA3AF",
+          cursor: "pointer",
+          padding: "4px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </motion.div>
+  );
+}
+
+function getAuthErrorMessage(errorCode: string): string {
+  switch (errorCode) {
+    case "identity_already_exists":
+      return "This Discord account is already linked to another user. Please use a different Discord account or log in to the existing account.";
+    case "access_denied":
+      return "Access was denied. Please try again.";
+    case "invalid_request":
+      return "Invalid authentication request. Please try again.";
+    case "server_error":
+      return "A server error occurred. Please try again later.";
+    default:
+      return "An authentication error occurred. Please try again.";
+  }
+}
+
 function AmbientBackground() {
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 0 }}>
@@ -138,6 +217,7 @@ function AmbientBackground() {
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showDiscordBanner, setShowDiscordBanner] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -146,26 +226,49 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
   // Handle OAuth errors and redirect to intended destination
   useEffect(() => {
-    const errorCode = searchParams.get('error_code');
-    const errorDescription = searchParams.get('error_description');
+    if (typeof window === "undefined") return;
 
-    // Check if we have an OAuth error and a stored redirect destination
-    if (errorCode && typeof window !== "undefined") {
+    // Check for error in query params first
+    let errorCode = searchParams.get('error_code');
+    let errorDescription = searchParams.get('error_description');
+    const hasQueryError = searchParams.get('error') === 'auth_callback_error';
+
+    // If not in query params, check hash fragment (Supabase OAuth errors come here)
+    if (!errorCode && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      errorCode = hashParams.get('error_code');
+      errorDescription = hashParams.get('error_description');
+    }
+
+    // Check if we have an OAuth error
+    if (errorCode || hasQueryError) {
       const intendedRedirect = sessionStorage.getItem("oauth_redirect");
 
       if (intendedRedirect && pathname !== intendedRedirect) {
         // Clear the stored redirect
         sessionStorage.removeItem("oauth_redirect");
 
-        // Redirect to intended page with error params
+        // Redirect to intended page with error params in query string
         const params = new URLSearchParams();
-        params.set("error_code", errorCode);
+        if (errorCode) {
+          params.set("error_code", errorCode);
+        }
         if (errorDescription) {
           params.set("error_description", errorDescription);
         }
 
         router.replace(`${intendedRedirect}?${params.toString()}`);
         return;
+      }
+
+      // No redirect destination - show error banner and clean up URL
+      if (errorCode) {
+        setAuthError(getAuthErrorMessage(errorCode));
+
+        // Clean up URL (remove query params and hash)
+        const cleanUrl = pathname;
+        window.history.replaceState({}, "", cleanUrl);
+        sessionStorage.removeItem("oauth_redirect");
       }
     }
   }, [searchParams, pathname, router]);
@@ -231,6 +334,16 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
           <DiscordLoginBanner
             username={discordUsername}
             onClose={() => setShowDiscordBanner(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Auth error banner */}
+      <AnimatePresence>
+        {authError && (
+          <AuthErrorBanner
+            message={authError}
+            onClose={() => setAuthError(null)}
           />
         )}
       </AnimatePresence>
