@@ -254,7 +254,10 @@ export default function KolPartnersPage() {
 
 function KolCard({ kol }: { kol: KolPartner }) {
   const socialLinks = [
-    { url: kol.twitter_url, icon: 'twitter', label: 'X (Twitter)' },
+    { url: kol.x_url, icon: 'twitter', label: 'X' },
+    { url: kol.tiktok_url, icon: 'tiktok', label: 'TikTok' },
+    { url: kol.instagram_url, icon: 'instagram', label: 'Instagram' },
+    { url: kol.facebook_url, icon: 'facebook', label: 'Facebook' },
     { url: kol.telegram_url, icon: 'telegram', label: 'Telegram' },
     { url: kol.youtube_url, icon: 'youtube', label: 'YouTube' },
     { url: kol.discord_url, icon: 'discord', label: 'Discord' },

@@ -11,7 +11,10 @@ export interface KolPartner {
   type: KolPartnerType;
   bio: string | null;
   image_url: string | null; // Profile photo for KOLs, logo for Partners
-  twitter_url: string | null;
+  x_url: string | null;
+  tiktok_url: string | null;
+  instagram_url: string | null;
+  facebook_url: string | null;
   telegram_url: string | null;
   youtube_url: string | null;
   discord_url: string | null;
@@ -29,7 +32,10 @@ export interface KolPartnerFormData {
   type: KolPartnerType;
   bio?: string;
   image_url?: string;
-  twitter_url?: string;
+  x_url?: string;
+  tiktok_url?: string;
+  instagram_url?: string;
+  facebook_url?: string;
   telegram_url?: string;
   youtube_url?: string;
   discord_url?: string;

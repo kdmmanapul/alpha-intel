@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useRef, ReactNode } from "react";
+import { createContext, useContext, useState, useRef, useCallback, ReactNode } from "react";
 import Modal from "./Modal";
 
 export interface OpenModalOptions {
@@ -32,7 +32,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
   const [onBeforeClose, setOnBeforeClose] = useState<(() => boolean) | undefined>(undefined);
   const clearContentTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const openModal = ({ component, maxWidth: modalMaxWidth = "440px", onBeforeClose: beforeClose }: OpenModalOptions) => {
+  const openModal = useCallback(({ component, maxWidth: modalMaxWidth = "440px", onBeforeClose: beforeClose }: OpenModalOptions) => {
     if (clearContentTimeoutRef.current) {
       clearTimeout(clearContentTimeoutRef.current);
       clearContentTimeoutRef.current = null;
@@ -42,9 +42,9 @@ export function ModalProvider({ children }: { children: ReactNode }) {
     setMaxWidth(modalMaxWidth);
     setOnBeforeClose(() => beforeClose);
     setIsOpen(true);
-  };
+  }, []);
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setIsOpen(false);
     setOnBeforeClose(undefined);
 
@@ -52,7 +52,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
       setContent(null);
       clearContentTimeoutRef.current = null;
     }, 200);
-  };
+  }, []);
 
   return (
     <ModalContext.Provider

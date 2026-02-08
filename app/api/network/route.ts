@@ -29,7 +29,10 @@ export async function GET(request: NextRequest) {
     query = query.eq('is_featured', true);
   }
 
-  query = query.order('display_order', { ascending: true }).order('name', { ascending: true });
+  query = query
+    .order('is_featured', { ascending: false })
+    .order('display_order', { ascending: true })
+    .order('name', { ascending: true });
 
   if (limit) {
     query = query.limit(parseInt(limit, 10));
@@ -78,7 +81,10 @@ export async function POST(request: NextRequest) {
       type: body.type,
       bio: body.bio || null,
       image_url: body.image_url || null,
-      twitter_url: body.twitter_url || null,
+      x_url: body.x_url || null,
+      tiktok_url: body.tiktok_url || null,
+      instagram_url: body.instagram_url || null,
+      facebook_url: body.facebook_url || null,
       telegram_url: body.telegram_url || null,
       youtube_url: body.youtube_url || null,
       discord_url: body.discord_url || null,

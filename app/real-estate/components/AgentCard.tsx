@@ -149,7 +149,7 @@ export default function AgentCard({ agent }: AgentCardProps) {
               rel="noopener noreferrer"
               className="w-9 h-9 rounded-lg flex items-center justify-center text-[#9CA3AF] hover:text-white hover:bg-white/10 transition-all"
               style={{ border: '1px solid rgba(255, 255, 255, 0.1)' }}
-              title="X (Twitter)"
+              title="X"
             >
               <TwitterIcon />
             </a>

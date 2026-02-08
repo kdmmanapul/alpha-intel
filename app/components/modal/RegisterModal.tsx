@@ -8,6 +8,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FaDiscord } from "react-icons/fa";
 import Input from "../form/Input";
+import CountrySelect from "../form/CountrySelect";
+import Select from "../form/Select";
 import PrimaryButton from "../button/PrimaryButton";
 import { useModal } from "./ModalProvider";
 import LoginModalContent from "./LoginModal";
@@ -18,6 +20,21 @@ import {
   type ExtendedRegisterFormData,
 } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+
+const WHERE_DID_YOU_HEAR_OPTIONS = [
+  { value: "X", label: "X" },
+  { value: "Discord", label: "Discord" },
+  { value: "Telegram", label: "Telegram" },
+  { value: "Facebook", label: "Facebook" },
+  { value: "Instagram", label: "Instagram" },
+  { value: "TikTok", label: "TikTok" },
+  { value: "YouTube", label: "YouTube" },
+  { value: "Google Search", label: "Google Search" },
+  { value: "Friend/Referral", label: "Friend/Referral" },
+  { value: "Reddit", label: "Reddit" },
+  { value: "Crypto News Site", label: "Crypto News Site" },
+  { value: "Other", label: "Other" },
+];
 
 type EmailStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 
@@ -30,25 +47,6 @@ function SectionHeader({ children }: { children: React.ReactNode }) {
     <h3 className="text-xs font-medium uppercase tracking-wider text-gray-400 mb-3 font-space-grotesk">
       {children}
     </h3>
-  );
-}
-
-function ExternalLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-[#A2FE00] hover:text-[#8AE000] underline transition-colors"
-    >
-      {children}
-    </a>
   );
 }
 
@@ -137,12 +135,15 @@ export default function RegisterModalContent({
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<ExtendedRegisterFormData>({
     resolver: zodResolver(extendedRegisterSchema),
   });
 
   const emailValue = watch("email");
+  const countryValue = watch("country");
+  const whereDidYouSeeValue = watch("whereDidYouSeeAlphaIntel");
 
   useEffect(() => {
     if (emailCheckTimeoutRef.current) {
@@ -227,10 +228,13 @@ export default function RegisterModalContent({
         data: {
           discord_name: data.discordName,
           discord_user_id: data.discordUserId,
-          telegram_name: data.telegramName,
-          x_link: data.xLink || null,
-          facebook_link: data.facebookLink || null,
-          mexc_uid: data.mexcUid || null,
+          telegram_account: data.telegramAccount,
+          x_link: data.xLink,
+          facebook_link: data.facebookLink,
+          instagram_link: data.instagramLink || null,
+          contact_number: data.contactNumber || null,
+          country: data.country,
+          where_did_you_see_alpha_intel: data.whereDidYouSeeAlphaIntel,
         },
       },
     });
@@ -401,93 +405,78 @@ export default function RegisterModalContent({
         </div>
 
         <div>
-          <SectionHeader>Contact</SectionHeader>
+          <SectionHeader>Contact Information</SectionHeader>
+
           <Input
             type="text"
-            id="telegramName"
-            placeholder="Telegram Name *"
-            register={register("telegramName")}
-            error={errors.telegramName}
+            id="telegramAccount"
+            placeholder="Telegram Account *"
+            register={register("telegramAccount")}
+            error={errors.telegramAccount}
             autoComplete="off"
+            className="mb-3"
+          />
+
+          <Input
+            type="text"
+            id="contactNumber"
+            placeholder="Contact Number (optional)"
+            register={register("contactNumber")}
+            error={errors.contactNumber}
+            autoComplete="tel"
+            className="mb-3"
+          />
+
+          <CountrySelect
+            register={register("country")}
+            error={errors.country}
+            placeholder="Country *"
+            value={countryValue}
+            onChange={(value) => setValue("country", value)}
           />
         </div>
 
         <div>
-          <SectionHeader>Social Media</SectionHeader>
+          <SectionHeader>Social Media Links</SectionHeader>
 
-          <div className="mb-4">
-            <p className="text-xs text-gray-400 mb-2">
-              Follow us on X (Twitter):
-            </p>
-            <div className="flex flex-wrap gap-2 mb-3 text-xs">
-              <ExternalLink href="https://x.com/AlphaIntelMedia">
-                @AlphaIntelMedia
-              </ExternalLink>
-              <span className="text-gray-600">|</span>
-              <ExternalLink href="https://x.com/ZygfridS">
-                @ZygfridS
-              </ExternalLink>
-              <span className="text-gray-600">|</span>
-              <ExternalLink href="https://x.com/PancakeSyrupNFT">
-                @PancakeSyrupNFT
-              </ExternalLink>
-            </div>
-            <Input
-              type="text"
-              id="xLink"
-              placeholder="Your X (Twitter) Profile URL (optional)"
-              register={register("xLink")}
-              error={errors.xLink}
-            />
-          </div>
+          <Input
+            type="text"
+            id="xLink"
+            placeholder="X Profile Link (e.g., https://x.com/username) *"
+            register={register("xLink")}
+            error={errors.xLink}
+            className="mb-3"
+          />
 
-          <div>
-            <p className="text-xs text-gray-400 mb-2">Follow us on socials:</p>
-            <div className="flex flex-wrap gap-2 mb-3 text-xs">
-              <ExternalLink href="https://facebook.com/AlphaIntelMedia">
-                Facebook
-              </ExternalLink>
-              <span className="text-gray-600">|</span>
-              <ExternalLink href="https://www.instagram.com/alphaintelmedia/">
-                Instagram
-              </ExternalLink>
-              <span className="text-gray-600">|</span>
-              <ExternalLink href="https://www.tiktok.com/@alphaintelmedia">
-                TikTok
-              </ExternalLink>
-            </div>
-            <Input
-              type="text"
-              id="facebookLink"
-              placeholder="Your Facebook/Instagram/TikTok URL (optional)"
-              register={register("facebookLink")}
-              error={errors.facebookLink}
-            />
-          </div>
+          <Input
+            type="text"
+            id="facebookLink"
+            placeholder="Facebook Profile Link (e.g., https://facebook.com/username) *"
+            register={register("facebookLink")}
+            error={errors.facebookLink}
+            className="mb-3"
+          />
+
+          <Input
+            type="text"
+            id="instagramLink"
+            placeholder="Instagram Profile Link (e.g., https://instagram.com/username) (optional)"
+            register={register("instagramLink")}
+            error={errors.instagramLink}
+          />
         </div>
 
         <div>
-          <SectionHeader>Trading</SectionHeader>
-
-          <div className="mb-4">
-            <p className="text-xs text-gray-400 mb-2">
-              Don&apos;t have a MEXC account?{" "}
-              <ExternalLink href="https://www.mexc.co/acquisition/custom-sign-up?shareCode=mexc-3SqjB">
-                Register here
-              </ExternalLink>
-            </p>
-            <Input
-              type="text"
-              id="mexcUid"
-              placeholder='MEXC UID or "UID - REFERRER" (optional)'
-              register={register("mexcUid")}
-              error={errors.mexcUid}
-            />
-            <p className="text-xs text-gray-500 mt-1.5">
-              Format: &quot;12345678&quot; or &quot;12345678 - YourReferrer&quot;
-            </p>
-          </div>
-
+          <SectionHeader>How Did You Hear About Us?</SectionHeader>
+          <Select
+            options={WHERE_DID_YOU_HEAR_OPTIONS}
+            register={register("whereDidYouSeeAlphaIntel")}
+            error={errors.whereDidYouSeeAlphaIntel}
+            placeholder="Where did you see Alpha Intel? *"
+            value={whereDidYouSeeValue}
+            onChange={(value) => setValue("whereDidYouSeeAlphaIntel", value)}
+            allowCustom={true}
+          />
         </div>
 
         <p className="text-sm font-space-grotesk text-[#9CA3AF] font-normal text-center max-w-[280px] mx-auto">

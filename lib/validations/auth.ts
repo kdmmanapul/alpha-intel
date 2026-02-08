@@ -45,27 +45,26 @@ export const extendedRegisterSchema = z
       .string()
       .min(1, "Discord User ID is required")
       .regex(/^\d{17,19}$/, "Please enter a valid Discord User ID (17-19 digit number)"),
-    telegramName: z.string().min(1, "Telegram name is required").min(2, "Telegram name must be at least 2 characters"),
+    telegramAccount: z.string().min(1, "Telegram account is required").min(2, "Telegram account must be at least 2 characters"),
     xLink: z
       .string()
-      .transform((val) => (val === "" ? undefined : val))
-      .optional()
-      .refine(
-        (val) => !val || /^https?:\/\/(www\.)?(twitter\.com|x\.com)\/.+/.test(val),
-        "Please enter a valid X (Twitter) profile URL"
-      ),
+      .min(1, "X profile link is required")
+      .url("Please enter a valid URL (e.g., https://x.com/yourusername)"),
     facebookLink: z
       .string()
-      .transform((val) => (val === "" ? undefined : val))
+      .min(1, "Facebook profile link is required")
+      .url("Please enter a valid URL (e.g., https://facebook.com/yourusername)"),
+    instagramLink: z
+      .string()
+      .url("Please enter a valid URL (e.g., https://instagram.com/yourusername)")
       .optional()
-      .refine(
-        (val) => !val || /^https?:\/\/(www\.)?(facebook\.com|fb\.com|instagram\.com|tiktok\.com)\/.+/.test(val),
-        "Please enter a valid social media URL"
-      ),
-    mexcUid: z
+      .or(z.literal("")),
+    contactNumber: z
       .string()
       .transform((val) => (val === "" ? undefined : val))
       .optional(),
+    country: z.string().min(1, "Country is required"),
+    whereDidYouSeeAlphaIntel: z.string().min(1, "Please tell us where you saw Alpha Intel"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",

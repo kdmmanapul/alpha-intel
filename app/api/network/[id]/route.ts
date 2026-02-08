@@ -66,7 +66,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   if (body.type !== undefined) updateData.type = body.type;
   if (body.bio !== undefined) updateData.bio = body.bio || null;
   if (body.image_url !== undefined) updateData.image_url = body.image_url || null;
-  if (body.twitter_url !== undefined) updateData.twitter_url = body.twitter_url || null;
+  if (body.x_url !== undefined) updateData.x_url = body.x_url || null;
+  if (body.tiktok_url !== undefined) updateData.tiktok_url = body.tiktok_url || null;
+  if (body.instagram_url !== undefined) updateData.instagram_url = body.instagram_url || null;
+  if (body.facebook_url !== undefined) updateData.facebook_url = body.facebook_url || null;
   if (body.telegram_url !== undefined) updateData.telegram_url = body.telegram_url || null;
   if (body.youtube_url !== undefined) updateData.youtube_url = body.youtube_url || null;
   if (body.discord_url !== undefined) updateData.discord_url = body.discord_url || null;
