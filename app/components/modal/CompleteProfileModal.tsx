@@ -260,7 +260,7 @@ export default function CompleteProfileModalContent({
             <Input
               type="text"
               id="xLink"
-              placeholder="Your X (Twitter) URL *"
+              placeholder="Your X URL *"
               register={register("xLink")}
               error={errors.xLink}
             />

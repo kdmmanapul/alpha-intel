@@ -462,7 +462,7 @@ export default function RegisterModalContent({
           <Input
             type="text"
             id="xLink"
-            placeholder="Your X (Twitter) URL *"
+            placeholder="Your X URL *"
             register={register("xLink")}
             error={errors.xLink}
             className="mb-3"
