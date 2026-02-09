@@ -439,10 +439,30 @@ export default function RegisterModalContent({
         <div>
           <SectionHeader>Social Media Links</SectionHeader>
 
+          <div className="mb-4 p-3 rounded-lg bg-[#1a1c1a] border border-gray-700/50">
+            <p className="text-xs font-medium text-gray-300 mb-2 font-space-grotesk">
+              Make sure to follow our social media accounts for future giveaways: <span className="text-red-400">*</span>
+            </p>
+            <div className="flex flex-col gap-1">
+              <a href="https://x.com/AlphaIntelMedia" target="_blank" rel="noopener noreferrer" className="text-xs text-[#A2FE00] hover:underline font-space-grotesk">
+                X (Twitter): @AlphaIntelMedia
+              </a>
+              <a href="https://www.facebook.com/AlphaIntelMedia" target="_blank" rel="noopener noreferrer" className="text-xs text-[#A2FE00] hover:underline font-space-grotesk">
+                Facebook: AlphaIntelMedia
+              </a>
+              <a href="https://www.instagram.com/alphaintelmedia/" target="_blank" rel="noopener noreferrer" className="text-xs text-[#A2FE00] hover:underline font-space-grotesk">
+                Instagram: @alphaintelmedia
+              </a>
+              <a href="https://www.tiktok.com/@alphaintelmedia" target="_blank" rel="noopener noreferrer" className="text-xs text-[#A2FE00] hover:underline font-space-grotesk">
+                TikTok: @alphaintelmedia
+              </a>
+            </div>
+          </div>
+
           <Input
             type="text"
             id="xLink"
-            placeholder="X Profile Link (e.g., https://x.com/username) *"
+            placeholder="Your X URL *"
             register={register("xLink")}
             error={errors.xLink}
             className="mb-3"
@@ -451,7 +471,7 @@ export default function RegisterModalContent({
           <Input
             type="text"
             id="facebookLink"
-            placeholder="Facebook Profile Link (e.g., https://facebook.com/username) *"
+            placeholder="Your Facebook URL *"
             register={register("facebookLink")}
             error={errors.facebookLink}
             className="mb-3"
@@ -460,7 +480,7 @@ export default function RegisterModalContent({
           <Input
             type="text"
             id="instagramLink"
-            placeholder="Instagram Profile Link (e.g., https://instagram.com/username) (optional)"
+            placeholder="Your Instagram URL (optional)"
             register={register("instagramLink")}
             error={errors.instagramLink}
           />

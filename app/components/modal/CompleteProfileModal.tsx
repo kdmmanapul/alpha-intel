@@ -260,7 +260,7 @@ export default function CompleteProfileModalContent({
             <Input
               type="text"
               id="xLink"
-              placeholder="X Profile Link (e.g., https://x.com/username) *"
+              placeholder="Your X URL *"
               register={register("xLink")}
               error={errors.xLink}
             />
@@ -270,7 +270,7 @@ export default function CompleteProfileModalContent({
             <Input
               type="text"
               id="facebookLink"
-              placeholder="Facebook Profile Link (e.g., https://facebook.com/username) *"
+              placeholder="Your Facebook URL *"
               register={register("facebookLink")}
               error={errors.facebookLink}
             />
@@ -280,7 +280,7 @@ export default function CompleteProfileModalContent({
             <Input
               type="text"
               id="instagramLink"
-              placeholder="Instagram Profile Link (e.g., https://instagram.com/username) (optional)"
+              placeholder="Your Instagram URL (optional)"
               register={register("instagramLink")}
               error={errors.instagramLink}
             />
