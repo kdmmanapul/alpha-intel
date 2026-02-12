@@ -1,5 +1,6 @@
-import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { UserRole } from "@/lib/types/roles";
 
 const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID;
@@ -69,7 +70,7 @@ async function syncDiscordRoles(userId: string, providerToken: string) {
   }
 }
 
-function getOrigin(request: Request): string {
+function getOrigin(request: NextRequest): string {
   const forwardedHost = request.headers.get("x-forwarded-host");
   const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
 
@@ -85,97 +86,127 @@ function getOrigin(request: Request): string {
   return process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const origin = getOrigin(request);
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/";
 
-  if (code) {
-    const supabase = await createClient();
+  if (!code) {
+    return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);
+  }
 
-    if (supabase) {
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-      if (!error && data.session) {
-        // Ensure user has a role entry (important for Discord users without email)
-        const serviceClient = createServiceRoleClient();
-        if (serviceClient) {
-          const { data: existingRole } = await serviceClient
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", data.session.user.id)
-            .single();
+  if (!url || !key) {
+    return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);
+  }
 
-          // Create user_roles entry if it doesn't exist
-          if (!existingRole) {
-            console.log(
-              "[Auth Callback] Creating user_roles entry for:",
-              data.session.user.id
-            );
-            await serviceClient.from("user_roles").insert({
-              user_id: data.session.user.id,
-              role: UserRole.USER,
-              discord_roles: [],
-            });
-          }
-        }
+  // Collect session cookies so we can set them directly on the redirect response.
+  // Using cookies() from next/headers does NOT reliably forward cookies onto a
+  // NextResponse.redirect(), which caused Discord OAuth sessions to be lost on
+  // browser close. This pattern mirrors the middleware approach.
+  let sessionCookies: { name: string; value: string; options: CookieOptions }[] =
+    [];
 
-        // Sync Discord roles if provider token is available
-        if (data.session.provider_token) {
-          console.log(
-            "[Auth Callback] Syncing Discord roles for user:",
-            data.session.user.id
-          );
-          await syncDiscordRoles(
-            data.session.user.id,
-            data.session.provider_token
-          );
-        } else {
-          console.warn(
-            "[Auth Callback] No provider_token available, skipping role sync"
-          );
-        }
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        sessionCookies = cookiesToSet.map(({ name, value, options }) => ({
+          name,
+          value,
+          options,
+        }));
+      },
+    },
+  });
 
-        // Detect new user: Check if created_at is within last 10 seconds
-        const createdAt = new Date(data.session.user.created_at).getTime();
-        const now = Date.now();
-        const isNewUser = now - createdAt < 10000;
-        const hasCompletedProfile =
-          data.session.user.user_metadata?.profile_completed === true;
-        const hasSkippedProfile =
-          data.session.user.user_metadata?.profile_skipped === true;
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
-        // Only show profile completion for new OAuth users who haven't completed or skipped
-        const shouldCompleteProfile =
-          isNewUser && !hasCompletedProfile && !hasSkippedProfile;
+  if (error || !data.session) {
+    return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);
+  }
 
-        console.log("[Auth Callback] New user check:", {
-          isNewUser,
-          hasCompletedProfile,
-          hasSkippedProfile,
-          shouldCompleteProfile,
-        });
+  // Ensure user has a role entry (important for Discord users without email)
+  const serviceClient = createServiceRoleClient();
+  if (serviceClient) {
+    const { data: existingRole } = await serviceClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.session.user.id)
+      .single();
 
-        // Build redirect URL with appropriate params
-        const isDiscordLogin =
-          data.session.user.app_metadata?.provider === "discord";
-        const params = new URLSearchParams();
-
-        if (shouldCompleteProfile) {
-          params.set("complete_profile", "true");
-        }
-        if (isDiscordLogin) {
-          params.set("discord_login", "true");
-        }
-
-        const queryString = params.toString();
-        const redirectPath = queryString ? `${next}?${queryString}` : next;
-
-        return NextResponse.redirect(`${origin}${redirectPath}`);
-      }
+    // Create user_roles entry if it doesn't exist
+    if (!existingRole) {
+      console.log(
+        "[Auth Callback] Creating user_roles entry for:",
+        data.session.user.id
+      );
+      await serviceClient.from("user_roles").insert({
+        user_id: data.session.user.id,
+        role: UserRole.USER,
+        discord_roles: [],
+      });
     }
   }
 
-  return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);
+  // Sync Discord roles if provider token is available
+  if (data.session.provider_token) {
+    console.log(
+      "[Auth Callback] Syncing Discord roles for user:",
+      data.session.user.id
+    );
+    await syncDiscordRoles(data.session.user.id, data.session.provider_token);
+  } else {
+    console.warn(
+      "[Auth Callback] No provider_token available, skipping role sync"
+    );
+  }
+
+  // Detect new user: Check if created_at is within last 10 seconds
+  const createdAt = new Date(data.session.user.created_at).getTime();
+  const now = Date.now();
+  const isNewUser = now - createdAt < 10000;
+  const hasCompletedProfile =
+    data.session.user.user_metadata?.profile_completed === true;
+  const hasSkippedProfile =
+    data.session.user.user_metadata?.profile_skipped === true;
+
+  // Only show profile completion for new OAuth users who haven't completed or skipped
+  const shouldCompleteProfile =
+    isNewUser && !hasCompletedProfile && !hasSkippedProfile;
+
+  console.log("[Auth Callback] New user check:", {
+    isNewUser,
+    hasCompletedProfile,
+    hasSkippedProfile,
+    shouldCompleteProfile,
+  });
+
+  // Build redirect URL with appropriate params
+  const isDiscordLogin =
+    data.session.user.app_metadata?.provider === "discord";
+  const params = new URLSearchParams();
+
+  if (shouldCompleteProfile) {
+    params.set("complete_profile", "true");
+  }
+  if (isDiscordLogin) {
+    params.set("discord_login", "true");
+  }
+
+  const queryString = params.toString();
+  const redirectPath = queryString ? `${next}?${queryString}` : next;
+
+  // Set session cookies directly on the redirect response so they persist
+  const response = NextResponse.redirect(`${origin}${redirectPath}`);
+  sessionCookies.forEach(({ name, value, options }) => {
+    response.cookies.set(name, value, options);
+  });
+
+  return response;
 }
