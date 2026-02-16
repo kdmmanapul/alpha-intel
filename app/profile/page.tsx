@@ -217,29 +217,32 @@ export default function ProfilePage() {
   }, [supabase]);
 
   const handleSyncRoles = useCallback(async () => {
-    if (!supabase) {
-      setDiscordError("Authentication is not configured");
-      return;
-    }
-
     setIsSyncingRoles(true);
     setDiscordError(null);
 
-    // Trigger Discord OAuth to get fresh token and sync roles
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/profile&roles_synced=true`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
+    try {
+      const response = await fetch("/api/auth/discord-roles", {
+        method: "POST",
+      });
 
-    if (oauthError) {
+      const result = await response.json();
+
+      if (!response.ok) {
+        setDiscordError(result.error || "Failed to sync roles");
+        return;
+      }
+
+      if (refreshSession) {
+        await refreshSession();
+      }
+      setSyncSuccess(true);
+      setTimeout(() => setSyncSuccess(false), 3000);
+    } catch {
+      setDiscordError("Failed to sync roles. Please try again.");
+    } finally {
       setIsSyncingRoles(false);
-      setDiscordError(oauthError.message);
     }
-    // If successful, user will be redirected to Discord OAuth
-  }, [supabase]);
+  }, [refreshSession]);
 
   // Handle URL params for errors from OAuth callback
   useEffect(() => {
@@ -278,14 +281,6 @@ export default function ProfilePage() {
       sessionStorage.removeItem("oauth_redirect");
     }
 
-    // Check for roles sync success
-    const rolesSynced = urlParams.get("roles_synced");
-    if (rolesSynced === "true" && refreshSession) {
-      refreshSession();
-      setSyncSuccess(true);
-      setTimeout(() => setSyncSuccess(false), 3000);
-      window.history.replaceState({}, "", "/profile");
-    }
   }, [refreshSession]);
 
   const onSubmit = async (data: ProfileUpdateFormData) => {

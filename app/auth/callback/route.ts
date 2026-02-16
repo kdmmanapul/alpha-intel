@@ -2,73 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { UserRole } from "@/lib/types/roles";
-
-const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID;
-
-/**
- * Sync Discord roles to user_roles table.
- * Only updates the discord_roles array - does NOT change the user's app role.
- * App roles (user, admin, super_admin) are managed separately.
- */
-async function syncDiscordRoles(userId: string, providerToken: string) {
-  if (!DISCORD_GUILD_ID) {
-    console.warn("DISCORD_GUILD_ID not configured, skipping role sync");
-    return;
-  }
-
-  const serviceClient = createServiceRoleClient();
-  if (!serviceClient) {
-    console.error("[Role Sync] Service role client not configured");
-    return;
-  }
-
-  try {
-    const response = await fetch(
-      `https://discord.com/api/v10/users/@me/guilds/${DISCORD_GUILD_ID}/member`,
-      {
-        headers: {
-          Authorization: `Bearer ${providerToken}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      console.error("Failed to fetch Discord roles:", await response.text());
-      return;
-    }
-
-    const memberData = await response.json();
-    const discordRoles: string[] = memberData.roles || [];
-
-    console.log("[Role Sync] Discord roles:", discordRoles);
-
-    // Check if user already has a role record
-    const { data: existingRole } = await serviceClient
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .single();
-
-    // Only update discord_roles, preserve existing app role (or default to 'user')
-    const { error } = await serviceClient.from("user_roles").upsert(
-      {
-        user_id: userId,
-        role: existingRole?.role || UserRole.USER,
-        discord_roles: discordRoles,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" }
-    );
-
-    if (error) {
-      console.error("[Role Sync] Failed to upsert user role:", error);
-    } else {
-      console.log("[Role Sync] Successfully synced discord_roles");
-    }
-  } catch (err) {
-    console.error("[Role Sync] Error syncing Discord roles:", err);
-  }
-}
+import { syncDiscordRolesForUser } from "@/lib/utils/discordSync";
 
 function getOrigin(request: NextRequest): string {
   const forwardedHost = request.headers.get("x-forwarded-host");
@@ -140,30 +74,50 @@ export async function GET(request: NextRequest) {
       .eq("user_id", data.session.user.id)
       .single();
 
-    // Create user_roles entry if it doesn't exist
     if (!existingRole) {
       console.log(
         "[Auth Callback] Creating user_roles entry for:",
         data.session.user.id
       );
-      await serviceClient.from("user_roles").insert({
-        user_id: data.session.user.id,
-        role: UserRole.USER,
-        discord_roles: [],
-      });
+      const { error: insertError } = await serviceClient
+        .from("user_roles")
+        .insert({
+          user_id: data.session.user.id,
+          role: UserRole.USER,
+          discord_roles: [],
+        });
+
+      if (insertError) {
+        console.error(
+          "[Auth Callback] Failed to create user_roles entry:",
+          insertError
+        );
+      }
     }
+  } else {
+    console.error(
+      "[Auth Callback] Service role client not configured - cannot create user_roles"
+    );
   }
 
-  // Sync Discord roles if provider token is available
-  if (data.session.provider_token) {
+  // Sync Discord roles using bot token (reliable, doesn't depend on provider_token)
+  const isDiscordProvider =
+    data.session.user.app_metadata?.provider === "discord";
+  const discordUserId =
+    data.session.user.user_metadata?.provider_id ||
+    data.session.user.identities?.find((i) => i.provider === "discord")?.id;
+
+  if (isDiscordProvider && discordUserId) {
     console.log(
       "[Auth Callback] Syncing Discord roles for user:",
-      data.session.user.id
+      data.session.user.id,
+      "discord_id:",
+      discordUserId
     );
-    await syncDiscordRoles(data.session.user.id, data.session.provider_token);
+    await syncDiscordRolesForUser(data.session.user.id, discordUserId);
   } else {
     console.warn(
-      "[Auth Callback] No provider_token available, skipping role sync"
+      "[Auth Callback] Not a Discord user or missing Discord ID, skipping role sync"
     );
   }
 
