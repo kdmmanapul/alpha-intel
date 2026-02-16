@@ -1,45 +1,46 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { syncDiscordRolesForUser } from "@/lib/utils/discordSync";
 
-const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID!;
-
-export async function GET() {
+export async function POST() {
   const supabase = await createClient();
 
   if (!supabase) {
-    return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
-  }
-
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  if (!session?.provider_token) {
-    return NextResponse.json({ error: "No Discord token available" }, { status: 401 });
-  }
-
-  const response = await fetch(
-    `https://discord.com/api/v10/users/@me/guilds/${DISCORD_GUILD_ID}/member`,
-    {
-      headers: {
-        Authorization: `Bearer ${session.provider_token}`,
-      },
-    }
-  );
-
-  if (!response.ok) {
-    const error = await response.text();
     return NextResponse.json(
-      { error: "Failed to fetch Discord roles", details: error },
-      { status: response.status }
+      { error: "Supabase not configured" },
+      { status: 500 }
     );
   }
 
-  const memberData = await response.json();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  return NextResponse.json({
-    roles: memberData.roles,
-    nick: memberData.nick,
-    user: memberData.user,
-  });
+  if (!user) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
+  const discordIdentity = user.identities?.find(
+    (i) => i.provider === "discord"
+  );
+  const discordUserId =
+    discordIdentity?.id || user.user_metadata?.provider_id;
+
+  if (!discordUserId) {
+    return NextResponse.json(
+      { error: "No Discord account linked" },
+      { status: 400 }
+    );
+  }
+
+  const success = await syncDiscordRolesForUser(user.id, discordUserId);
+
+  if (!success) {
+    return NextResponse.json(
+      { error: "Failed to sync Discord roles. Please try again later." },
+      { status: 502 }
+    );
+  }
+
+  return NextResponse.json({ success: true });
 }
