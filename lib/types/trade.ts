@@ -78,4 +78,4 @@ export const COMMON_TOKENS = [
   'FTM',
 ] as const;
 
-export const LEVERAGE_OPTIONS = [1, 2, 3, 5, 10, 20, 25, 50, 75, 100, 125] as const;
+export const LEVERAGE_MIN = 1;
