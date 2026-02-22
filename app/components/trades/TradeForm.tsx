@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Input from "../form/Input";
 import PrimaryButton from "../button/PrimaryButton";
 import { tradeSchema, type TradeFormInput } from "@/lib/validations/trade";
-import { COMMON_TOKENS, LEVERAGE_OPTIONS, type Trade, type TradeType } from "@/lib/types/trade";
+import { COMMON_TOKENS, LEVERAGE_MIN, type Trade, type TradeType } from "@/lib/types/trade";
 
 interface TradeFormProps {
   onSubmit: (data: TradeFormInput) => Promise<void>;
@@ -13,6 +13,14 @@ interface TradeFormProps {
   initialData?: Partial<Trade>;
   isEditing?: boolean;
 }
+
+const normalizeLeverage = (value?: number): number => {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return LEVERAGE_MIN;
+  }
+
+  return Math.max(LEVERAGE_MIN, Math.round(value));
+};
 
 export default function TradeForm({
   onSubmit,
@@ -37,7 +45,7 @@ export default function TradeForm({
       typeOfTrade: initialData?.typeOfTrade ?? "Long",
       entryPrice: initialData?.entryPrice ?? undefined,
       exitPrice: initialData?.exitPrice ?? undefined,
-      leverage: initialData?.leverage ?? 1,
+      leverage: normalizeLeverage(initialData?.leverage),
       caller: initialData?.caller ?? "",
     },
   });
@@ -158,38 +166,15 @@ export default function TradeForm({
           <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
             Leverage
           </label>
-          <Controller
-            name="leverage"
-            control={control}
-            render={({ field }) => (
-              <select
-                value={field.value}
-                onChange={(e) => field.onChange(Number(e.target.value))}
-                className="w-full px-4 py-3 pr-10 rounded-lg text-sm text-white font-space-grotesk focus:outline-none appearance-none cursor-pointer"
-                style={{
-                  background: "rgba(255, 255, 255, 0.11)",
-                  backdropFilter: "blur(23px)",
-                  WebkitBackdropFilter: "blur(23px)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  colorScheme: "dark",
-                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
-                  backgroundRepeat: "no-repeat",
-                  backgroundPosition: "right 16px center",
-                }}
-              >
-                {LEVERAGE_OPTIONS.map((lev) => (
-                  <option key={lev} value={lev} className="bg-[#1a1a1a]">
-                    {lev}x
-                  </option>
-                ))}
-              </select>
-            )}
+          <Input
+            type="number"
+            step={1}
+            min={LEVERAGE_MIN}
+            {...register("leverage", { valueAsNumber: true })}
+            placeholder="e.g. 20"
+            error={errors.leverage}
+            rightElement={<span className="text-xs text-gray-400 font-space-grotesk">x</span>}
           />
-          {errors.leverage && (
-            <p className="ml-1.5 mt-1 text-xs text-red-400 font-space-grotesk">
-              {errors.leverage.message}
-            </p>
-          )}
         </div>
       </div>
 

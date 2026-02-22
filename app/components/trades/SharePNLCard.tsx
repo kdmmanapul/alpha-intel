@@ -151,7 +151,7 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
           <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-center">
             <p className="text-xs text-gray-500 font-space-grotesk">
               Track your trades at{" "}
-              <span className="text-lime-400">alphaintel.io</span>
+              <span className="text-lime-400">alphaintelmedia.com</span>
             </p>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LEVERAGE_MIN } from '@/lib/types/trade';
 
 export const tradeSchema = z.object({
   reasonForEntry: z
@@ -25,8 +26,7 @@ export const tradeSchema = z.object({
   leverage: z
     .number({ message: 'Leverage is required' })
     .int('Leverage must be a whole number')
-    .min(1, 'Leverage must be at least 1')
-    .max(200, 'Leverage cannot exceed 200'),
+    .min(LEVERAGE_MIN, `Leverage must be at least ${LEVERAGE_MIN}`),
   caller: z
     .string()
     .max(100, 'Caller must be less than 100 characters'),
