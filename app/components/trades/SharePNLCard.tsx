@@ -120,13 +120,13 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
             <div>
               <p className="text-xs text-gray-500 font-space-grotesk mb-1">Entry</p>
               <p className="text-sm text-white font-space-grotesk font-medium">
-                ${trade.entryPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
+                ${(trade.entryPrice ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
               </p>
             </div>
             <div>
               <p className="text-xs text-gray-500 font-space-grotesk mb-1">Exit</p>
               <p className="text-sm text-white font-space-grotesk font-medium">
-                ${trade.exitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
+                ${(trade.exitPrice ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
               </p>
             </div>
             {!hideAmount && (

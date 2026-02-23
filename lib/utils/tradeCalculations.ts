@@ -68,6 +68,14 @@ export function createTradeFromFormData(formData: TradeFormData): Trade {
     percentage,
     positionNotional,
     totalPNL,
+    actualPnl: null,
+    tradingFee: 0,
+    fundingFee: 0,
+    slippageCost: 0,
+    otherFees: 0,
+    partialClosePnl: 0,
+    positionSize: null,
+    closeQuantity: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -78,10 +86,10 @@ export function updateTradeCalculations(trade: Trade, updates: Partial<TradeForm
     reasonForEntry: updates.reasonForEntry ?? trade.reasonForEntry,
     token: updates.token ?? trade.token,
     timeOfTrade: updates.timeOfTrade ?? trade.timeOfTrade,
-    amountCostMargin: updates.amountCostMargin ?? trade.amountCostMargin,
+    amountCostMargin: updates.amountCostMargin ?? trade.amountCostMargin ?? 0,
     typeOfTrade: updates.typeOfTrade ?? trade.typeOfTrade,
-    entryPrice: updates.entryPrice ?? trade.entryPrice,
-    exitPrice: updates.exitPrice ?? trade.exitPrice,
+    entryPrice: updates.entryPrice ?? trade.entryPrice ?? 0,
+    exitPrice: updates.exitPrice ?? trade.exitPrice ?? 0,
     leverage: updates.leverage ?? trade.leverage,
     caller: updates.caller ?? trade.caller ?? '',
   };
@@ -112,23 +120,24 @@ export function updateTradeCalculations(trade: Trade, updates: Partial<TradeForm
   };
 }
 
-export function formatCurrency(value: number, decimals: number = 2): string {
+export function formatCurrency(value: number | null, decimals: number = 2): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  }).format(value);
+  }).format(value ?? 0);
 }
 
-export function formatPercentage(value: number, decimals: number = 2): string {
-  const sign = value >= 0 ? '+' : '';
-  return `${sign}${value.toFixed(decimals)}%`;
+export function formatPercentage(value: number | null, decimals: number = 2): string {
+  const v = value ?? 0;
+  const sign = v >= 0 ? '+' : '';
+  return `${sign}${v.toFixed(decimals)}%`;
 }
 
-export function formatNumber(value: number, decimals: number = 2): string {
+export function formatNumber(value: number | null, decimals: number = 2): string {
   return new Intl.NumberFormat('en-US', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  }).format(value);
+  }).format(value ?? 0);
 }

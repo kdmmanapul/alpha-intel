@@ -155,7 +155,7 @@ export default function CalendarDaySheet({
                       </div>
                       <span
                         className={`text-xs ${
-                          trade.percentage >= 0 ? "text-lime-400/70" : "text-red-400/70"
+                          (trade.percentage ?? 0) >= 0 ? "text-lime-400/70" : "text-red-400/70"
                         }`}
                       >
                         ({formatPercentage(trade.percentage)})

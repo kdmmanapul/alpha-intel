@@ -167,13 +167,13 @@ export function useTradeSorting(trades: Trade[]): UseTradeSortingResult {
           comparison = a.totalPNL - b.totalPNL;
           break;
         case 'percentage':
-          comparison = a.percentage - b.percentage;
+          comparison = (a.percentage ?? 0) - (b.percentage ?? 0);
           break;
         case 'leverage':
           comparison = a.leverage - b.leverage;
           break;
         case 'amountCostMargin':
-          comparison = a.amountCostMargin - b.amountCostMargin;
+          comparison = (a.amountCostMargin ?? 0) - (b.amountCostMargin ?? 0);
           break;
         default:
           comparison = 0;

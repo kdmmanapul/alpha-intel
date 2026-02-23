@@ -5,15 +5,23 @@ export interface Trade {
   reasonForEntry: string;
   token: string;
   timeOfTrade: string;
-  amountCostMargin: number;
+  amountCostMargin: number | null;
   typeOfTrade: TradeType;
-  entryPrice: number;
-  exitPrice: number;
+  entryPrice: number | null;
+  exitPrice: number | null;
   leverage: number;
   caller: string;
-  percentage: number;
-  positionNotional: number;
+  percentage: number | null;
+  positionNotional: number | null;
   totalPNL: number;
+  actualPnl: number | null;
+  tradingFee: number;
+  fundingFee: number;
+  slippageCost: number;
+  otherFees: number;
+  partialClosePnl: number;
+  positionSize: number | null;
+  closeQuantity: number | null;
   createdAt: string;
   updatedAt: string;
 }

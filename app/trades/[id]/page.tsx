@@ -305,7 +305,7 @@ export default function TradeDetailPage() {
         <MetricCard
           label="PNL %"
           value={formatPercentage(trade.percentage)}
-          valueClassName={trade.percentage >= 0 ? "text-lime-400" : "text-red-400"}
+          valueClassName={(trade.percentage ?? 0) >= 0 ? "text-lime-400" : "text-red-400"}
         />
         <MetricCard label="Leverage" value={`${trade.leverage}x`} />
         <MetricCard label="Margin" value={formatCurrency(trade.amountCostMargin)} />

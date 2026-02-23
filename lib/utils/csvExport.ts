@@ -51,7 +51,7 @@ export function tradesToCSV(trades: Trade[]): string {
     escapeCSVValue(trade.typeOfTrade),
     escapeCSVValue(trade.entryPrice),
     escapeCSVValue(trade.exitPrice),
-    escapeCSVValue(trade.percentage.toFixed(2)),
+    escapeCSVValue(trade.percentage !== null ? trade.percentage.toFixed(2) : ''),
     escapeCSVValue(trade.leverage),
     escapeCSVValue(trade.positionNotional),
     escapeCSVValue(trade.totalPNL.toFixed(2)),

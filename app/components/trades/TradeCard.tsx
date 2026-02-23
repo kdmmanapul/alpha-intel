@@ -114,13 +114,13 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
         <div>
           <p className="text-xs text-gray-500 font-space-grotesk">Entry</p>
           <p className="text-sm text-gray-300 font-space-grotesk">
-            {trade.entryPrice.toFixed(4)}
+            {(trade.entryPrice ?? 0).toFixed(4)}
           </p>
         </div>
         <div>
           <p className="text-xs text-gray-500 font-space-grotesk">Exit</p>
           <p className="text-sm text-gray-300 font-space-grotesk">
-            {trade.exitPrice.toFixed(4)}
+            {(trade.exitPrice ?? 0).toFixed(4)}
           </p>
         </div>
         <div>
@@ -151,7 +151,7 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
           <p className="text-xs text-gray-500 font-space-grotesk">Percentage</p>
           <p
             className={`text-lg font-semibold font-space-grotesk ${
-              trade.percentage >= 0 ? "text-lime-400" : "text-red-400"
+              (trade.percentage ?? 0) >= 0 ? "text-lime-400" : "text-red-400"
             }`}
           >
             {formatPercentage(trade.percentage)}

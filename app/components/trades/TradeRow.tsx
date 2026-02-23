@@ -72,7 +72,7 @@ export default function TradeRow({ trade, onEdit, onDelete, onShare }: TradeRowP
       <td className="px-3 py-3">
         <span
           className={`text-sm font-medium font-space-grotesk ${
-            trade.percentage >= 0 ? "text-lime-400" : "text-red-400"
+            (trade.percentage ?? 0) >= 0 ? "text-lime-400" : "text-red-400"
           }`}
         >
           {formatPercentage(trade.percentage)}
