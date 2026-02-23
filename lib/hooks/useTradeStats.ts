@@ -13,7 +13,7 @@ export function useTradeStats(trades: Trade[]): TradeStats {
 
     const avgPercentageChange =
       totalTrades > 0
-        ? trades.reduce((sum, t) => sum + t.percentage, 0) / totalTrades
+        ? trades.reduce((sum, t) => sum + (t.percentage ?? 0), 0) / totalTrades
         : 0;
 
     const avgLeverage =
