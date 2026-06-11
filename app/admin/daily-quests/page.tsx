@@ -1,0 +1,1525 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  FiAward,
+  FiCheck,
+  FiEdit2,
+  FiGift,
+  FiPlus,
+  FiRefreshCw,
+  FiSearch,
+  FiShield,
+  FiStar,
+  FiUsers,
+  FiX,
+} from "react-icons/fi";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import type {
+  DailyQuest,
+  PointTransaction,
+  QuestFormData,
+  QuestReward,
+  QuestSubmission,
+  RewardRedemption,
+  StreakMilestone,
+} from "@/lib/types/dailyQuest";
+
+type AdminQuest = DailyQuest & {
+  pending_count: number;
+  submission_count: number;
+  locked: boolean;
+};
+type MemberAccount = {
+  user_id: string;
+  balance: number;
+  lifetime_earned: number;
+  profile?: { display_name?: string; email?: string };
+  streak?: Array<{ current_streak: number; longest_streak: number }>;
+};
+type Tab = "quests" | "reviews" | "rewards" | "redemptions" | "members";
+const emptyQuest: QuestFormData = {
+  title: "",
+  description: "",
+  instructions: "",
+  action_url: "",
+  points: 10,
+  quest_type: "daily",
+  eligibility: "verified_discord",
+  proof_mode: "manual_review",
+  proof_type: "url",
+  proof_label: "Public post URL",
+  status: "draft",
+  starts_at: null,
+  ends_at: null,
+  sort_order: 0,
+};
+const emptyReward = {
+  title: "",
+  description: "",
+  image_url: "",
+  point_cost: 100,
+  stock_quantity: null as number | null,
+  fulfillment_instructions: "",
+  status: "draft",
+  sort_order: 0,
+};
+const fieldClass =
+  "h-10 w-full rounded-md border border-white/10 bg-[#141614] px-3 text-sm text-white outline-none focus:border-[#A2FE00]/50 disabled:opacity-50";
+const areaClass = `${fieldClass} min-h-24 py-2`;
+
+async function fetchJson(url: string) {
+  const response = await fetch(url, { cache: "no-store" });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || `Unable to load ${url}`);
+  return body;
+}
+
+function toLocalDateTimeInput(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+export default function AdminDailyQuestsPage() {
+  const { isAdmin, loading: authLoading } = useAuthContext();
+  const [tab, setTab] = useState<Tab>("quests");
+  const [quests, setQuests] = useState<AdminQuest[]>([]);
+  const [submissions, setSubmissions] = useState<QuestSubmission[]>([]);
+  const [rewards, setRewards] = useState<QuestReward[]>([]);
+  const [redemptions, setRedemptions] = useState<RewardRedemption[]>([]);
+  const [members, setMembers] = useState<MemberAccount[]>([]);
+  const [transactions, setTransactions] = useState<PointTransaction[]>([]);
+  const [milestones, setMilestones] = useState<StreakMilestone[]>([]);
+  const [questForm, setQuestForm] = useState<QuestFormData>(emptyQuest);
+  const [questId, setQuestId] = useState<string | null>(null);
+  const [rewardForm, setRewardForm] = useState(emptyReward);
+  const [rewardId, setRewardId] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [rejectTarget, setRejectTarget] = useState<QuestSubmission | null>(
+    null,
+  );
+  const [rejectReason, setRejectReason] = useState("");
+  const [redemptionTarget, setRedemptionTarget] = useState<{
+    item: RewardRedemption;
+    status: "approved" | "fulfilled" | "rejected";
+  } | null>(null);
+  const [redemptionNote, setRedemptionNote] = useState("");
+  const [adjustTarget, setAdjustTarget] = useState<MemberAccount | null>(null);
+  const [adjustAmount, setAdjustAmount] = useState(0);
+  const [adjustReason, setAdjustReason] = useState("");
+  const [milestoneOpen, setMilestoneOpen] = useState(false);
+  const [milestoneDays, setMilestoneDays] = useState(7);
+  const [milestonePoints, setMilestonePoints] = useState(50);
+
+  const load = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const [
+        questData,
+        reviewData,
+        rewardData,
+        redemptionData,
+        memberData,
+        milestoneData,
+      ] = await Promise.all([
+        fetchJson("/api/admin/daily-quests"),
+        fetchJson("/api/admin/daily-quests/review"),
+        fetchJson("/api/admin/daily-quests/rewards"),
+        fetchJson("/api/admin/daily-quests/redemptions"),
+        fetchJson("/api/admin/daily-quests/members"),
+        fetchJson("/api/admin/daily-quests/milestones"),
+      ]);
+      setQuests(questData);
+      setSubmissions(reviewData);
+      setRewards(rewardData);
+      setRedemptions(redemptionData);
+      setMembers(memberData.accounts ?? []);
+      setTransactions(memberData.transactions ?? []);
+      setMilestones(milestoneData);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to load Daily Quest administration",
+      );
+    }
+  }, [isAdmin]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const request = async (url: string, options: RequestInit) => {
+    setError("");
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers ?? {}),
+      },
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || "Request failed");
+    return body;
+  };
+  const saveQuest = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy("quest");
+    try {
+      const body = {
+        ...questForm,
+        action_url: questForm.action_url || null,
+        proof_type:
+          questForm.proof_mode === "instant" ? null : questForm.proof_type,
+        proof_label:
+          questForm.proof_mode === "instant" ? null : questForm.proof_label,
+        starts_at:
+          questForm.quest_type === "one_time" && questForm.starts_at
+            ? new Date(questForm.starts_at).toISOString()
+            : null,
+        ends_at:
+          questForm.quest_type === "one_time" && questForm.ends_at
+            ? new Date(questForm.ends_at).toISOString()
+            : null,
+      };
+      await request(
+        questId
+          ? `/api/admin/daily-quests/${questId}`
+          : "/api/admin/daily-quests",
+        { method: questId ? "PATCH" : "POST", body: JSON.stringify(body) },
+      );
+      setQuestId(null);
+      setQuestForm(emptyQuest);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save quest");
+    } finally {
+      setBusy("");
+    }
+  };
+  const editQuest = (quest: AdminQuest) => {
+    setQuestId(quest.id);
+    setQuestForm({
+      title: quest.title,
+      description: quest.description,
+      instructions: quest.instructions,
+      action_url: quest.action_url,
+      points: quest.points,
+      quest_type: quest.quest_type,
+      eligibility: quest.eligibility,
+      proof_mode: quest.proof_mode,
+      proof_type: quest.proof_type,
+      proof_label: quest.proof_label,
+      status: quest.status,
+      starts_at: toLocalDateTimeInput(quest.starts_at),
+      ends_at: toLocalDateTimeInput(quest.ends_at),
+      sort_order: quest.sort_order,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const review = async (
+    item: QuestSubmission,
+    status: "accepted" | "rejected",
+    rejectionReason: string | null = null,
+  ) => {
+    if (status === "rejected" && !rejectionReason?.trim()) return;
+    setBusy(item.id);
+    try {
+      await request("/api/admin/daily-quests/review", {
+        method: "POST",
+        body: JSON.stringify({
+          submission_id: item.id,
+          status,
+          rejection_reason: rejectionReason,
+        }),
+      });
+      setRejectTarget(null);
+      setRejectReason("");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Review failed");
+    } finally {
+      setBusy("");
+    }
+  };
+  const saveReward = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy("reward");
+    try {
+      await request(
+        rewardId
+          ? `/api/admin/daily-quests/rewards/${rewardId}`
+          : "/api/admin/daily-quests/rewards",
+        {
+          method: rewardId ? "PATCH" : "POST",
+          body: JSON.stringify({
+            ...rewardForm,
+            image_url: rewardForm.image_url || null,
+          }),
+        },
+      );
+      setRewardId(null);
+      setRewardForm(emptyReward);
+      await load();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Unable to save reward",
+      );
+    } finally {
+      setBusy("");
+    }
+  };
+  const editReward = (reward: QuestReward) => {
+    setRewardId(reward.id);
+    setRewardForm({
+      title: reward.title,
+      description: reward.description,
+      image_url: reward.image_url ?? "",
+      point_cost: reward.point_cost,
+      stock_quantity: reward.stock_quantity,
+      fulfillment_instructions: reward.fulfillment_instructions,
+      status: reward.status,
+      sort_order: reward.sort_order,
+    });
+  };
+  const processRedemption = async () => {
+    if (
+      !redemptionTarget ||
+      (redemptionTarget.status === "rejected" && !redemptionNote.trim())
+    )
+      return;
+    const { item, status } = redemptionTarget;
+    setBusy(item.id);
+    try {
+      await request("/api/admin/daily-quests/redemptions", {
+        method: "PATCH",
+        body: JSON.stringify({
+          id: item.id,
+          status,
+          admin_note: redemptionNote || null,
+        }),
+      });
+      setRedemptionTarget(null);
+      setRedemptionNote("");
+      await load();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Unable to update redemption",
+      );
+    } finally {
+      setBusy("");
+    }
+  };
+  const adjust = async () => {
+    if (
+      !adjustTarget ||
+      !Number.isInteger(adjustAmount) ||
+      adjustAmount === 0 ||
+      !adjustReason.trim()
+    )
+      return;
+    setBusy(adjustTarget.user_id);
+    try {
+      await request("/api/admin/daily-quests/members", {
+        method: "POST",
+        body: JSON.stringify({
+          user_id: adjustTarget.user_id,
+          amount: adjustAmount,
+          reason: adjustReason,
+        }),
+      });
+      setAdjustTarget(null);
+      setAdjustAmount(0);
+      setAdjustReason("");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Adjustment failed");
+    } finally {
+      setBusy("");
+    }
+  };
+  const saveMilestone = async () => {
+    if (!Number.isInteger(milestoneDays) || !Number.isInteger(milestonePoints))
+      return;
+    try {
+      await request("/api/admin/daily-quests/milestones", {
+        method: "POST",
+        body: JSON.stringify({
+          days: milestoneDays,
+          bonus_points: milestonePoints,
+          is_active: true,
+        }),
+      });
+      setMilestoneOpen(false);
+      await load();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Unable to save milestone",
+      );
+    }
+  };
+  const visibleQuests = useMemo(
+    () =>
+      quests.filter(
+        (item) =>
+          (filter === "all" || item.status === filter) &&
+          item.title.toLowerCase().includes(search.toLowerCase()),
+      ),
+    [quests, filter, search],
+  );
+  const visibleReviews = submissions.filter(
+    (item) => filter === "all" || item.status === filter,
+  );
+  if (authLoading)
+    return <div className="min-h-screen animate-pulse bg-[#141614]" />;
+  if (!isAdmin)
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#141614] px-5 text-center text-white">
+        <div>
+          <FiShield className="mx-auto mb-4 text-4xl text-[#6B7280]" />
+          <h1 className="text-2xl font-bold">Admin access required</h1>
+          <p className="mt-2 text-sm text-[#9CA3AF]">
+            Sign in with an administrator account to manage Daily Quest.
+          </p>
+        </div>
+      </main>
+    );
+
+  return (
+    <main className="min-h-screen bg-[#141614] px-4 py-7 text-white sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1320px]">
+        <header className="mb-6 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[#A2FE00]">
+              Admin rewards
+            </p>
+            <h1 className="text-3xl font-bold">Daily Quest</h1>
+            <p className="mt-2 text-sm text-[#9CA3AF]">
+              Operate quests, proof review, points, rewards, and fulfillment.
+            </p>
+          </div>
+          <button
+            onClick={() => void load()}
+            className="flex h-10 items-center justify-center gap-2 rounded-md border border-white/10 px-4 text-sm"
+          >
+            <FiRefreshCw /> Refresh
+          </button>
+        </header>
+        {error && (
+          <div className="mb-5 flex items-center justify-between rounded-md border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm text-red-200">
+            <span>{error}</span>
+            <button onClick={() => setError("")}>
+              <FiX />
+            </button>
+          </div>
+        )}
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {[
+            {
+              label: "Quests",
+              value: quests.length,
+              icon: FiAward,
+              color: "#A2FE00",
+            },
+            {
+              label: "Pending proof",
+              value: submissions.filter((x) => x.status === "pending_review")
+                .length,
+              icon: FiShield,
+              color: "#FBBF24",
+            },
+            {
+              label: "Rewards",
+              value: rewards.length,
+              icon: FiGift,
+              color: "#60A5FA",
+            },
+            {
+              label: "Redemptions",
+              value: redemptions.filter((x) => x.status === "pending").length,
+              icon: FiStar,
+              color: "#C084FC",
+            },
+            {
+              label: "Point members",
+              value: members.length,
+              icon: FiUsers,
+              color: "#F472B6",
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-lg border border-white/10 bg-[#1A1C1A] p-4"
+            >
+              <stat.icon className="mb-3" style={{ color: stat.color }} />
+              <p className="text-2xl font-bold">{stat.value}</p>
+              <p className="mt-1 text-xs text-[#9CA3AF]">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mb-6 overflow-x-auto">
+          <div className="flex min-w-max gap-1 rounded-md border border-white/10 bg-black/20 p-1">
+            {(
+              [
+                "quests",
+                "reviews",
+                "rewards",
+                "redemptions",
+                "members",
+              ] as Tab[]
+            ).map((item) => (
+              <button
+                key={item}
+                onClick={() => {
+                  setTab(item);
+                  setFilter("all");
+                }}
+                className="h-10 rounded px-4 text-sm font-medium capitalize"
+                style={{
+                  background: tab === item ? "#A2FE00" : "transparent",
+                  color: tab === item ? "#090B09" : "#9CA3AF",
+                }}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+        {tab === "quests" && (
+          <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
+            <QuestEditor
+              form={questForm}
+              setForm={setQuestForm}
+              editing={Boolean(questId)}
+              locked={Boolean(
+                questId && quests.find((q) => q.id === questId)?.locked,
+              )}
+              busy={busy === "quest"}
+              onSubmit={saveQuest}
+              onCancel={() => {
+                setQuestId(null);
+                setQuestForm(emptyQuest);
+              }}
+              milestones={milestones}
+              onMilestone={() => setMilestoneOpen(true)}
+            />
+            <section>
+              <Toolbar
+                filter={filter}
+                setFilter={setFilter}
+                search={search}
+                setSearch={setSearch}
+                filters={["all", "draft", "published", "archived"]}
+              />
+              <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+                {visibleQuests.length ? (
+                  visibleQuests.map((quest) => (
+                    <div
+                      key={quest.id}
+                      className="grid gap-3 p-4 lg:grid-cols-[1fr_100px_120px_36px] lg:items-center"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-semibold">{quest.title}</h2>
+                          {quest.locked && (
+                            <FiShield className="text-xs text-[#6B7280]" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                          {quest.points} points /{" "}
+                          {quest.quest_type.replace("_", " ")} /{" "}
+                          {quest.submission_count} submissions
+                        </p>
+                      </div>
+                      <span className="text-xs capitalize text-[#A2FE00]">
+                        {quest.status}
+                      </span>
+                      <span className="text-xs text-[#FBBF24]">
+                        {quest.pending_count} pending
+                      </span>
+                      <button
+                        onClick={() => editQuest(quest)}
+                        className="text-[#9CA3AF]"
+                        aria-label="Edit quest"
+                      >
+                        <FiEdit2 />
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <Empty />
+                )}
+              </div>
+            </section>
+          </div>
+        )}
+        {tab === "reviews" && (
+          <section>
+            <Toolbar
+              filter={filter}
+              setFilter={setFilter}
+              search={search}
+              setSearch={setSearch}
+              filters={["all", "pending_review", "accepted", "rejected"]}
+              hideSearch
+            />
+            <div className="grid gap-4 lg:grid-cols-2">
+              {visibleReviews.length ? (
+                visibleReviews.map((item) => (
+                  <article
+                    key={item.id}
+                    className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+                  >
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className="font-semibold">{item.quest?.title}</h2>
+                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                          {item.member?.display_name ||
+                            `Member ${item.user_id.slice(0, 8)}`}{" "}
+                          / {item.occurrence_date}
+                        </p>
+                        {(item.member?.discord_name || item.member?.email) && (
+                          <p className="mt-1 text-xs text-[#6B7280]">
+                            {item.member.discord_name || item.member.email}
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-xs capitalize text-[#FBBF24]">
+                        {item.status.replace("_", " ")}
+                      </span>
+                    </div>
+                    <p className="break-all rounded-md bg-black/20 p-3 text-sm leading-6 text-[#D1D5DB]">
+                      {item.proof_text || "Self-confirmed"}
+                    </p>
+                    {item.rejection_reason && (
+                      <p className="mt-3 text-xs text-red-300">
+                        {item.rejection_reason}
+                      </p>
+                    )}
+                    {item.status === "pending_review" && (
+                      <div className="mt-4 flex gap-2">
+                        <button
+                          disabled={busy === item.id}
+                          onClick={() => void review(item, "accepted")}
+                          className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-[#A2FE00]/10 text-sm font-semibold text-[#A2FE00]"
+                        >
+                          <FiCheck /> Approve
+                        </button>
+                        <button
+                          disabled={busy === item.id}
+                          onClick={() => {
+                            setRejectTarget(item);
+                            setRejectReason("");
+                          }}
+                          className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-red-400/10 text-sm font-semibold text-red-300"
+                        >
+                          <FiX /> Reject
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                ))
+              ) : (
+                <Empty />
+              )}
+            </div>
+          </section>
+        )}
+        {tab === "rewards" && (
+          <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
+            <RewardEditor
+              form={rewardForm}
+              setForm={setRewardForm}
+              editing={Boolean(rewardId)}
+              busy={busy === "reward"}
+              onSubmit={saveReward}
+              onCancel={() => {
+                setRewardId(null);
+                setRewardForm(emptyReward);
+              }}
+            />
+            <section>
+              <div className="grid gap-4 md:grid-cols-2">
+                {rewards.length ? (
+                  rewards.map((reward) => (
+                    <article
+                      key={reward.id}
+                      className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h2 className="font-semibold">{reward.title}</h2>
+                          <p className="mt-1 text-xs text-[#9CA3AF]">
+                            {reward.point_cost} points /{" "}
+                            {reward.stock_quantity === null
+                              ? "unlimited"
+                              : `${reward.stock_quantity} stock`}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => editReward(reward)}
+                          className="text-[#9CA3AF]"
+                        >
+                          <FiEdit2 />
+                        </button>
+                      </div>
+                      <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#D1D5DB]">
+                        {reward.description}
+                      </p>
+                      <span className="mt-4 inline-block text-xs capitalize text-[#A2FE00]">
+                        {reward.status}
+                      </span>
+                    </article>
+                  ))
+                ) : (
+                  <Empty />
+                )}
+              </div>
+            </section>
+          </div>
+        )}
+        {tab === "redemptions" && (
+          <section>
+            <Toolbar
+              filter={filter}
+              setFilter={setFilter}
+              search={search}
+              setSearch={setSearch}
+              filters={[
+                "all",
+                "pending",
+                "approved",
+                "fulfilled",
+                "rejected",
+                "cancelled",
+              ]}
+              hideSearch
+            />
+            <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+              {redemptions.filter(
+                (x) => filter === "all" || x.status === filter,
+              ).length ? (
+                redemptions
+                  .filter((x) => filter === "all" || x.status === filter)
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className="grid gap-3 p-4 lg:grid-cols-[1fr_150px_260px] lg:items-center"
+                    >
+                      <div>
+                        <h2 className="font-semibold">{item.reward?.title}</h2>
+                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                          {item.member?.display_name ||
+                            `Member ${item.user_id.slice(0, 8)}`}{" "}
+                          / {item.point_cost} points /{" "}
+                          {new Date(item.requested_at).toLocaleString()}
+                        </p>
+                        {(item.member?.discord_name || item.member?.email) && (
+                          <p className="mt-1 text-xs text-[#6B7280]">
+                            {item.member.discord_name || item.member.email}
+                          </p>
+                        )}
+                        {item.member_note && (
+                          <p className="mt-2 text-xs text-[#D1D5DB]">
+                            {item.member_note}
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-xs capitalize text-[#FBBF24]">
+                        {item.status}
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {item.status === "pending" && (
+                          <>
+                            <Action
+                              label="Approve"
+                              disabled={busy === item.id}
+                              onClick={() => {
+                                setRedemptionTarget({
+                                  item,
+                                  status: "approved",
+                                });
+                                setRedemptionNote("");
+                              }}
+                            />
+                            <Action
+                              label="Reject + refund"
+                              danger
+                              disabled={busy === item.id}
+                              onClick={() => {
+                                setRedemptionTarget({
+                                  item,
+                                  status: "rejected",
+                                });
+                                setRedemptionNote("");
+                              }}
+                            />
+                          </>
+                        )}
+                        {item.status === "approved" && (
+                          <Action
+                            label="Mark fulfilled"
+                            disabled={busy === item.id}
+                            onClick={() => {
+                              setRedemptionTarget({
+                                item,
+                                status: "fulfilled",
+                              });
+                              setRedemptionNote("");
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  ))
+              ) : (
+                <Empty />
+              )}
+            </div>
+          </section>
+        )}
+        {tab === "members" && (
+          <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+            <section>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-lg font-bold">Member balances</h2>
+                <span className="text-xs text-[#9CA3AF]">
+                  Manual changes require a reason
+                </span>
+              </div>
+              <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+                {members.length ? (
+                  members.map((member, index) => (
+                    <div
+                      key={member.user_id}
+                      className="grid gap-3 p-4 sm:grid-cols-[1fr_100px_110px_auto] sm:items-center"
+                    >
+                      <div>
+                        <p className="font-semibold">
+                          {member.profile?.display_name ||
+                            `Member ${member.user_id.slice(0, 8)}`}
+                        </p>
+                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                          {member.profile?.email || member.user_id}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-bold text-[#A2FE00]">
+                          {member.balance}
+                        </p>
+                        <p className="text-[11px] text-[#6B7280]">balance</p>
+                      </div>
+                      <div>
+                        <p className="font-bold">{member.lifetime_earned}</p>
+                        <p className="text-[11px] text-[#6B7280]">
+                          lifetime / #{index + 1}
+                        </p>
+                      </div>
+                      <button
+                        disabled={busy === member.user_id}
+                        onClick={() => {
+                          setAdjustTarget(member);
+                          setAdjustAmount(0);
+                          setAdjustReason("");
+                        }}
+                        className="h-9 rounded-md border border-white/10 px-3 text-xs"
+                      >
+                        Adjust
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <Empty />
+                )}
+              </div>
+            </section>
+            <section>
+              <h2 className="mb-4 text-lg font-bold">Recent ledger</h2>
+              <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+                {transactions.slice(0, 40).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">
+                        {item.reason || item.transaction_type}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#6B7280]">
+                        {item.user_id?.slice(0, 8) ||
+                          item.user_reference_hash?.slice(0, 8) ||
+                          "deleted"}{" "}
+                        / {new Date(item.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <span
+                      className="font-bold"
+                      style={{ color: item.amount > 0 ? "#A2FE00" : "#F87171" }}
+                    >
+                      {item.amount > 0 ? "+" : ""}
+                      {item.amount}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+      {rejectTarget && (
+        <AdminDialog
+          title="Reject quest proof"
+          onClose={() => !busy && setRejectTarget(null)}
+        >
+          <p className="text-sm text-[#9CA3AF]">
+            Give the member a clear reason so they can correct and resubmit
+            their proof.
+          </p>
+          <textarea
+            autoFocus
+            required
+            value={rejectReason}
+            onChange={(event) => setRejectReason(event.target.value)}
+            className={areaClass}
+            placeholder="What needs to be corrected?"
+          />
+          <button
+            disabled={!rejectReason.trim() || busy === rejectTarget.id}
+            onClick={() => void review(rejectTarget, "rejected", rejectReason)}
+            className="h-10 w-full rounded-md bg-red-400 font-semibold text-[#090B09] disabled:opacity-50"
+          >
+            {busy === rejectTarget.id ? "Rejecting..." : "Reject proof"}
+          </button>
+        </AdminDialog>
+      )}
+      {redemptionTarget && (
+        <AdminDialog
+          title={
+            redemptionTarget.status === "fulfilled"
+              ? "Mark reward fulfilled"
+              : `${redemptionTarget.status === "rejected" ? "Reject" : "Approve"} redemption`
+          }
+          onClose={() => !busy && setRedemptionTarget(null)}
+        >
+          <p className="text-sm text-[#9CA3AF]">
+            {redemptionTarget.item.reward?.title} for{" "}
+            {redemptionTarget.item.member?.display_name ||
+              `Member ${redemptionTarget.item.user_id.slice(0, 8)}`}
+          </p>
+          <textarea
+            autoFocus
+            required={redemptionTarget.status === "rejected"}
+            value={redemptionNote}
+            onChange={(event) => setRedemptionNote(event.target.value)}
+            className={areaClass}
+            placeholder={
+              redemptionTarget.status === "rejected"
+                ? "Reason for rejection and refund"
+                : "Optional fulfillment note"
+            }
+          />
+          <button
+            disabled={
+              busy === redemptionTarget.item.id ||
+              (redemptionTarget.status === "rejected" && !redemptionNote.trim())
+            }
+            onClick={() => void processRedemption()}
+            className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+          >
+            {busy === redemptionTarget.item.id
+              ? "Saving..."
+              : "Confirm status change"}
+          </button>
+        </AdminDialog>
+      )}
+      {adjustTarget && (
+        <AdminDialog
+          title="Adjust member points"
+          onClose={() => !busy && setAdjustTarget(null)}
+        >
+          <p className="text-sm text-[#9CA3AF]">
+            Current balance: {adjustTarget.balance}. Use a negative amount to
+            deduct points.
+          </p>
+          <Field label="Point amount">
+            <input
+              autoFocus
+              type="number"
+              step="1"
+              value={adjustAmount}
+              onChange={(event) => setAdjustAmount(Number(event.target.value))}
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Audit reason">
+            <textarea
+              required
+              value={adjustReason}
+              onChange={(event) => setAdjustReason(event.target.value)}
+              className={areaClass}
+            />
+          </Field>
+          <button
+            disabled={
+              busy === adjustTarget.user_id ||
+              !Number.isInteger(adjustAmount) ||
+              adjustAmount === 0 ||
+              !adjustReason.trim()
+            }
+            onClick={() => void adjust()}
+            className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+          >
+            {busy === adjustTarget.user_id ? "Applying..." : "Apply adjustment"}
+          </button>
+        </AdminDialog>
+      )}
+      {milestoneOpen && (
+        <AdminDialog
+          title="Add streak milestone"
+          onClose={() => setMilestoneOpen(false)}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Streak days">
+              <input
+                autoFocus
+                type="number"
+                min="1"
+                step="1"
+                value={milestoneDays}
+                onChange={(event) =>
+                  setMilestoneDays(Number(event.target.value))
+                }
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Bonus points">
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={milestonePoints}
+                onChange={(event) =>
+                  setMilestonePoints(Number(event.target.value))
+                }
+                className={fieldClass}
+              />
+            </Field>
+          </div>
+          <button
+            disabled={milestoneDays < 1 || milestonePoints < 1}
+            onClick={() => void saveMilestone()}
+            className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+          >
+            Save milestone
+          </button>
+        </AdminDialog>
+      )}
+    </main>
+  );
+}
+
+function QuestEditor({
+  form,
+  setForm,
+  editing,
+  locked,
+  busy,
+  onSubmit,
+  onCancel,
+  milestones,
+  onMilestone,
+}: {
+  form: QuestFormData;
+  setForm: (form: QuestFormData) => void;
+  editing: boolean;
+  locked: boolean;
+  busy: boolean;
+  onSubmit: (event: FormEvent) => void;
+  onCancel: () => void;
+  milestones: StreakMilestone[];
+  onMilestone: () => void;
+}) {
+  const field = <K extends keyof QuestFormData>(
+    key: K,
+    value: QuestFormData[K],
+  ) => setForm({ ...form, [key]: value });
+  return (
+    <div className="space-y-5">
+      <form
+        onSubmit={onSubmit}
+        className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+      >
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-lg font-bold">
+            {editing ? "Edit quest" : "Create quest"}
+          </h2>
+          {editing && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="text-xs text-[#9CA3AF]"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+        <div className="space-y-4">
+          <Field label="Title">
+            <input
+              required
+              value={form.title}
+              onChange={(e) => field("title", e.target.value)}
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Description">
+            <textarea
+              value={form.description}
+              onChange={(e) => field("description", e.target.value)}
+              className={areaClass}
+            />
+          </Field>
+          <Field label="Instructions">
+            <textarea
+              value={form.instructions}
+              onChange={(e) => field("instructions", e.target.value)}
+              className={areaClass}
+            />
+          </Field>
+          <Field label="Action URL">
+            <input
+              disabled={locked}
+              type="url"
+              value={form.action_url ?? ""}
+              onChange={(e) => field("action_url", e.target.value)}
+              className={fieldClass}
+              placeholder="https://..."
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Points">
+              <input
+                disabled={locked}
+                type="number"
+                min="1"
+                value={form.points}
+                onChange={(e) => field("points", Number(e.target.value))}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Sort">
+              <input
+                type="number"
+                min="0"
+                value={form.sort_order}
+                onChange={(e) => field("sort_order", Number(e.target.value))}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Type">
+              <select
+                disabled={locked}
+                value={form.quest_type}
+                onChange={(e) =>
+                  field(
+                    "quest_type",
+                    e.target.value as QuestFormData["quest_type"],
+                  )
+                }
+                className={fieldClass}
+              >
+                <option value="daily">Daily</option>
+                <option value="one_time">One-time</option>
+              </select>
+            </Field>
+            <Field label="Eligibility">
+              <select
+                disabled={locked}
+                value={form.eligibility}
+                onChange={(e) =>
+                  field(
+                    "eligibility",
+                    e.target.value as QuestFormData["eligibility"],
+                  )
+                }
+                className={fieldClass}
+              >
+                <option value="verified_discord">Verified Discord</option>
+                <option value="signed_in">Signed in</option>
+              </select>
+            </Field>
+            <Field label="Proof">
+              <select
+                disabled={locked}
+                value={form.proof_mode}
+                onChange={(e) =>
+                  field(
+                    "proof_mode",
+                    e.target.value as QuestFormData["proof_mode"],
+                  )
+                }
+                className={fieldClass}
+              >
+                <option value="manual_review">Manual review</option>
+                <option value="instant">Instant</option>
+              </select>
+            </Field>
+            <Field label="Status">
+              <select
+                value={form.status}
+                onChange={(e) =>
+                  field("status", e.target.value as QuestFormData["status"])
+                }
+                className={fieldClass}
+              >
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+                <option value="archived">Archived</option>
+              </select>
+            </Field>
+          </div>
+          {form.proof_mode === "manual_review" && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Proof type">
+                <select
+                  disabled={locked}
+                  value={form.proof_type ?? "url"}
+                  onChange={(e) =>
+                    field("proof_type", e.target.value as "text" | "url")
+                  }
+                  className={fieldClass}
+                >
+                  <option value="url">URL</option>
+                  <option value="text">Text</option>
+                </select>
+              </Field>
+              <Field label="Proof label">
+                <input
+                  disabled={locked}
+                  value={form.proof_label ?? ""}
+                  onChange={(e) => field("proof_label", e.target.value)}
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+          )}
+          {form.quest_type === "one_time" && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Starts">
+                <input
+                  disabled={locked}
+                  required
+                  type="datetime-local"
+                  value={form.starts_at ?? ""}
+                  onChange={(e) => field("starts_at", e.target.value)}
+                  className={fieldClass}
+                />
+              </Field>
+              <Field label="Ends">
+                <input
+                  disabled={locked}
+                  required
+                  type="datetime-local"
+                  value={form.ends_at ?? ""}
+                  onChange={(e) => field("ends_at", e.target.value)}
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+          )}
+          <button
+            disabled={busy}
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+          >
+            <FiPlus />
+            {busy ? "Saving..." : editing ? "Update quest" : "Create quest"}
+          </button>
+        </div>
+      </form>
+      <section className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-bold">Streak bonuses</h2>
+          <button
+            onClick={onMilestone}
+            className="text-xs font-semibold text-[#A2FE00]"
+          >
+            Add milestone
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {milestones.map((item) => (
+            <span
+              key={item.id}
+              className="rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#D1D5DB]"
+            >
+              {item.days} days: +{item.bonus_points}
+            </span>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function RewardEditor({
+  form,
+  setForm,
+  editing,
+  busy,
+  onSubmit,
+  onCancel,
+}: {
+  form: typeof emptyReward;
+  setForm: (form: typeof emptyReward) => void;
+  editing: boolean;
+  busy: boolean;
+  onSubmit: (event: FormEvent) => void;
+  onCancel: () => void;
+}) {
+  const field = <K extends keyof typeof emptyReward>(
+    key: K,
+    value: (typeof emptyReward)[K],
+  ) => setForm({ ...form, [key]: value });
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+    >
+      <div className="mb-5 flex items-center justify-between">
+        <h2 className="text-lg font-bold">
+          {editing ? "Edit reward" : "Create reward"}
+        </h2>
+        {editing && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="text-xs text-[#9CA3AF]"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+      <div className="space-y-4">
+        <Field label="Title">
+          <input
+            required
+            value={form.title}
+            onChange={(e) => field("title", e.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        <Field label="Description">
+          <textarea
+            value={form.description}
+            onChange={(e) => field("description", e.target.value)}
+            className={areaClass}
+          />
+        </Field>
+        <Field label="Image URL">
+          <input
+            type="url"
+            value={form.image_url}
+            onChange={(e) => field("image_url", e.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Point cost">
+            <input
+              type="number"
+              min="1"
+              value={form.point_cost}
+              onChange={(e) => field("point_cost", Number(e.target.value))}
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Stock (blank unlimited)">
+            <input
+              type="number"
+              min="0"
+              value={form.stock_quantity ?? ""}
+              onChange={(e) =>
+                field(
+                  "stock_quantity",
+                  e.target.value === "" ? null : Number(e.target.value),
+                )
+              }
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Status">
+            <select
+              value={form.status}
+              onChange={(e) =>
+                field("status", e.target.value as typeof form.status)
+              }
+              className={fieldClass}
+            >
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+              <option value="archived">Archived</option>
+            </select>
+          </Field>
+          <Field label="Sort">
+            <input
+              type="number"
+              min="0"
+              value={form.sort_order}
+              onChange={(e) => field("sort_order", Number(e.target.value))}
+              className={fieldClass}
+            />
+          </Field>
+        </div>
+        <Field label="Fulfillment instructions">
+          <textarea
+            value={form.fulfillment_instructions}
+            onChange={(e) => field("fulfillment_instructions", e.target.value)}
+            className={areaClass}
+          />
+        </Field>
+        <button
+          disabled={busy}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#A2FE00] font-semibold text-[#090B09]"
+        >
+          <FiGift />
+          {editing ? "Update reward" : "Create reward"}
+        </button>
+      </div>
+    </form>
+  );
+}
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-xs text-[#D1D5DB]">{label}</span>
+      {children}
+    </label>
+  );
+}
+function AdminDialog({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-dialog-title"
+      onMouseDown={(event) => {
+        if (event.currentTarget === event.target) onClose();
+      }}
+    >
+      <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#1A1C1A] p-5 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="admin-dialog-title" className="text-lg font-bold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-9 items-center justify-center rounded-md text-[#9CA3AF] hover:bg-white/5"
+            aria-label="Close dialog"
+          >
+            <FiX />
+          </button>
+        </div>
+        <div className="space-y-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+function Toolbar({
+  filter,
+  setFilter,
+  search,
+  setSearch,
+  filters,
+  hideSearch = false,
+}: {
+  filter: string;
+  setFilter: (value: string) => void;
+  search: string;
+  setSearch: (value: string) => void;
+  filters: string[];
+  hideSearch?: boolean;
+}) {
+  return (
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex max-w-full gap-1 overflow-x-auto rounded-md border border-white/10 bg-black/20 p-1">
+        {filters.map((item) => (
+          <button
+            key={item}
+            onClick={() => setFilter(item)}
+            className="h-8 shrink-0 rounded px-2.5 text-xs capitalize"
+            style={{
+              background:
+                filter === item ? "rgba(162,254,0,.15)" : "transparent",
+              color: filter === item ? "#A2FE00" : "#9CA3AF",
+            }}
+          >
+            {item.replace("_", " ")}
+          </button>
+        ))}
+      </div>
+      {!hideSearch && (
+        <label className="flex h-9 items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3">
+          <FiSearch className="text-[#6B7280]" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search"
+            className="bg-transparent text-sm outline-none"
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+function Action({
+  label,
+  onClick,
+  danger = false,
+  disabled = false,
+}: {
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={onClick}
+      className="h-8 rounded-md border px-3 text-xs font-semibold disabled:opacity-40"
+      style={{
+        borderColor: danger ? "rgba(248,113,113,.3)" : "rgba(162,254,0,.3)",
+        color: danger ? "#F87171" : "#A2FE00",
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+function Empty() {
+  return (
+    <div className="flex min-h-40 items-center justify-center p-5 text-sm text-[#9CA3AF]">
+      Nothing in this view.
+    </div>
+  );
+}

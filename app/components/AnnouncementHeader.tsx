@@ -34,17 +34,6 @@ export default function AnnouncementHeader() {
         background: 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',
       }}
     >
-      {/* Background image overlay */}
-      <div 
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        style={{
-          backgroundImage: 'url(/images/announcement-bg.png)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-        }}
-      />
-      
       {/* Content container */}
       <div className="container mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
         {/* Left side - Text content */}

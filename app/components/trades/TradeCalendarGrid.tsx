@@ -1,12 +1,10 @@
 "use client";
 
-import { format, isToday, isSameMonth } from "date-fns";
+import { format, isToday } from "date-fns";
 import type { CalendarMonth, CalendarDay } from "@/lib/hooks/useTradeCalendar";
-import { formatCurrency } from "@/lib/utils/tradeCalculations";
 
 interface TradeCalendarGridProps {
   calendarMonth: CalendarMonth;
-  currentDate: Date;
   onPreviousMonth: () => void;
   onNextMonth: () => void;
   onToday: () => void;
@@ -19,7 +17,6 @@ const WEEKDAYS_SHORT = ["S", "M", "T", "W", "T", "F", "S"];
 
 export default function TradeCalendarGrid({
   calendarMonth,
-  currentDate,
   onPreviousMonth,
   onNextMonth,
   onToday,
@@ -94,12 +91,11 @@ export default function TradeCalendarGrid({
 
       {/* Calendar Grid */}
       <div className="grid grid-cols-7 gap-1">
-        {calendarMonth.weeks.map((week, weekIndex) =>
+        {calendarMonth.weeks.map((week) =>
           week.days.map((day) => (
             <CalendarDayCell
               key={day.dateString}
               day={day}
-              currentDate={currentDate}
               onClick={() => onDayClick(day)}
               viewMode={viewMode}
             />
@@ -124,12 +120,10 @@ export default function TradeCalendarGrid({
 
 function CalendarDayCell({
   day,
-  currentDate,
   onClick,
   viewMode,
 }: {
   day: CalendarDay;
-  currentDate: Date;
   onClick: () => void;
   viewMode: "pnl" | "count";
 }) {

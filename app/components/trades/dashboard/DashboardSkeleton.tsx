@@ -41,11 +41,11 @@ function ChartSkeleton({ height = "h-[200px] lg:h-[300px]" }: { height?: string 
     >
       <SkeletonPulse className="h-4 w-32 mb-4" />
       <div className="h-[calc(100%-32px)] flex items-end gap-2">
-        {[...Array(7)].map((_, i) => (
+        {[42, 68, 35, 82, 56, 73, 48].map((barHeight, i) => (
           <SkeletonPulse
             key={i}
             className="flex-1 rounded"
-            style={{ height: `${30 + Math.random() * 60}%` }}
+            style={{ height: `${barHeight}%` }}
           />
         ))}
       </div>

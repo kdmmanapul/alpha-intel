@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,7 +36,6 @@ export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
-  const searchParams = useSearchParams();
   const supabase = createClient();
 
   const {
@@ -55,7 +54,7 @@ export default function ResetPasswordPage() {
         return;
       }
 
-      const code = searchParams.get("code");
+      const code = new URLSearchParams(window.location.search).get("code");
 
       if (!code) {
         setErrorMessage("This link appears to be incomplete. Please use the full link from your email or request a new one.");
@@ -80,7 +79,7 @@ export default function ResetPasswordPage() {
     };
 
     exchangeCodeForSession();
-  }, [searchParams, supabase]);
+  }, [supabase]);
 
   const onSubmit = async (data: ResetPasswordFormData) => {
     if (!supabase) {
@@ -114,7 +113,7 @@ export default function ResetPasswordPage() {
     router.push("/");
   };
 
-  const PasswordToggleButton = ({ show, onToggle }: { show: boolean; onToggle: () => void }) => (
+  const renderPasswordToggleButton = (show: boolean, onToggle: () => void) => (
     <button
       type="button"
       onClick={onToggle}
@@ -232,10 +231,7 @@ export default function ResetPasswordPage() {
                 error={errors.password}
                 className="mb-4"
                 rightElement={
-                  <PasswordToggleButton
-                    show={showPassword}
-                    onToggle={() => setShowPassword(!showPassword)}
-                  />
+                  renderPasswordToggleButton(showPassword, () => setShowPassword(!showPassword))
                 }
               />
 
@@ -247,10 +243,7 @@ export default function ResetPasswordPage() {
                 error={errors.confirmPassword}
                 className="mb-6"
                 rightElement={
-                  <PasswordToggleButton
-                    show={showConfirmPassword}
-                    onToggle={() => setShowConfirmPassword(!showConfirmPassword)}
-                  />
+                  renderPasswordToggleButton(showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))
                 }
               />
 

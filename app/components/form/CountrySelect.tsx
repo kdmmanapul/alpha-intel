@@ -83,7 +83,7 @@ export default function CountrySelect({
     onChange?.(country);
     register?.onChange?.({
       target: { value: country, name: register.name },
-    } as any);
+    } as React.ChangeEvent<HTMLInputElement>);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,7 +97,7 @@ export default function CountrySelect({
       onChange?.("");
       register?.onChange?.({
         target: { value: "", name: register.name },
-      } as any);
+      } as React.ChangeEvent<HTMLInputElement>);
     }
   };
 

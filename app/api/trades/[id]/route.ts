@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import type { TradeFormData } from "@/lib/types/trade";
+import { getAppRequestContext } from "@/lib/server/appAccess";
+import { tradeUpdateSchema } from "@/lib/validations/trade";
 
 interface TradeRow {
   id: string;
@@ -46,19 +47,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const supabase = await createClient();
+  const { supabase, user, hasMemberAccess } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
   const { data, error } = await supabase
     .from("trades")
@@ -82,21 +80,20 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const supabase = await createClient();
+  const { supabase, user, hasMemberAccess } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
-  const body: Partial<TradeFormData> = await request.json();
+  const parsed = tradeUpdateSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+  const body: Partial<TradeFormData> = parsed.data;
 
   const { data: existing, error: fetchError } = await supabase
     .from("trades")
@@ -165,19 +162,16 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const supabase = await createClient();
+  const { supabase, user, hasMemberAccess } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
   const { error } = await supabase
     .from("trades")

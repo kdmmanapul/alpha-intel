@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
 import type { PropertyFormData, AgentFormData, Agent } from '@/lib/types/property';
-import { PROPERTY_TYPES, PRICE_TYPES, PROPERTY_AMENITIES } from '@/lib/types/property';
+import { PROPERTY_AMENITIES } from '@/lib/types/property';
 
 const CITIES = [
   'Makati City',

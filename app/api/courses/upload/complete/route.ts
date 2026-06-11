@@ -1,35 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getAppRequestContext } from "@/lib/server/appAccess";
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, user, isAdmin } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: roleData } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .single();
-
-  if (roleData?.role !== "admin") {
+  if (!isAdmin) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
-  const { courseId, filePath, uploadType, fileSize } = await request.json();
+  const { courseId, filePath, uploadType, fileSize } = await request.json().catch(() => ({}));
 
-  if (!filePath || !uploadType) {
-    return NextResponse.json({ error: "Missing filePath or uploadType" }, { status: 400 });
+  const expectedPrefix = uploadType === "video" ? "videos/" : "thumbnails/";
+  if (
+    !["video", "thumbnail"].includes(uploadType) ||
+    typeof filePath !== "string" ||
+    !filePath.startsWith(expectedPrefix) ||
+    !/^(videos|thumbnails)\/[a-zA-Z0-9._-]+$/.test(filePath) ||
+    (fileSize != null && (!Number.isFinite(fileSize) || fileSize <= 0)) ||
+    (courseId != null && typeof courseId !== "string")
+  ) {
+    return NextResponse.json({ error: "Invalid upload metadata" }, { status: 400 });
+  }
+
+  const { data: objects, error: objectError } = await supabase.storage.from("courses").list(
+    uploadType === "video" ? "videos" : "thumbnails",
+    { search: filePath.split("/").pop(), limit: 1 },
+  );
+  if (objectError || !objects?.some((object) => `${expectedPrefix}${object.name}` === filePath)) {
+    return NextResponse.json({ error: "Uploaded file was not found" }, { status: 400 });
   }
 
   const { data: publicUrlData } = supabase.storage

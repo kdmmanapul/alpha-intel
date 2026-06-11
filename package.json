@@ -3,12 +3,26 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "icons:generate": "node scripts/generate-app-icons.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:daily-quest": "tsx --test tests/dailyQuest.test.mjs",
+    "test:security": "tsx --test tests/*.test.mjs",
+    "test:security:live": "node scripts/audit-app-security.mjs",
+    "test:daily-quest:security": "node scripts/audit-daily-quest-security.mjs",
+    "cap:sync": "cap sync",
+    "cap:android": "cap run android",
+    "cap:ios": "cap run ios",
+    "android:build:debug": "powershell -ExecutionPolicy Bypass -File scripts/build-android-debug.ps1",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
+    "@capacitor/android": "^8.4.0",
+    "@capacitor/core": "^8.4.0",
+    "@capacitor/ios": "^8.4.0",
     "@hookform/resolvers": "^5.2.2",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.90.1",
@@ -18,9 +32,10 @@
     "@tiptap/react": "^3.19.0",
     "@tiptap/starter-kit": "^3.19.0",
     "date-fns": "^4.1.0",
+    "dompurify": "^3.4.9",
     "framer-motion": "^12.23.25",
     "html-to-image": "^1.11.13",
-    "next": "16.0.1",
+    "next": "^16.2.9",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "react-hook-form": "^7.66.0",
@@ -31,13 +46,19 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.4.0",
     "@tailwindcss/postcss": "^4",
+    "@types/dompurify": "^3.0.5",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.0.1",
+    "eslint-config-next": "^16.2.9",
     "tailwindcss": "^4",
+    "tsx": "^4.22.4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "postcss": "8.5.15"
   }
 }

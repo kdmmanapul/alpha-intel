@@ -65,26 +65,6 @@ export default function TradeDetailPage() {
     fetchTrade();
   }, [params.id]);
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen px-4 lg:px-6 py-6">
-        <div className="animate-pulse space-y-6">
-          <div className="h-8 w-48 bg-white/10 rounded" />
-          <div className="h-32 bg-white/10 rounded-xl" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-20 bg-white/10 rounded-xl" />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!hasCoursesAccess) {
-    return null;
-  }
-
   const handleEdit = useCallback(() => {
     if (!trade) return;
 
@@ -99,9 +79,7 @@ export default function TradeDetailPage() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(tradeData),
             });
-            if (!response.ok) {
-              throw new Error("Failed to update trade");
-            }
+            if (!response.ok) throw new Error("Failed to update trade");
             const updated = await response.json();
             setTrade(updated);
             return updated;
@@ -124,12 +102,31 @@ export default function TradeDetailPage() {
 
   const handleShare = useCallback(() => {
     if (!trade) return;
-
     openModal({
       component: <SharePNLModal trade={trade} onClose={closeModal} />,
       maxWidth: "fit-content",
     });
   }, [trade, openModal, closeModal]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen px-4 lg:px-6 py-6">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 w-48 bg-white/10 rounded" />
+          <div className="h-32 bg-white/10 rounded-xl" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-20 bg-white/10 rounded-xl" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasCoursesAccess) {
+    return null;
+  }
 
   if (isLoading) {
     return (

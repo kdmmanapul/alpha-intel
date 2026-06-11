@@ -26,13 +26,15 @@ export const tradeSchema = z.object({
   leverage: z
     .number({ message: 'Leverage is required' })
     .int('Leverage must be a whole number')
-    .min(LEVERAGE_MIN, `Leverage must be at least ${LEVERAGE_MIN}`),
+    .min(LEVERAGE_MIN, `Leverage must be at least ${LEVERAGE_MIN}`)
+    .max(200, 'Leverage must not exceed 200'),
   caller: z
     .string()
     .max(100, 'Caller must be less than 100 characters'),
 });
 
 export type TradeFormInput = z.infer<typeof tradeSchema>;
+export const tradeUpdateSchema = tradeSchema.partial();
 
 export const tradeFilterSchema = z.object({
   dateFrom: z.string().optional(),

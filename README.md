@@ -39,6 +39,65 @@ DISCORD_GUILD_ID=your_discord_server_id
 - `SUPABASE_SERVICE_ROLE_KEY`: Found in Supabase Dashboard > Settings > API Keys > `service_role`. Required for Discord role sync.
 - `DISCORD_GUILD_ID`: Your Discord server ID. Required for Discord authentication and role sync.
 
+## PWA and Native App Builds
+
+The app includes PWA metadata, a service worker, install icons, and Capacitor
+projects for Android and iOS.
+
+For native shells, set the deployed app URL before syncing so Capacitor loads
+the live Next.js app:
+
+```bash
+CAPACITOR_SERVER_URL=https://your-production-domain.com
+```
+
+The Capacitor config loads `.env` and `.env.local`. Production URLs must use
+HTTPS. If no URL is configured, the native project shows the static setup
+placeholder instead of the application.
+
+Useful commands:
+
+```bash
+npm run cap:sync
+npm run android:open
+npm run ios:open
+```
+
+To build an Android debug APK on Windows:
+
+```powershell
+npm run android:build:debug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+Capacitor 8 requires JDK 21; confirm `java -version` and `JAVA_HOME` both point
+to JDK 21 before running Gradle. For a signed release, use Android Studio's
+`Build > Generate Signed Bundle / APK` workflow and keep the keystore private.
+
+iOS builds require macOS and Xcode:
+
+```bash
+npm run cap:sync
+npm run ios:open
+```
+
+In Xcode, select the `App` target and signing team, then use
+`Product > Archive`. Export an `.ipa` from Organizer for Ad Hoc distribution,
+or upload the archive to App Store Connect for TestFlight/App Store release.
+
+## Giveaway Setup
+
+The giveaway feature requires the service-role environment variable and the
+latest Supabase migration:
+
+```bash
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+npx supabase db push
+```
+
+Keep the service-role key on the Next.js server or hosting provider. Never
+expose it in browser code or prefix it with `NEXT_PUBLIC_`.
+
 ### Running Migrations
 
 To apply database migrations (creates tables, RLS policies, etc.):
@@ -65,11 +124,11 @@ TRUNCATE articles;
 
 The app uses a role-based access system with the following roles:
 
-| Role | Permissions |
-|------|-------------|
-| `user` | Default role, basic access |
-| `premium` | Access to courses |
-| `admin` | Full access (courses, articles, management) |
+| Role          | Permissions                                      |
+| ------------- | ------------------------------------------------ |
+| `user`        | Default account; feature access follows Discord  |
+| `admin`       | Content, giveaway, quest, and member management   |
+| `super_admin` | Full administration, including role management    |
 
 ### Method 1: Discord Role Sync (Recommended)
 
@@ -88,12 +147,13 @@ Edit the role mapping in `app/auth/callback/route.ts`:
 
 ```typescript
 const DISCORD_ROLE_MAPPING: Record<string, UserRole> = {
-  "YOUR_DISCORD_ADMIN_ROLE_ID": UserRole.ADMIN,
-  "YOUR_DISCORD_MEXC_VERIFIED_ROLE_ID": UserRole.MEXC_VERIFIED,
+  YOUR_DISCORD_ADMIN_ROLE_ID: UserRole.ADMIN,
+  YOUR_DISCORD_MEXC_VERIFIED_ROLE_ID: UserRole.MEXC_VERIFIED,
 };
 ```
 
 To find Discord role IDs:
+
 1. Enable Developer Mode in Discord (Settings > Advanced > Developer Mode)
 2. Go to Server Settings > Roles
 3. Right-click a role > Copy Role ID
@@ -159,3 +219,22 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Daily Quest Database Deployment
+
+Apply Supabase migrations before deploying application code that uses Daily Quest:
+
+```bash
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+```
+
+Then verify that anonymous users cannot execute point or redemption functions:
+
+```bash
+npm run test:daily-quest:security
+```
+
+The security audit must print `PASS` for both redemption functions before the
+feature is released.

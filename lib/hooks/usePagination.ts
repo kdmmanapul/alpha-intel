@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import { ARTICLES_PER_PAGE } from "@/lib/constants/filterOptions";
 
 interface UsePaginationParams<T> {
@@ -8,7 +8,6 @@ interface UsePaginationParams<T> {
   currentPage: number;
   itemsPerPage?: number;
 }
-
 interface UsePaginationResult<T> {
   paginatedItems: T[];
   totalPages: number;
@@ -66,13 +65,4 @@ export function usePagination<T>({
     endIndex,
     pageNumbers,
   };
-}
-
-export function useResetPageOnFilterChange(
-  setCurrentPage: (page: number) => void,
-  deps: unknown[]
-) {
-  return useCallback(() => {
-    setCurrentPage(1);
-  }, [setCurrentPage, ...deps]);
 }

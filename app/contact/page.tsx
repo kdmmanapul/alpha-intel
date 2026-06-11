@@ -64,7 +64,7 @@ export default function ContactPage() {
               color: '#F3F4F6',
             }}
           >
-            Let's Connect.
+            Let&apos;s Connect.
           </h1>
           <p
             className="text-[#9CA3AF] text-center max-w-[700px] mx-auto"
@@ -75,7 +75,7 @@ export default function ContactPage() {
               lineHeight: '1.6667em',
             }}
           >
-            Got questions, partnership ideas, or media inquiries? We'd love to hear from you. Alpha Intel is always open to collaborations, insights, and opportunities that drive the future of intelligence and innovation.
+            Got questions, partnership ideas, or media inquiries? We&apos;d love to hear from you. Alpha Intel is always open to collaborations, insights, and opportunities that drive the future of intelligence and innovation.
           </p>
         </div>
 

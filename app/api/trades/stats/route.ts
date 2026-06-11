@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getAppRequestContext } from "@/lib/server/appAccess";
+import type { TradeDatabaseRow } from "@/lib/types/trade";
 
 function getDateFilterFromPeriod(period: string): Date | null {
   const now = new Date();
@@ -17,40 +18,40 @@ function getDateFilterFromPeriod(period: string): Date | null {
 }
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, user, hasMemberAccess } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
   const { searchParams } = new URL(request.url);
   const period = searchParams.get('period') || 'all';
   const dateFilter = getDateFilterFromPeriod(period);
 
-  let query = supabase
-    .from("trades")
-    .select("*")
-    .eq("user_id", user.id);
-
-  if (dateFilter) {
-    query = query.gte("time_of_trade", dateFilter.toISOString());
+  const trades: TradeDatabaseRow[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; offset < 20_000; offset += pageSize) {
+    let query = supabase
+      .from("trades")
+      .select("*")
+      .eq("user_id", user.id)
+      .range(offset, offset + pageSize - 1);
+    if (dateFilter) query = query.gte("time_of_trade", dateFilter.toISOString());
+    const { data, error } = await query;
+    if (error) return NextResponse.json({ error: "Unable to load trade statistics" }, { status: 500 });
+    trades.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+    if (offset + pageSize >= 20_000) {
+      return NextResponse.json({ error: "Statistics range is too large; choose a shorter period" }, { status: 413 });
+    }
   }
 
-  const { data: trades, error } = await query;
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  if (!trades || trades.length === 0) {
+  if (trades.length === 0) {
     return NextResponse.json({
       totalPNL: 0,
       totalTrades: 0,
@@ -120,7 +121,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const mapTrade = (t: typeof trades[0]) => t ? ({
+  const mapTrade = (t: TradeDatabaseRow | null) => t ? ({
     id: t.id,
     reasonForEntry: t.reason_for_entry,
     token: t.token,

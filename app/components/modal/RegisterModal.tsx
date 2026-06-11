@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -126,7 +126,6 @@ export default function RegisterModalContent({
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [emailStatus, setEmailStatus] = useState<EmailStatus>("idle");
-  const emailCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { openModal, closeModal } = useModal();
   const pathname = usePathname();
   const supabase = createClient();
@@ -146,10 +145,6 @@ export default function RegisterModalContent({
   const whereDidYouSeeValue = watch("whereDidYouSeeAlphaIntel");
 
   useEffect(() => {
-    if (emailCheckTimeoutRef.current) {
-      clearTimeout(emailCheckTimeoutRef.current);
-    }
-
     if (!emailValue || emailValue.length < 5) {
       setEmailStatus("idle");
       return;
@@ -161,28 +156,7 @@ export default function RegisterModalContent({
       return;
     }
 
-    setEmailStatus("checking");
-
-    emailCheckTimeoutRef.current = setTimeout(async () => {
-      try {
-        const response = await fetch("/api/auth/check-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: emailValue }),
-        });
-
-        const data = await response.json();
-        setEmailStatus(data.available ? "available" : "taken");
-      } catch {
-        setEmailStatus("idle");
-      }
-    }, 500);
-
-    return () => {
-      if (emailCheckTimeoutRef.current) {
-        clearTimeout(emailCheckTimeoutRef.current);
-      }
-    };
+    setEmailStatus("available");
   }, [emailValue]);
 
   const handleBeforeClose = useCallback(() => {

@@ -1,0 +1,70 @@
+import { z } from "zod";
+
+const webUrl = z
+  .string()
+  .url("Enter a valid URL")
+  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
+    message: "Only HTTP and HTTPS URLs are allowed",
+  });
+const optionalUrl = z.union([webUrl, z.literal(""), z.null()]).optional();
+
+export const giveawayPrizeSchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().trim().min(1, "Prize title is required").max(120),
+  description: z.string().trim().max(500).default(""),
+  quantity: z.coerce.number().int().min(1).max(100),
+  sort_order: z.coerce.number().int().min(0),
+});
+
+export const giveawayTaskSchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().trim().min(1, "Task title is required").max(120),
+  instructions: z.string().trim().max(1000).default(""),
+  action_url: optionalUrl,
+  proof_label: z.string().trim().max(120).nullable().optional(),
+  requires_review: z.boolean(),
+  sort_order: z.coerce.number().int().min(0),
+}).refine((task) => !task.requires_review || Boolean(task.proof_label), {
+  message: "A proof label is required for reviewed tasks",
+  path: ["proof_label"],
+});
+
+export const giveawayFormSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  slug: z.string().trim().regex(/^[a-z0-9-]+$/).optional(),
+  description: z.string().trim().min(10).max(10000),
+  rules: z.string().trim().max(10000).default(""),
+  eligibility_copy: z.string().trim().max(2000).default(""),
+  claim_instructions: z.string().trim().max(5000).default(""),
+  cover_image_url: optionalUrl,
+  cover_image_path: z.string().nullable().optional(),
+  status: z.enum(["draft", "published"]),
+  starts_at: z.string().datetime(),
+  ends_at: z.string().datetime(),
+  prizes: z.array(giveawayPrizeSchema).min(1, "Add at least one prize").max(20),
+  tasks: z.array(giveawayTaskSchema).min(1, "Add at least one task").max(30),
+}).refine((data) => new Date(data.ends_at) > new Date(data.starts_at), {
+  message: "End date must be after the start date",
+  path: ["ends_at"],
+});
+
+export const giveawayEntrySchema = z.object({
+  submissions: z.array(z.object({
+    task_id: z.string().uuid(),
+    proof_text: z.string().trim().max(1000).nullable().optional(),
+  })).max(30),
+});
+
+export const giveawayReviewSchema = z.object({
+  submission_id: z.string().uuid(),
+  status: z.enum(["accepted", "rejected"]),
+  rejection_reason: z.string().trim().max(1000).nullable().optional(),
+}).refine((data) => data.status !== "rejected" || Boolean(data.rejection_reason), {
+  message: "A rejection reason is required",
+  path: ["rejection_reason"],
+});
+
+export const giveawayWinnerUpdateSchema = z.object({
+  status: z.enum(["selected", "notified", "claimed", "fulfilled", "disqualified", "expired"]),
+  status_note: z.string().trim().max(1000).nullable().optional(),
+});

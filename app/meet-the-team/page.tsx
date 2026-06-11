@@ -157,7 +157,7 @@ export default function TeamPage() {
               lineHeight: '1.6em',
             }}
           >
-            We're always looking for talented individuals passionate about intelligence, analysis, and delivering actionable insights. If you're interested in joining our team, please reach out to us.
+            We&apos;re always looking for talented individuals passionate about intelligence, analysis, and delivering actionable insights. If you&apos;re interested in joining our team, please reach out to us.
           </p>
           <a
             href="/contact"

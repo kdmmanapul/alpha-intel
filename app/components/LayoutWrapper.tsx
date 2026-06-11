@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import AnnouncementHeader from "./AnnouncementHeader";
 import NavigationHeader from "./NavigationHeader";
@@ -160,44 +160,6 @@ function AmbientBackground() {
         }}
       />
 
-      {/* Ambient gradient orbs */}
-      <div
-        className="absolute"
-        style={{
-          top: '10%',
-          right: '15%',
-          width: '400px',
-          height: '400px',
-          background: 'radial-gradient(circle, rgba(162, 254, 0, 0.08) 0%, transparent 70%)',
-          filter: 'blur(80px)',
-          opacity: 0.6,
-        }}
-      />
-      <div
-        className="absolute"
-        style={{
-          bottom: '20%',
-          left: '10%',
-          width: '350px',
-          height: '350px',
-          background: 'radial-gradient(circle, rgba(0, 139, 1, 0.1) 0%, transparent 70%)',
-          filter: 'blur(100px)',
-          opacity: 0.5,
-        }}
-      />
-      <div
-        className="absolute"
-        style={{
-          top: '50%',
-          right: '5%',
-          width: '300px',
-          height: '300px',
-          background: 'radial-gradient(circle, rgba(155, 244, 1, 0.06) 0%, transparent 70%)',
-          filter: 'blur(90px)',
-          opacity: 0.4,
-        }}
-      />
-
       {/* Subtle grid pattern */}
       <div
         className="absolute inset-0"
@@ -219,7 +181,6 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const [showDiscordBanner, setShowDiscordBanner] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const router = useRouter();
   const { openModal, closeModal } = useModal();
   const { user, loading: authLoading } = useAuthContext();
@@ -227,6 +188,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   // Handle OAuth errors and redirect to intended destination
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const searchParams = new URLSearchParams(window.location.search);
 
     // Check for error in query params first
     let errorCode = searchParams.get('error_code');
@@ -271,10 +233,11 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         sessionStorage.removeItem("oauth_redirect");
       }
     }
-  }, [searchParams, pathname, router]);
+  }, [pathname, router]);
 
   // Handle Discord login banner
   useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
     const isDiscordLogin = searchParams.get('discord_login') === 'true';
 
     if (isDiscordLogin && user && !authLoading) {
@@ -285,9 +248,10 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       const newUrl = newParams.toString() ? `${pathname}?${newParams.toString()}` : pathname;
       router.replace(newUrl);
     }
-  }, [searchParams, user, authLoading, pathname, router]);
+  }, [user, authLoading, pathname, router]);
 
   useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
     const shouldCompleteProfile = searchParams.get('complete_profile') === 'true';
 
     if (shouldCompleteProfile && user && !authLoading) {
@@ -312,7 +276,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         maxWidth: "540px",
       });
     }
-  }, [searchParams, user, authLoading, openModal, closeModal, pathname, router]);
+  }, [user, authLoading, openModal, closeModal, pathname, router]);
 
   // Pages where sidebar should not be shown
   const hideSidebarPages = [

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { Property, PropertyFormData } from '@/lib/types/property';
 import { generateSlug } from '@/lib/types/property';
+import { getAppRequestContext, parseBoundedInteger, sanitizeFilterTerm } from '@/lib/server/appAccess';
+import { propertySchema } from '@/lib/validations/property';
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -17,12 +19,14 @@ export async function GET(request: NextRequest) {
   const minPrice = searchParams.get('min_price');
   const maxPrice = searchParams.get('max_price');
   const bedrooms = searchParams.get('bedrooms');
-  const city = searchParams.get('city');
+  const city = sanitizeFilterTerm(searchParams.get('city'), 100);
   const featured = searchParams.get('featured');
-  const limit = searchParams.get('limit');
-  const search = searchParams.get('search');
+  const limit = parseBoundedInteger(searchParams.get('limit'), 100, 1, 100);
+  const search = sanitizeFilterTerm(searchParams.get('search'), 100);
   const excludeId = searchParams.get('exclude');
   const withAgent = searchParams.get('with_agent');
+  const minPriceValue = minPrice ? Number.parseInt(minPrice, 10) : null;
+  const maxPriceValue = maxPrice && maxPrice !== 'Infinity' ? Number.parseInt(maxPrice, 10) : null;
 
   // Include agent relation if requested
   const selectQuery = withAgent === 'true' ? '*, agent:agents(*)' : '*';
@@ -42,19 +46,19 @@ export async function GET(request: NextRequest) {
     query = query.eq('price_type', priceType);
   }
 
-  if (minPrice) {
-    query = query.gte('price', parseInt(minPrice, 10));
+  if (minPriceValue !== null && Number.isFinite(minPriceValue)) {
+    query = query.gte('price', Math.max(minPriceValue, 0));
   }
 
-  if (maxPrice && maxPrice !== 'Infinity') {
-    query = query.lte('price', parseInt(maxPrice, 10));
+  if (maxPriceValue !== null && Number.isFinite(maxPriceValue)) {
+    query = query.lte('price', Math.max(maxPriceValue, 0));
   }
 
   if (bedrooms && bedrooms !== 'all') {
-    const bedroomCount = parseInt(bedrooms, 10);
-    if (bedroomCount >= 5) {
+    const bedroomCount = Number.parseInt(bedrooms, 10);
+    if (Number.isFinite(bedroomCount) && bedroomCount >= 5) {
       query = query.gte('bedrooms', 5);
-    } else {
+    } else if (Number.isFinite(bedroomCount) && bedroomCount >= 0) {
       query = query.eq('bedrooms', bedroomCount);
     }
   }
@@ -77,9 +81,7 @@ export async function GET(request: NextRequest) {
 
   query = query.order('created_at', { ascending: false });
 
-  if (limit) {
-    query = query.limit(parseInt(limit, 10));
-  }
+  query = query.limit(limit);
 
   const { data, error } = await query;
 
@@ -91,31 +93,19 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, isAdmin } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const { data: roleData } = await supabase
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', user.id)
-    .single();
-
-  if (roleData?.role !== 'admin') {
+  if (!isAdmin) {
     return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
   }
 
-  const body: PropertyFormData = await request.json();
+  const parsed = propertySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+  const body: PropertyFormData = parsed.data;
 
   const slug = generateSlug(body.title);
 

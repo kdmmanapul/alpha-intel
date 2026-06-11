@@ -244,7 +244,6 @@ export default function CalendarPage() {
       ) : (
         <TradeCalendarGrid
           calendarMonth={calendarMonth}
-          currentDate={currentDate}
           onPreviousMonth={goToPreviousMonth}
           onNextMonth={goToNextMonth}
           onToday={goToToday}

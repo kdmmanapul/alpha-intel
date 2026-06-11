@@ -1,0 +1,124 @@
+export type GiveawayStatus = "draft" | "published" | "cancelled" | "drawn" | "archived";
+export type GiveawayPhase = "upcoming" | "active" | "ended" | "cancelled";
+export type GiveawayEntryStatus = "pending_review" | "eligible" | "rejected" | "withdrawn";
+export type GiveawaySubmissionStatus = "pending" | "accepted" | "rejected";
+export type GiveawayWinnerStatus = "selected" | "notified" | "claimed" | "fulfilled" | "disqualified" | "expired" | "replaced";
+
+export interface GiveawayPrize {
+  id: string;
+  giveaway_id: string;
+  title: string;
+  description: string;
+  quantity: number;
+  sort_order: number;
+}
+
+export interface GiveawayTask {
+  id: string;
+  giveaway_id: string;
+  title: string;
+  instructions: string;
+  action_url: string | null;
+  proof_label: string | null;
+  requires_review: boolean;
+  sort_order: number;
+}
+
+export interface GiveawayTaskSubmission {
+  id: string;
+  entry_id: string;
+  task_id: string;
+  proof_text: string | null;
+  status: GiveawaySubmissionStatus;
+  rejection_reason: string | null;
+  reviewed_at: string | null;
+  task?: GiveawayTask;
+}
+
+export interface GiveawayEntry {
+  id: string;
+  giveaway_id: string;
+  user_id: string;
+  status: GiveawayEntryStatus;
+  display_name_snapshot: string;
+  discord_name_snapshot: string | null;
+  discord_user_id_snapshot: string | null;
+  email_snapshot: string | null;
+  contact_number_snapshot: string | null;
+  country_snapshot: string | null;
+  rejection_reason: string | null;
+  submitted_at: string;
+  withdrawn_at: string | null;
+  submissions?: GiveawayTaskSubmission[];
+}
+
+export interface GiveawayWinner {
+  id: string;
+  giveaway_id: string;
+  entry_id: string;
+  prize_id: string;
+  prize_position: number;
+  masked_name: string;
+  status: GiveawayWinnerStatus;
+  status_note: string | null;
+  selected_at: string;
+  prize?: GiveawayPrize;
+  entry?: GiveawayEntry;
+}
+
+export interface Giveaway {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  rules: string;
+  eligibility_copy: string;
+  claim_instructions: string;
+  cover_image_url: string | null;
+  cover_image_path: string | null;
+  status: GiveawayStatus;
+  starts_at: string;
+  ends_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GiveawayDetail extends Giveaway {
+  phase: GiveawayPhase;
+  prizes: GiveawayPrize[];
+  tasks: GiveawayTask[];
+  winners: GiveawayWinner[];
+  entry_count: number;
+  pending_review_count?: number;
+  eligible_count?: number;
+  current_entry: GiveawayEntry | null;
+  is_locked?: boolean;
+}
+
+export interface GiveawayFormData {
+  title: string;
+  slug?: string;
+  description: string;
+  rules: string;
+  eligibility_copy: string;
+  claim_instructions: string;
+  cover_image_url?: string | null;
+  cover_image_path?: string | null;
+  status: "draft" | "published";
+  starts_at: string;
+  ends_at: string;
+  prizes: Array<Pick<GiveawayPrize, "title" | "description" | "quantity" | "sort_order"> & { id?: string }>;
+  tasks: Array<Pick<GiveawayTask, "title" | "instructions" | "action_url" | "proof_label" | "requires_review" | "sort_order"> & { id?: string }>;
+}
+
+export function getGiveawayPhase(giveaway: Pick<Giveaway, "status" | "starts_at" | "ends_at">): GiveawayPhase {
+  if (giveaway.status === "cancelled") return "cancelled";
+  const now = Date.now();
+  if (now < new Date(giveaway.starts_at).getTime()) return "upcoming";
+  if (now <= new Date(giveaway.ends_at).getTime() && giveaway.status === "published") return "active";
+  return "ended";
+}
+
+export function generateGiveawaySlug(title: string): string {
+  return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}

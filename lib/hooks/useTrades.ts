@@ -88,13 +88,13 @@ export function useTrades(params: UseTradesParams = {}): UseTradesResult {
   const [stats, setStats] = useState<TradeStats>(DEFAULT_STATS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const queryString = buildQueryString(params);
 
   const fetchTrades = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const queryString = buildQueryString(params);
       const response = await fetch(`/api/trades?${queryString}`);
 
       if (!response.ok) {
@@ -110,7 +110,7 @@ export function useTrades(params: UseTradesParams = {}): UseTradesResult {
     } finally {
       setIsLoading(false);
     }
-  }, [params.page, params.limit, params.sortField, params.sortDirection, JSON.stringify(params.filters)]);
+  }, [queryString]);
 
   const fetchMetadata = useCallback(async () => {
     try {

@@ -3,28 +3,13 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { UserRole } from "@/lib/types/roles";
 import { syncDiscordRolesForUser } from "@/lib/utils/discordSync";
-
-function getOrigin(request: NextRequest): string {
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
-
-  if (forwardedHost) {
-    return `${forwardedProto}://${forwardedHost}`;
-  }
-
-  const host = request.headers.get("host");
-  if (host && !host.includes("localhost")) {
-    return `https://${host}`;
-  }
-
-  return process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-}
+import { getSafeRedirectPath, getTrustedOrigin } from "@/lib/server/redirects";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const origin = getOrigin(request);
+  const origin = getTrustedOrigin(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  const next = getSafeRedirectPath(searchParams.get("next"));
 
   if (!code) {
     return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);

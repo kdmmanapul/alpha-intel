@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Article, ArticleFormData } from "@/lib/types/article";
+import { articleUpdateSchema } from "@/lib/validations/article";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -52,11 +53,20 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     .eq("user_id", user.id)
     .single();
 
-  if (roleData?.role !== "admin") {
+  if (!["admin", "super_admin"].includes(roleData?.role ?? "")) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
-  const body: Partial<ArticleFormData> = await request.json();
+  const parsed = articleUpdateSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message },
+      { status: 400 },
+    );
+  }
+  const body: Partial<ArticleFormData> = parsed.data;
 
   const { data, error } = await supabase
     .from("articles")
@@ -100,7 +110,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     .eq("user_id", user.id)
     .single();
 
-  if (roleData?.role !== "admin") {
+  if (!["admin", "super_admin"].includes(roleData?.role ?? "")) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 

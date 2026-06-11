@@ -180,7 +180,7 @@ export default function ServicesPage() {
               lineHeight: '1.6em',
             }}
           >
-            Our team can create tailored intelligence solutions to meet your specific needs. Whether you're a business, organization, or individual, we're here to help.
+            Our team can create tailored intelligence solutions to meet your specific needs. Whether you&apos;re a business, organization, or individual, we&apos;re here to help.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a

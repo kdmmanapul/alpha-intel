@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { KolPartner, KolPartnerFormData } from '@/lib/types/kol-partner';
+import { getAppRequestContext, parseBoundedInteger } from '@/lib/server/appAccess';
+import { kolPartnerSchema } from '@/lib/validations/kolPartner';
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -13,7 +15,7 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get('type');
   const status = searchParams.get('status');
   const featured = searchParams.get('featured');
-  const limit = searchParams.get('limit');
+  const limit = parseBoundedInteger(searchParams.get('limit'), 100, 1, 100);
 
   let query = supabase.from('kol_partners').select('*');
 
@@ -34,9 +36,7 @@ export async function GET(request: NextRequest) {
     .order('display_order', { ascending: true })
     .order('name', { ascending: true });
 
-  if (limit) {
-    query = query.limit(parseInt(limit, 10));
-  }
+  query = query.limit(limit);
 
   const { data, error } = await query;
 
@@ -48,31 +48,19 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, isAdmin } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const { data: roleData } = await supabase
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', user.id)
-    .single();
-
-  if (roleData?.role !== 'admin') {
+  if (!isAdmin) {
     return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
   }
 
-  const body: KolPartnerFormData = await request.json();
+  const parsed = kolPartnerSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+  const body: KolPartnerFormData = parsed.data;
 
   const { data, error } = await supabase
     .from('kol_partners')

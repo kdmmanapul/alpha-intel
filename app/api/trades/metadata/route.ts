@@ -1,44 +1,33 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
+import { getAppRequestContext } from "@/lib/server/appAccess";
 
-export async function GET(request: NextRequest) {
-  const supabase = await createClient();
+export async function GET() {
+  const { supabase, user, hasMemberAccess } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
-  const [tokensResult, callersResult] = await Promise.all([
-    supabase
+  const rows: Array<{ token: string; caller: string }> = [];
+  const pageSize = 1000;
+  for (let offset = 0; offset < 20_000; offset += pageSize) {
+    const { data, error } = await supabase
       .from("trades")
-      .select("token")
+      .select("token, caller")
       .eq("user_id", user.id)
-      .order("token"),
-    supabase
-      .from("trades")
-      .select("caller")
-      .eq("user_id", user.id)
-      .order("caller"),
-  ]);
-
-  if (tokensResult.error) {
-    return NextResponse.json({ error: tokensResult.error.message }, { status: 500 });
+      .range(offset, offset + pageSize - 1);
+    if (error) return NextResponse.json({ error: "Unable to load trade metadata" }, { status: 500 });
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
   }
 
-  if (callersResult.error) {
-    return NextResponse.json({ error: callersResult.error.message }, { status: 500 });
-  }
-
-  const uniqueTokens = [...new Set(tokensResult.data.map((r) => r.token))].filter(Boolean).sort();
-  const uniqueCallers = [...new Set(callersResult.data.map((r) => r.caller))].filter(Boolean).sort();
+  const uniqueTokens = [...new Set(rows.map((row) => row.token))].filter(Boolean).sort();
+  const uniqueCallers = [...new Set(rows.map((row) => row.caller))].filter(Boolean).sort();
 
   return NextResponse.json({
     uniqueTokens,

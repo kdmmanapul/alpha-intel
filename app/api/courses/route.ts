@@ -1,122 +1,94 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import type { Course, CourseFormData } from "@/lib/types/course";
+import { getAppRequestContext, parseBoundedInteger, sanitizeFilterTerm } from "@/lib/server/appAccess";
+import { attachCourseAssetUrls } from "@/lib/server/courseData";
+import type { Course } from "@/lib/types/course";
+import { courseSchema } from "@/lib/validations/course";
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-
-  if (!supabase) {
+  const { admin, isAdmin, hasMemberAccess } = await getAppRequestContext();
+  if (!admin)
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
-  }
 
   const { searchParams } = new URL(request.url);
-  const status = searchParams.get("status");
-  const category = searchParams.get("category");
+  const requestedStatus = searchParams.get("status");
+  const category = sanitizeFilterTerm(searchParams.get("category"));
   const level = searchParams.get("level");
-  const limit = searchParams.get("limit");
-  const search = searchParams.get("search");
+  const search = sanitizeFilterTerm(searchParams.get("search"));
+  const limit = parseBoundedInteger(searchParams.get("limit"), 100, 1, 100);
 
-  let query = supabase.from("courses").select("*");
-
-  if (status && status !== "all") {
-    query = query.eq("status", status);
-  } else if (!status) {
+  let query = admin.from("courses").select("*");
+  if (isAdmin && requestedStatus && requestedStatus !== "all") {
+    query = query.eq("status", requestedStatus);
+  } else if (!isAdmin || !requestedStatus) {
     query = query.eq("status", "published");
   }
-
-  if (category && category !== "all") {
-    query = query.ilike("category", `%${category}%`);
-  }
-
-  if (level && level !== "all") {
+  if (category && category !== "all") query = query.ilike("category", `%${category}%`);
+  if (level && ["Beginner", "Intermediate", "Advanced"].includes(level)) {
     query = query.eq("level", level);
   }
+  if (search) query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
 
-  if (search) {
-    query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
-  }
+  const { data, error } = await query
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error)
+    return NextResponse.json({ error: "Unable to load courses" }, { status: 500 });
 
-  query = query.order("created_at", { ascending: false });
-
-  if (limit) {
-    query = query.limit(parseInt(limit, 10));
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json(data as Course[]);
+  const canReadContent = isAdmin || hasMemberAccess;
+  const courses = await Promise.all(
+    ((data ?? []) as Course[]).map((course) =>
+      attachCourseAssetUrls(admin, course, canReadContent),
+    ),
+  );
+  return NextResponse.json(courses);
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-
-  if (!supabase) {
+  const { admin, user, isAdmin } = await getAppRequestContext();
+  if (!admin)
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
-  }
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isAdmin)
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const { data: roleData } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .single();
-
-  if (roleData?.role !== "admin") {
-    return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
-  }
-
-  const body: CourseFormData = await request.json();
-
-  const { data, error } = await supabase
+  const parsed = courseSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success)
+    return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+  const body = parsed.data;
+  const { data, error } = await admin
     .from("courses")
     .insert({
-      title: body.title,
-      description: body.description,
+      ...body,
       duration: body.duration || null,
-      instructor: body.instructor,
       instructor_bio: body.instructor_bio || null,
       instructor_image: body.instructor_image || null,
-      category: body.category,
       thumbnail_url: body.thumbnail_url || null,
       thumbnail_path: body.thumbnail_path || null,
-      level: body.level,
       content: body.content || null,
       video_url: body.video_url || null,
       video_path: body.video_path || null,
       tags: body.tags || [],
       author_id: user.id,
       author_name: user.user_metadata?.name || user.email,
-      status: body.status || "draft",
     })
     .select()
     .single();
+  if (error)
+    return NextResponse.json({ error: "Unable to create course" }, { status: 500 });
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  const filePaths = [body.video_path, body.thumbnail_path].filter(Boolean);
-  if (filePaths.length > 0) {
-    await supabase
+  const filePaths = [body.video_path, body.thumbnail_path].filter(
+    (path): path is string => Boolean(path),
+  );
+  if (filePaths.length) {
+    await admin
       .from("pending_uploads")
       .update({
         status: "confirmed",
         course_id: data.id,
         confirmed_at: new Date().toISOString(),
       })
+      .eq("user_id", user.id)
       .in("file_path", filePaths);
   }
-
   return NextResponse.json(data as Course, { status: 201 });
 }

@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     .eq("user_id", user.id)
     .single();
 
-  if (roleData?.role !== "admin") {
+  if (!["admin", "super_admin"].includes(roleData?.role ?? "")) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
     .eq("user_id", user.id)
     .single();
 
-  if (roleData?.role !== "admin") {
+  if (!["admin", "super_admin"].includes(roleData?.role ?? "")) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
