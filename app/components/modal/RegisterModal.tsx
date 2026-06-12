@@ -13,7 +13,7 @@ import Select from "../form/Select";
 import PrimaryButton from "../button/PrimaryButton";
 import { useModal } from "./ModalProvider";
 import LoginModalContent from "./LoginModal";
-import SuccessModalContent from "./SuccessModal";
+import EmailConfirmationPendingModal from "./EmailConfirmationPendingModal";
 import Tooltip, { InfoIcon } from "../ui/Tooltip";
 import {
   extendedRegisterSchema,
@@ -21,6 +21,7 @@ import {
 } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
 import { launchOAuth } from "@/lib/auth/oauth";
+import { getEmailAuthRedirect, getSignUpError, startEmailResendCooldown } from "@/lib/auth/email";
 
 const WHERE_DID_YOU_HEAR_OPTIONS = [
   { value: "X", label: "X" },
@@ -189,11 +190,12 @@ export default function RegisterModalContent({
     }
     setAuthError(null);
 
-    const { error } = await supabase.auth.signUp({
-      email: data.email,
+    const normalizedEmail = data.email.trim().toLowerCase();
+    const { data: signUpData, error } = await supabase.auth.signUp({
+      email: normalizedEmail,
       password: data.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: getEmailAuthRedirect({ flow: "signup", next: pathname }),
         data: {
           discord_name: data.discordName,
           discord_user_id: data.discordUserId,
@@ -209,20 +211,26 @@ export default function RegisterModalContent({
     });
 
     if (error) {
-      setAuthError(error.message);
+      setAuthError(getSignUpError(error));
       return;
     }
 
+    if (signUpData.session) {
+      onClose();
+      return;
+    }
+
+    startEmailResendCooldown();
     onClose();
     openModal({
       component: (
-        <SuccessModalContent
+        <EmailConfirmationPendingModal
+          email={normalizedEmail}
+          next={pathname}
           onClose={closeModal}
-          message="Your account has been created! Please check your email to confirm."
-          buttonText="OK"
         />
       ),
-      maxWidth: "fit-content",
+      maxWidth: "440px",
     });
   };
 

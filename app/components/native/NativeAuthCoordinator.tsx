@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { getNativeCallbackOrigin, getNativeUrlScheme, isSafeLocalPath } from "@/lib/native/runtime";
 import { useNativeRuntime } from "./NativeRuntimeProvider";
@@ -17,6 +18,14 @@ function parseNativeCallback(value: string) {
   if (!validHttps && !validScheme) return null;
   return url;
 }
+
+const EMAIL_OTP_TYPES = new Set<EmailOtpType>([
+  "email",
+  "recovery",
+  "invite",
+  "magiclink",
+  "email_change",
+]);
 
 export default function NativeAuthCoordinator() {
   const { isNative, ready } = useNativeRuntime();
@@ -37,35 +46,49 @@ export default function NativeAuthCoordinator() {
       const next = isSafeLocalPath(url.searchParams.get("next"));
       const oauthError = url.searchParams.get("error_description") || url.searchParams.get("error");
       if (oauthError) {
-        router.replace(`${next}${next.includes("?") ? "&" : "?"}error=auth_callback_error`);
+        const params = new URLSearchParams({ error: "auth_callback_error" });
+        const errorCode = url.searchParams.get("error_code");
+        if (errorCode && /^[a-z0-9_]+$/i.test(errorCode)) params.set("error_code", errorCode);
+        router.replace(`${next}${next.includes("?") ? "&" : "?"}${params}`);
         return;
       }
 
-      const code = url.searchParams.get("code");
       const supabase = createClient();
-      if (!code || !supabase) {
+      if (!supabase) {
         router.replace(`${next}${next.includes("?") ? "&" : "?"}error=auth_callback_error`);
         return;
       }
 
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error || !data.session) {
+      const tokenHash = url.searchParams.get("token_hash");
+      const requestedType = url.searchParams.get("type") as EmailOtpType | null;
+      const code = url.searchParams.get("code");
+      const result = tokenHash && requestedType && EMAIL_OTP_TYPES.has(requestedType)
+        ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: requestedType })
+        : code
+          ? await supabase.auth.exchangeCodeForSession(code)
+          : null;
+
+      if (!result || result.error || !result.data.session) {
         router.replace(`${next}${next.includes("?") ? "&" : "?"}error=auth_callback_error`);
         return;
       }
+      const session = result.data.session;
 
       const isRecovery = url.searchParams.get("flow") === "recovery";
-      const hasDiscord = data.session.user.identities?.some((identity) => identity.provider === "discord");
+      const isSignupConfirmation = url.searchParams.get("flow") === "signup";
+      const hasDiscord = session.user.identities?.some((identity) => identity.provider === "discord");
       if (hasDiscord && !isRecovery) {
         await fetch("/api/auth/discord-roles", { method: "POST" }).catch(() => undefined);
       }
 
-      const createdAt = new Date(data.session.user.created_at).getTime();
+      const createdAt = new Date(session.user.created_at).getTime();
       const isNewUser = Date.now() - createdAt < 10_000;
-      const metadata = data.session.user.user_metadata;
+      const metadata = session.user.user_metadata;
       const params = new URLSearchParams();
+      if (isRecovery) params.set("recovery_session", "true");
       if (hasDiscord && !isRecovery) params.set("discord_login", "true");
-      if (isNewUser && metadata?.profile_completed !== true && metadata?.profile_skipped !== true) {
+      if (isSignupConfirmation) params.set("email_confirmed", "true");
+      if (hasDiscord && !isRecovery && isNewUser && metadata?.profile_completed !== true && metadata?.profile_skipped !== true) {
         params.set("complete_profile", "true");
       }
       const separator = next.includes("?") ? "&" : "?";

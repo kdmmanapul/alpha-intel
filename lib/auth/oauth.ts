@@ -46,13 +46,6 @@ export async function launchOAuth({
   return result;
 }
 
-export function getAuthEmailRedirect(next: string) {
-  const safeNext = isSafeLocalPath(next);
-  return Capacitor.isNativePlatform()
-    ? `${getNativeCallbackOrigin()}/auth/native-callback?flow=recovery&next=${encodeURIComponent(safeNext)}`
-    : `${window.location.origin}${safeNext}`;
-}
-
 export async function openExternalUrl(url: string) {
   const parsed = new URL(url);
   if (!["http:", "https:"].includes(parsed.protocol)) {

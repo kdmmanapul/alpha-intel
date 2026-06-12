@@ -10,16 +10,26 @@ export async function GET(request: NextRequest) {
   const origin = getTrustedOrigin(request.url);
   const code = searchParams.get("code");
   const next = getSafeRedirectPath(searchParams.get("next"));
+  const flow = searchParams.get("flow");
+
+  const redirectWithAuthError = (errorCode?: string | null) => {
+    const params = new URLSearchParams({ error: "auth_callback_error" });
+    if (errorCode && /^[a-z0-9_]+$/i.test(errorCode)) {
+      params.set("error_code", errorCode);
+    }
+    const separator = next.includes("?") ? "&" : "?";
+    return NextResponse.redirect(`${origin}${next}${separator}${params}`);
+  };
 
   if (!code) {
-    return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);
+    return redirectWithAuthError(searchParams.get("error_code"));
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
-    return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);
+    return redirectWithAuthError();
   }
 
   // Collect session cookies so we can set them directly on the redirect response.
@@ -47,7 +57,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error || !data.session) {
-    return NextResponse.redirect(`${origin}${next}?error=auth_callback_error`);
+    return redirectWithAuthError(error?.code);
   }
 
   // Ensure user has a role entry (important for Discord users without email)
@@ -86,13 +96,14 @@ export async function GET(request: NextRequest) {
   }
 
   // Sync Discord roles using bot token (reliable, doesn't depend on provider_token)
-  const isDiscordProvider =
-    data.session.user.app_metadata?.provider === "discord";
+  const isRecovery = flow === "recovery";
+  const isSignupConfirmation = flow === "signup";
+  const isDiscordProvider = data.session.user.app_metadata?.provider === "discord";
   const discordUserId =
     data.session.user.user_metadata?.provider_id ||
     data.session.user.identities?.find((i) => i.provider === "discord")?.id;
 
-  if (isDiscordProvider && discordUserId) {
+  if (isDiscordProvider && discordUserId && !isRecovery) {
     console.log(
       "[Auth Callback] Syncing Discord roles for user:",
       data.session.user.id,
@@ -117,7 +128,7 @@ export async function GET(request: NextRequest) {
 
   // Only show profile completion for new OAuth users who haven't completed or skipped
   const shouldCompleteProfile =
-    isNewUser && !hasCompletedProfile && !hasSkippedProfile;
+    isDiscordProvider && !isRecovery && isNewUser && !hasCompletedProfile && !hasSkippedProfile;
 
   console.log("[Auth Callback] New user check:", {
     isNewUser,
@@ -131,15 +142,23 @@ export async function GET(request: NextRequest) {
     data.session.user.app_metadata?.provider === "discord";
   const params = new URLSearchParams();
 
+  if (isRecovery) {
+    params.set("recovery_session", "true");
+  }
   if (shouldCompleteProfile) {
     params.set("complete_profile", "true");
   }
   if (isDiscordLogin) {
     params.set("discord_login", "true");
   }
+  if (isSignupConfirmation) {
+    params.set("email_confirmed", "true");
+  }
 
   const queryString = params.toString();
-  const redirectPath = queryString ? `${next}?${queryString}` : next;
+  const redirectPath = queryString
+    ? `${next}${next.includes("?") ? "&" : "?"}${queryString}`
+    : next;
 
   // Set session cookies directly on the redirect response so they persist
   const response = NextResponse.redirect(`${origin}${redirectPath}`);

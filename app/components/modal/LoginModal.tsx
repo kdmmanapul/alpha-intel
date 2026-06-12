@@ -13,9 +13,11 @@ import { useModal } from "./ModalProvider";
 import RegisterModalContent from "./RegisterModal";
 import ForgotPasswordModalContent from "./ForgotPasswordModal";
 import SuccessModalContent from "./SuccessModal";
+import EmailConfirmationPendingModal from "./EmailConfirmationPendingModal";
 import { loginSchema, type LoginFormData } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
 import { launchOAuth } from "@/lib/auth/oauth";
+import { isEmailNotConfirmedError } from "@/lib/auth/email";
 
 interface LoginModalContentProps {
   onClose: () => void;
@@ -62,6 +64,21 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
     });
 
     if (error) {
+      if (isEmailNotConfirmedError(error)) {
+        const normalizedEmail = data.email.trim().toLowerCase();
+        onClose();
+        openModal({
+          component: (
+            <EmailConfirmationPendingModal
+              email={normalizedEmail}
+              next={pathname}
+              onClose={closeModal}
+            />
+          ),
+          maxWidth: "440px",
+        });
+        return;
+      }
       setAuthError(error.message);
       return;
     }

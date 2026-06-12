@@ -54,7 +54,17 @@ export default function ResetPasswordPage() {
         return;
       }
 
-      const code = new URLSearchParams(window.location.search).get("code");
+      const searchParams = new URLSearchParams(window.location.search);
+      const code = searchParams.get("code");
+      const recoverySession = searchParams.get("recovery_session") === "true";
+
+      if (recoverySession) {
+        const { data: existingSession } = await supabase.auth.getSession();
+        if (existingSession.session) {
+          setPageState("ready");
+          return;
+        }
+      }
 
       if (!code) {
         setErrorMessage("This link appears to be incomplete. Please use the full link from your email or request a new one.");

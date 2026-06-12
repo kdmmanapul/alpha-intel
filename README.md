@@ -123,6 +123,60 @@ In Xcode, select the `App` target and signing team, then use
 `Product > Archive`. Export an `.ipa` from Organizer for Ad Hoc distribution,
 or upload the archive to App Store Connect for TestFlight/App Store release.
 
+## Production Email Verification
+
+Email/password accounts require confirmation. Do not use Supabase's default
+mailer in production; it is rate-limited and delivery is best-effort.
+
+1. In Resend, add and verify `alphaintelmedia.com`. Publish every SPF and DKIM
+   record Resend supplies, then wait until the domain shows as verified.
+2. In Supabase Dashboard > Authentication > SMTP Settings, enable custom SMTP
+   with these values:
+
+```text
+Host: smtp.resend.com
+Port: 587
+Username: resend
+Password: <Resend API key>
+Sender email: no-reply@alphaintelmedia.com
+Sender name: Alpha Intel
+```
+
+3. In Authentication > URL Configuration, set the Site URL and redirect list:
+
+```text
+Site URL: https://alpha-intel-1.onrender.com
+https://alpha-intel-1.onrender.com/auth/callback
+https://alpha-intel-1.onrender.com/auth/confirm
+https://alpha-intel-1.onrender.com/auth/native-callback
+alphaintel://auth/callback
+```
+
+4. In Authentication > Providers > Email, keep email confirmation enabled.
+   In Email Templates > Confirm signup, replace the confirmation link target
+   with this token-hash URL. The application supplies a redirect containing
+   query parameters, so append using `&` exactly as shown:
+
+```html
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Confirm email</a>
+```
+
+   In Email Templates > Reset password, use:
+
+```html
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Reset password</a>
+```
+
+   Token-hash links work when Gmail opens the email in another browser and when
+   Android or iOS returns the link to the installed Alpha Intel app.
+5. In Authentication > Rate Limits, begin with 30 email messages per hour.
+   Review Supabase Auth logs and Resend delivery, bounce, and suppression logs
+   before increasing it.
+
+The Resend API key belongs only in Supabase SMTP settings (or a local untracked
+Supabase environment when running the stack locally). Never expose it through a
+`NEXT_PUBLIC_` variable or commit it to this repository.
+
 ## Giveaway Setup
 
 The giveaway feature requires the service-role environment variable and the

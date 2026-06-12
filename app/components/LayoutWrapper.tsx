@@ -134,6 +134,27 @@ function AuthErrorBanner({ message, onClose }: { message: string; onClose: () =>
   );
 }
 
+function EmailConfirmedBanner({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onClose, 6000);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      className="fixed left-1/2 top-20 z-[100] flex max-w-[90vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-md border border-[#A2FE00]/30 bg-[#132012]/95 px-4 py-3 text-center text-sm text-white shadow-xl backdrop-blur"
+      role="status"
+    >
+      <span className="font-medium text-[#A2FE00]">Email verified.</span>
+      <span>Your Alpha Intel account is ready.</span>
+      <button onClick={onClose} className="ml-1 text-xs text-[#9CA3AF] hover:text-white" aria-label="Close confirmation message">Close</button>
+    </motion.div>
+  );
+}
+
 function getAuthErrorMessage(errorCode: string): string {
   switch (errorCode) {
     case "identity_already_exists":
@@ -144,6 +165,12 @@ function getAuthErrorMessage(errorCode: string): string {
       return "Invalid authentication request. Please try again.";
     case "server_error":
       return "A server error occurred. Please try again later.";
+    case "otp_expired":
+      return "This verification link has expired. Log in and request a new confirmation email.";
+    case "email_not_confirmed":
+      return "Please verify your email before logging in.";
+    case "invalid_verification_link":
+      return "This verification link is incomplete or invalid. Request a new email and try again.";
     default:
       return "An authentication error occurred. Please try again.";
   }
@@ -182,6 +209,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showDiscordBanner, setShowDiscordBanner] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showEmailConfirmed, setShowEmailConfirmed] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { openModal, closeModal } = useModal();
@@ -227,8 +255,8 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       }
 
       // No redirect destination - show error banner and clean up URL
-      if (errorCode) {
-        setAuthError(getAuthErrorMessage(errorCode));
+      if (errorCode || hasQueryError) {
+        setAuthError(getAuthErrorMessage(errorCode || "auth_callback_error"));
 
         // Clean up URL (remove query params and hash)
         const cleanUrl = pathname;
@@ -236,6 +264,15 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         sessionStorage.removeItem("oauth_redirect");
       }
     }
+  }, [pathname, router]);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.get("email_confirmed") !== "true") return;
+    setShowEmailConfirmed(true);
+    searchParams.delete("email_confirmed");
+    const query = searchParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
   }, [pathname, router]);
 
   // Handle Discord login banner
@@ -306,6 +343,10 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       </AnimatePresence>
 
       {/* Auth error banner */}
+      <AnimatePresence>
+        {showEmailConfirmed && <EmailConfirmedBanner onClose={() => setShowEmailConfirmed(false)} />}
+      </AnimatePresence>
+
       <AnimatePresence>
         {authError && (
           <AuthErrorBanner
