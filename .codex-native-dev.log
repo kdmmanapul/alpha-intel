@@ -1,0 +1,14 @@
+
+> alpha-intel-web@0.1.0 dev
+> next dev -p 3002
+
+▲ Next.js 16.2.9 (Turbopack)
+- Local:         http://localhost:3002
+- Network:       http://192.168.100.76:3002
+- Environments: .env
+✓ Ready in 440ms
+
+ GET /?native-preview=android 200 in 1224ms (next.js: 552ms, proxy.ts: 125ms, application-code: 548ms)
+ GET /api/articles?featured=true 200 in 889ms (next.js: 113ms, proxy.ts: 21ms, application-code: 755ms)
+ GET /api/articles?trending=true 200 in 1179ms (next.js: 115ms, proxy.ts: 21ms, application-code: 1043ms)
+ GET /api/articles 200 in 1515ms (next.js: 104ms, proxy.ts: 20ms, application-code: 1391ms)

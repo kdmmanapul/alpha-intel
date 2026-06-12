@@ -42,3 +42,11 @@ test("OAuth initiation is centralized", () => {
     assert.match(source, /launchOAuth/, file);
   }
 });
+
+test("native menu exposes authenticated sign out states", () => {
+  const shell = read("app/components/native/NativeAppShell.tsx");
+  assert.match(shell, /user && \(/);
+  assert.match(shell, /await signOut\(\)/);
+  assert.match(shell, /Signing out\.\.\./);
+  assert.match(shell, /role="alert"/);
+});

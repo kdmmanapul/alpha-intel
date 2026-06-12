@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -12,6 +12,7 @@ import {
   FiFileText,
   FiGift,
   FiHome,
+  FiLogOut,
   FiMenu,
   FiSettings,
   FiShield,
@@ -46,7 +47,27 @@ function routeIsActive(pathname: string, href: string) {
 
 export function NativeAppHeader() {
   const [open, setOpen] = useState(false);
-  const { isAdmin } = useAuthContext();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const router = useRouter();
+  const { user, isAdmin, signOut } = useAuthContext();
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+      setOpen(false);
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setSignOutError("Could not sign out. Check your connection and try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -76,19 +97,26 @@ export function NativeAppHeader() {
         <Link href="/" aria-label="Alpha Intel home" className="relative h-7 w-40">
           <Image src="/images/ai_logo.png" alt="Alpha Intel" fill sizes="160px" className="object-contain object-left" priority />
         </Link>
-        <button className="native-icon-button" onClick={() => setOpen(true)} aria-label="Open app menu">
+        <button
+          className="native-icon-button"
+          onClick={() => {
+            setSignOutError(null);
+            setOpen(true);
+          }}
+          aria-label="Open app menu"
+        >
           <FiMenu size={22} />
         </button>
       </header>
       {open && (
         <div className="native-menu-layer" role="dialog" aria-modal="true" aria-label="App menu">
           <button className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-label="Dismiss app menu" />
-          <section className="native-menu-sheet">
+          <section className="native-menu-sheet flex flex-col">
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <h2 className="text-base font-semibold text-white">More</h2>
               <button className="native-icon-button" onClick={() => setOpen(false)} aria-label="Close app menu"><FiX size={21} /></button>
             </div>
-            <nav className="p-3">
+            <nav className="min-h-0 flex-1 overflow-y-auto p-3">
               {secondary.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href} onClick={() => setOpen(false)} className="native-menu-link">
                   <Icon size={19} /><span>{label}</span>
@@ -102,6 +130,24 @@ export function NativeAppHeader() {
                 </>
               )}
             </nav>
+            {user && (
+              <div className="border-t border-white/10 p-3">
+                {signOutError && (
+                  <p className="mb-2 px-3 text-xs leading-5 text-red-300" role="alert">
+                    {signOutError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="native-menu-signout"
+                  onClick={() => void handleSignOut()}
+                  disabled={signingOut}
+                >
+                  <FiLogOut size={19} />
+                  <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+                </button>
+              </div>
+            )}
           </section>
         </div>
       )}

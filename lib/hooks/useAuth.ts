@@ -42,7 +42,8 @@ export function useAuth() {
 
   const signOut = useCallback(async () => {
     if (supabase) {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
     }
   }, [supabase]);
 
