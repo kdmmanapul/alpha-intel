@@ -51,9 +51,13 @@ export function NativeRuntimeProvider({ children }: { children: React.ReactNode 
 
     update();
     if (Capacitor.isNativePlatform()) {
-      void StatusBar.setStyle({ style: Style.Light });
-      void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
-      void StatusBar.setBackgroundColor({ color: "#090B09" }).catch(() => undefined);
+      if (platform === "android") {
+        void StatusBar.setOverlaysWebView({ overlay: true }).catch(() => undefined);
+        void StatusBar.hide().catch(() => undefined);
+      } else {
+        void StatusBar.setStyle({ style: Style.Light });
+        void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
+      }
     } else {
       media.addEventListener("change", update);
     }

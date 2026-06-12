@@ -50,3 +50,11 @@ test("native menu exposes authenticated sign out states", () => {
   assert.match(shell, /Signing out\.\.\./);
   assert.match(shell, /role="alert"/);
 });
+
+test("Android native shell hides the status bar from launch", () => {
+  const runtime = read("app/components/native/NativeRuntimeProvider.tsx");
+  const styles = read("android/app/src/main/res/values/styles.xml");
+  assert.match(runtime, /platform === "android"/);
+  assert.match(runtime, /StatusBar\.hide\(\)/);
+  assert.equal((styles.match(/android:windowFullscreen/g) || []).length, 2);
+});
