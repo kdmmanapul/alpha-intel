@@ -1,10 +1,20 @@
 apply plugin: 'com.android.application'
 
+def nativeProperties = new Properties()
+def nativePropertiesFile = rootProject.file('native.properties')
+if (nativePropertiesFile.exists()) {
+    nativeProperties.load(new FileInputStream(nativePropertiesFile))
+}
+
 android {
     namespace = "com.kodastra.alphaintel"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.kodastra.alphaintel"
+        manifestPlaceholders = [
+            appLinkHost: nativeProperties.getProperty('appLinkHost', 'alphaintelmedia.com'),
+            nativeUrlScheme: nativeProperties.getProperty('nativeUrlScheme', 'alphaintel')
+        ]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
