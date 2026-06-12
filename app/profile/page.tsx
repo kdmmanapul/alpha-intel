@@ -17,6 +17,7 @@ import {
   type ProfileUpdateFormData,
 } from "@/lib/validations/profile";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
 import { StyleSheet } from "@/lib/utils/styleSheet";
 
 const WHERE_DID_YOU_HEAR_OPTIONS = [
@@ -195,22 +196,16 @@ export default function ProfilePage() {
       sessionStorage.setItem("oauth_redirect", "/profile");
     }
 
-    const { error: linkError } = await supabase.auth.linkIdentity({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/profile`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
-
-    if (linkError) {
+    try {
+      await launchOAuth({ supabase, provider: "discord", next: "/profile", linkIdentity: true });
+    } catch (linkError) {
       setIsLinkingDiscord(false);
       sessionStorage.removeItem("oauth_redirect");
       // Handle specific error cases
-      if (linkError.message.includes("already linked")) {
+      if (linkError instanceof Error && linkError.message.includes("already linked")) {
         setDiscordError("This Discord account is already linked to another user.");
       } else {
-        setDiscordError(linkError.message);
+        setDiscordError(linkError instanceof Error ? linkError.message : "Unable to connect Discord");
       }
     }
     // If successful, user will be redirected to Discord OAuth

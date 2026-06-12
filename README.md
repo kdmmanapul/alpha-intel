@@ -63,6 +63,44 @@ npm run android:open
 npm run ios:open
 ```
 
+For staging and production, copy `native.env.example` to
+`.env.native.staging` and `.env.native.production`, then use the profile-aware
+commands:
+
+```bash
+npm run cap:sync:staging
+npm run cap:sync:production
+npm run android:build:debug:staging
+npm run android:build:debug:production
+npm run ios:open:staging
+npm run ios:open:production
+```
+
+The app ID remains `com.kodastra.alphaintel`, so installing one profile
+replaces the other. Each deployed environment must set
+`NEXT_PUBLIC_NATIVE_CALLBACK_ORIGIN`, `NEXT_PUBLIC_NATIVE_URL_SCHEME`,
+`ANDROID_APP_LINK_SHA256_CERT_FINGERPRINTS`, and `APPLE_TEAM_ID`.
+
+Add both native callbacks to the Supabase Auth redirect allowlist for every
+environment:
+
+```text
+https://your-domain.example/auth/native-callback
+alphaintel://auth/callback
+```
+
+After deployment, verify these endpoints return JSON over HTTPS without a
+redirect:
+
+```text
+/.well-known/assetlinks.json
+/.well-known/apple-app-site-association
+```
+
+During local development, append `?native-preview=android` or
+`?native-preview=ios` to inspect the app shell. The preview switch is disabled
+in production builds.
+
 To build an Android debug APK on Windows:
 
 ```powershell

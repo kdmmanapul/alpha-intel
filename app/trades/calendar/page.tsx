@@ -16,6 +16,7 @@ import {
 import { useTrades } from "@/lib/hooks/useTrades";
 import { useTradeCalendar, type CalendarDay } from "@/lib/hooks/useTradeCalendar";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
 import type { Trade, TradeFormData } from "@/lib/types/trade";
 
 type ViewMode = "pnl" | "count";
@@ -68,13 +69,7 @@ export default function CalendarPage() {
   const handleConnectDiscord = async () => {
     if (!supabase) return;
 
-    await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/trades/calendar`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
+    await launchOAuth({ supabase, provider: "discord", next: "/trades/calendar" });
   };
 
   if (authLoading) {

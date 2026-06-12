@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
@@ -239,13 +240,7 @@ export default function TradesPage() {
   const handleConnectDiscord = async () => {
     if (!supabase) return;
 
-    await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/trades`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
+    await launchOAuth({ supabase, provider: "discord", next: "/trades" });
   };
 
   if (authLoading) {

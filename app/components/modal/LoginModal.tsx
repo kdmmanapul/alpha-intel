@@ -15,6 +15,7 @@ import ForgotPasswordModalContent from "./ForgotPasswordModal";
 import SuccessModalContent from "./SuccessModal";
 import { loginSchema, type LoginFormData } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
 
 interface LoginModalContentProps {
   onClose: () => void;
@@ -41,16 +42,10 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
       return;
     }
     setAuthError(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${pathname}`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
-
-    if (error) {
-      setAuthError(error.message);
+    try {
+      await launchOAuth({ supabase, provider: "discord", next: pathname });
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Unable to start Discord login");
     }
   };
 

@@ -8,6 +8,8 @@ import { UploadProvider } from "./contexts/UploadContext";
 import UploadToast from "./components/UploadToast";
 import QueryProvider from "@/lib/providers/QueryProvider";
 import ServiceWorkerRegistration from "./components/ServiceWorkerRegistration";
+import { NativeRuntimeProvider } from "./components/native/NativeRuntimeProvider";
+import NativeAuthCoordinator from "./components/native/NativeAuthCoordinator";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -75,17 +77,20 @@ export default function RootLayout({
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} antialiased`}>
-        <QueryProvider>
-          <AuthProvider>
-            <UploadProvider>
-              <ModalProvider>
-                <LayoutWrapper>{children}</LayoutWrapper>
-                <UploadToast />
-                <ServiceWorkerRegistration />
-              </ModalProvider>
-            </UploadProvider>
-          </AuthProvider>
-        </QueryProvider>
+        <NativeRuntimeProvider>
+          <QueryProvider>
+            <AuthProvider>
+              <UploadProvider>
+                <ModalProvider>
+                  <NativeAuthCoordinator />
+                  <LayoutWrapper>{children}</LayoutWrapper>
+                  <UploadToast />
+                  <ServiceWorkerRegistration />
+                </ModalProvider>
+              </UploadProvider>
+            </AuthProvider>
+          </QueryProvider>
+        </NativeRuntimeProvider>
       </body>
     </html>
   );

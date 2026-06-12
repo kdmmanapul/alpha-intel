@@ -220,6 +220,11 @@ export default function DailyQuestsPage() {
   );
   const [cancelling, setCancelling] = useState(false);
 
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+    if (requested && tabs.some((item) => item.id === requested)) setTab(requested);
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");

@@ -20,6 +20,7 @@ import {
   type ExtendedRegisterFormData,
 } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
 
 const WHERE_DID_YOU_HEAR_OPTIONS = [
   { value: "X", label: "X" },
@@ -174,16 +175,10 @@ export default function RegisterModalContent({
       return;
     }
     setAuthError(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${pathname}`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
-
-    if (error) {
-      setAuthError(error.message);
+    try {
+      await launchOAuth({ supabase, provider: "discord", next: pathname });
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Unable to start Discord login");
     }
   };
 

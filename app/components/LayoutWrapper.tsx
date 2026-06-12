@@ -10,6 +10,8 @@ import Footer from "./Footer";
 import { useModal } from "./modal/ModalProvider";
 import { useAuthContext } from "./auth/AuthProvider";
 import CompleteProfileModalContent from "./modal/CompleteProfileModal";
+import { useNativeRuntime } from "./native/NativeRuntimeProvider";
+import { NativeAppHeader, NativeBottomNav } from "./native/NativeAppShell";
 
 function DiscordLoginBanner({ username, onClose }: { username: string; onClose: () => void }) {
   useEffect(() => {
@@ -184,6 +186,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const router = useRouter();
   const { openModal, closeModal } = useModal();
   const { user, loading: authLoading } = useAuthContext();
+  const { isNative } = useNativeRuntime();
 
   // Handle OAuth errors and redirect to intended destination
   useEffect(() => {
@@ -317,35 +320,40 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
       {/* Content wrapper with higher z-index */}
       <div className="relative" style={{ zIndex: 1 }}>
-        <AnnouncementHeader />
-        <NavigationHeader onMobileMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
-        <div className="flex min-h-screen relative">
+        {!isNative && <AnnouncementHeader />}
+        {isNative ? (
+          <NativeAppHeader />
+        ) : (
+          <NavigationHeader onMobileMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
+        )}
+        <div className={`flex min-h-screen relative ${isNative ? "native-app-content" : ""}`}>
           {/* Desktop Sidebar - Hidden on mobile and specific pages */}
-          {!shouldHideSidebar && (
-            <div className="hidden lg:block">
+          {!isNative && !shouldHideSidebar && (
+            <div className="sticky top-0 hidden h-[calc(100dvh-71px)] min-h-0 self-start lg:block">
               <LeftSideNav />
             </div>
           )}
 
           {/* Mobile Sidebar Overlay - Only show if sidebar should be visible */}
-          {!shouldHideSidebar && isMobileMenuOpen && (
+          {!isNative && !shouldHideSidebar && isMobileMenuOpen && (
             <>
               <div
                 className="fixed inset-0 bg-black/50 z-40 lg:hidden"
                 onClick={() => setIsMobileMenuOpen(false)}
                 style={{ backdropFilter: 'blur(4px)' }}
               />
-              <div className="fixed left-0 top-0 bottom-0 z-50 lg:hidden transform transition-transform">
+              <div className="fixed inset-y-0 left-0 z-50 h-dvh min-h-0 transform transition-transform lg:hidden">
                 <LeftSideNav onClose={() => setIsMobileMenuOpen(false)} />
               </div>
             </>
           )}
 
-          <main className="flex-1 w-full lg:w-auto min-w-0 overflow-x-hidden">
+          <main className={`flex-1 w-full lg:w-auto min-w-0 overflow-x-hidden ${isNative ? "native-app-main" : ""}`}>
             {children}
           </main>
         </div>
-        <Footer />
+        {!isNative && <Footer />}
+        {isNative && <NativeBottomNav />}
       </div>
     </div>
   );

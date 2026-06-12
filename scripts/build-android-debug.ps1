@@ -1,3 +1,8 @@
+param(
+  [ValidateSet("staging", "production")]
+  [string]$Profile = "production"
+)
+
 $ErrorActionPreference = "Stop"
 
 function Test-Java21([string]$JavaHome) {
@@ -29,7 +34,7 @@ $env:Path = "$(Join-Path $java21 'bin');$env:Path"
 
 Push-Location (Join-Path $PSScriptRoot "..")
 try {
-  & npm.cmd run cap:sync
+  & node scripts/sync-native-profile.mjs $Profile
   if ($LASTEXITCODE -ne 0) { throw "Capacitor sync failed." }
 
   Push-Location "android"

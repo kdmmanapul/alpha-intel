@@ -1,10 +1,21 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 import { loadEnvConfig } from "@next/env";
+import fs from "node:fs";
+import path from "node:path";
 
 loadEnvConfig(process.cwd());
 
+let generatedProfile: { serverUrl?: string } = {};
+try {
+  generatedProfile = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), ".native-profile.json"), "utf8"),
+  );
+} catch {
+  // Profile generation is optional for normal web development.
+}
+
 const serverUrl =
-  process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_SITE_URL;
+  generatedProfile.serverUrl || process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_SITE_URL;
 
 if (serverUrl) {
   const parsedServerUrl = new URL(serverUrl);
