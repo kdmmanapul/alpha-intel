@@ -607,3 +607,21 @@ html[data-native="true"] body:has(input:focus, textarea:focus, select:focus) .na
   cursor: wait;
   opacity: 0.6;
 }
+
+.native-menu-login {
+  display: flex;
+  min-height: 48px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 6px;
+  background: #a2fe00;
+  color: #090b09;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.native-menu-login:active {
+  background: #8edc00;
+}

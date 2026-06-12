@@ -56,11 +56,15 @@ export default function ResetPasswordPage() {
 
       const searchParams = new URLSearchParams(window.location.search);
       const code = searchParams.get("code");
-      const recoverySession = searchParams.get("recovery_session") === "true";
+      const hashParams = new URLSearchParams(window.location.hash.slice(1));
+      const recoverySession =
+        searchParams.get("recovery_session") === "true" ||
+        hashParams.get("type") === "recovery";
 
       if (recoverySession) {
-        const { data: existingSession } = await supabase.auth.getSession();
-        if (existingSession.session) {
+        const { data: existingUser } = await supabase.auth.getUser();
+        if (existingUser.user) {
+          window.history.replaceState({}, "", "/auth/reset-password");
           setPageState("ready");
           return;
         }
@@ -81,6 +85,7 @@ export default function ResetPasswordPage() {
           return;
         }
 
+        window.history.replaceState({}, "", "/auth/reset-password");
         setPageState("ready");
       } catch {
         setErrorMessage("Something went wrong. Please request a new password reset link and try again.");
@@ -113,6 +118,11 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) {
+        setErrorMessage("Your password changed, but we could not close the recovery session. Please close and reopen Alpha Intel before logging in.");
+        return;
+      }
       setPageState("success");
     } catch {
       setErrorMessage("Something went wrong. Please try again.");

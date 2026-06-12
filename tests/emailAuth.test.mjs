@@ -46,6 +46,8 @@ test("password reset trusts only an explicit recovery callback session", () => {
   assert.match(reset, /recovery_session/);
   assert.match(reset, /if \(recoverySession\)/);
   assert.match(coordinator, /params\.set\("recovery_session", "true"\)/);
+  assert.match(reset, /hashParams\.get\("type"\) === "recovery"/);
+  assert.match(reset, /auth\.signOut\(\{ scope: "local" \}\)/);
 });
 
 test("hosted email configuration is documented without committed secrets", () => {

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -23,6 +23,8 @@ import {
   FiX,
 } from "react-icons/fi";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import { useModal } from "@/app/components/modal/ModalProvider";
+import LoginModalContent from "@/app/components/modal/LoginModal";
 
 const tabs = [
   { href: "/", label: "Home", icon: FiHome },
@@ -49,8 +51,16 @@ export function NativeAppHeader() {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
-  const router = useRouter();
-  const { user, isAdmin, signOut } = useAuthContext();
+  const { user, loading, isAdmin, signOut } = useAuthContext();
+  const { openModal, closeModal } = useModal();
+
+  const openLogin = () => {
+    setOpen(false);
+    openModal({
+      component: <LoginModalContent onClose={closeModal} />,
+      maxWidth: "440px",
+    });
+  };
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -60,8 +70,7 @@ export function NativeAppHeader() {
     try {
       await signOut();
       setOpen(false);
-      router.replace("/");
-      router.refresh();
+      window.location.replace("/");
     } catch {
       setSignOutError("Could not sign out. Check your connection and try again.");
     } finally {
@@ -117,11 +126,21 @@ export function NativeAppHeader() {
               <button className="native-icon-button" onClick={() => setOpen(false)} aria-label="Close app menu"><FiX size={21} /></button>
             </div>
             <nav className="min-h-0 flex-1 overflow-y-auto p-3">
-              {secondary.map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href} onClick={() => setOpen(false)} className="native-menu-link">
-                  <Icon size={19} /><span>{label}</span>
-                </Link>
-              ))}
+              {secondary.map(({ href, label, icon: Icon }) => {
+                const requiresAccount = href === "/profile";
+                if (requiresAccount && !user) {
+                  return (
+                    <button key={href} type="button" onClick={openLogin} className="native-menu-link w-full" disabled={loading}>
+                      <Icon size={19} /><span>{loading ? "Checking account..." : label}</span>
+                    </button>
+                  );
+                }
+                return (
+                  <Link key={href} href={href} onClick={() => setOpen(false)} className="native-menu-link">
+                    <Icon size={19} /><span>{label}</span>
+                  </Link>
+                );
+              })}
               {isAdmin && (
                 <>
                   <p className="px-3 pb-2 pt-5 text-[11px] font-semibold uppercase text-[#6B7280]">Administration</p>
@@ -130,6 +149,14 @@ export function NativeAppHeader() {
                 </>
               )}
             </nav>
+            {!loading && !user && (
+              <div className="border-t border-white/10 p-3">
+                <button type="button" className="native-menu-login" onClick={openLogin}>
+                  <FiUser size={19} />
+                  <span>Sign in</span>
+                </button>
+              </div>
+            )}
             {user && (
               <div className="border-t border-white/10 p-3">
                 {signOutError && (
@@ -157,10 +184,34 @@ export function NativeAppHeader() {
 
 export function NativeBottomNav() {
   const pathname = usePathname();
+  const { user, loading } = useAuthContext();
+  const { openModal, closeModal } = useModal();
+
+  const openLogin = () => {
+    openModal({
+      component: <LoginModalContent onClose={closeModal} />,
+      maxWidth: "440px",
+    });
+  };
+
   return (
     <nav className="native-bottom-nav" aria-label="App navigation">
       {tabs.map(({ href, label, icon: Icon }) => {
         const active = routeIsActive(pathname, href);
+        if (href === "/profile" && !user) {
+          return (
+            <button
+              key={href}
+              type="button"
+              className="native-bottom-link"
+              onClick={openLogin}
+              disabled={loading}
+              aria-label={loading ? "Checking account" : "Sign in to view profile"}
+            >
+              <Icon size={20} /><span>{label}</span>
+            </button>
+          );
+        }
         return (
           <Link key={href} href={href} className="native-bottom-link" aria-current={active ? "page" : undefined}>
             <Icon size={20} /><span>{label}</span>

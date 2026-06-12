@@ -21,6 +21,7 @@ function parseNativeCallback(value: string) {
 
 const EMAIL_OTP_TYPES = new Set<EmailOtpType>([
   "email",
+  "signup",
   "recovery",
   "invite",
   "magiclink",

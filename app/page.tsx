@@ -18,6 +18,7 @@ import {
 import { useArticles, useFeaturedArticles, useTrendingArticles } from "@/lib/hooks/useArticles";
 import { useFilteredArticles, type DisplayArticle } from "@/lib/hooks/useFilteredArticles";
 import { usePagination } from "@/lib/hooks/usePagination";
+import { useNativeRuntime } from "./components/native/NativeRuntimeProvider";
 import { formatArticleDate } from "@/lib/utils/dateFilters";
 import type { SortValue, DateFilterValue } from "@/lib/constants/filterOptions";
 
@@ -77,6 +78,7 @@ const fallbackTrendingArticles = [
 ];
 
 export default function Home() {
+  const { isNative, ready: nativeRuntimeReady } = useNativeRuntime();
   const [activeCategory, setActiveCategory] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -91,11 +93,11 @@ export default function Home() {
   const { data: dbTrendingArticles = [], isLoading: trendingLoading } = useTrendingArticles();
 
   useEffect(() => {
-    if (dbFeaturedArticles.length > 0 && shouldShowFeaturedModal()) {
+    if (nativeRuntimeReady && !isNative && dbFeaturedArticles.length > 0 && shouldShowFeaturedModal()) {
       const timer = setTimeout(() => setShowFeaturedModal(true), 500);
       return () => clearTimeout(timer);
     }
-  }, [dbFeaturedArticles]);
+  }, [dbFeaturedArticles, isNative, nativeRuntimeReady]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -265,12 +267,14 @@ export default function Home() {
         </div>
       </div>
 
-      <FeaturedArticlesModal
-        isOpen={showFeaturedModal}
-        onClose={() => setShowFeaturedModal(false)}
-        articles={dbFeaturedArticles}
-        onDontShowToday={dismissFeaturedModalForToday}
-      />
+      {!isNative && (
+        <FeaturedArticlesModal
+          isOpen={showFeaturedModal}
+          onClose={() => setShowFeaturedModal(false)}
+          articles={dbFeaturedArticles}
+          onDontShowToday={dismissFeaturedModalForToday}
+        />
+      )}
     </div>
   );
 }

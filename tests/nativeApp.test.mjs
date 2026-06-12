@@ -51,6 +51,19 @@ test("native menu exposes authenticated sign out states", () => {
   assert.match(shell, /role="alert"/);
 });
 
+test("native profile actions open login for guests", () => {
+  const shell = read("app/components/native/NativeAppShell.tsx");
+  assert.match(shell, /Sign in to view profile/);
+  assert.match(shell, /href === "\/profile" && !user/);
+  assert.match(shell, /component: <LoginModalContent/);
+});
+
+test("native home does not show the promotional article modal", () => {
+  const home = read("app/page.tsx");
+  assert.match(home, /nativeRuntimeReady && !isNative/);
+  assert.match(home, /!isNative && \(/);
+});
+
 test("Android native shell hides the status bar from launch", () => {
   const runtime = read("app/components/native/NativeRuntimeProvider.tsx");
   const styles = read("android/app/src/main/res/values/styles.xml");

@@ -5,6 +5,7 @@ import { getSafeRedirectPath, getTrustedOrigin } from "@/lib/server/redirects";
 
 const ALLOWED_TYPES = new Set<EmailOtpType>([
   "email",
+  "signup",
   "recovery",
   "invite",
   "magiclink",
