@@ -3,7 +3,7 @@
 import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
 import type { Provider, SupabaseClient } from "@supabase/supabase-js";
-import { getNativeCallbackOrigin, isSafeLocalPath } from "@/lib/native/runtime";
+import { getNativeCallbackOrigin, getWebAuthOrigin, isSafeLocalPath } from "@/lib/native/runtime";
 
 const DISCORD_SCOPES = "identify email guilds.members.read";
 
@@ -26,7 +26,7 @@ export async function launchOAuth({
   const native = Capacitor.isNativePlatform();
   const redirectTo = native
     ? `${getNativeCallbackOrigin()}/auth/native-callback?next=${encodeURIComponent(safeNext)}`
-    : `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+    : `${getWebAuthOrigin()}/auth/callback?next=${encodeURIComponent(safeNext)}`;
   const options = { redirectTo, scopes, skipBrowserRedirect: native };
 
   const result = linkIdentity

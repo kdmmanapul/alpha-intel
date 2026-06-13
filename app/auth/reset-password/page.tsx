@@ -9,6 +9,8 @@ import Input from "@/app/components/form/Input";
 import PrimaryButton from "@/app/components/button/PrimaryButton";
 import { resetPasswordSchema, type ResetPasswordFormData } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+import { useModal } from "@/app/components/modal/ModalProvider";
+import ForgotPasswordModalContent from "@/app/components/modal/ForgotPasswordModal";
 
 type PageState = "loading" | "ready" | "success" | "error";
 
@@ -36,6 +38,7 @@ export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
+  const { openModal, closeModal } = useModal();
   const supabase = createClient();
 
   const {
@@ -56,10 +59,7 @@ export default function ResetPasswordPage() {
 
       const searchParams = new URLSearchParams(window.location.search);
       const code = searchParams.get("code");
-      const hashParams = new URLSearchParams(window.location.hash.slice(1));
-      const recoverySession =
-        searchParams.get("recovery_session") === "true" ||
-        hashParams.get("type") === "recovery";
+      const recoverySession = searchParams.get("recovery_session") === "true";
 
       if (recoverySession) {
         const { data: existingUser } = await supabase.auth.getUser();
@@ -205,6 +205,16 @@ export default function ResetPasswordPage() {
             <PrimaryButton type="button" onClick={handleGoToLogin}>
               Go to Home
             </PrimaryButton>
+            <button
+              type="button"
+              onClick={() => openModal({
+                component: <ForgotPasswordModalContent onClose={closeModal} />,
+                maxWidth: "440px",
+              })}
+              className="mt-4 text-sm font-medium text-[#A2FE00] hover:text-white"
+            >
+              Request a new reset link
+            </button>
           </div>
         )}
 

@@ -21,6 +21,12 @@ export function getNativeCallbackOrigin() {
   return typeof window === "undefined" ? "" : window.location.origin;
 }
 
+export function getWebAuthOrigin() {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  if (configured) return new URL(configured).origin;
+  return typeof window === "undefined" ? "" : window.location.origin;
+}
+
 export function getNativeUrlScheme() {
   return process.env.NEXT_PUBLIC_NATIVE_URL_SCHEME || "alphaintel";
 }

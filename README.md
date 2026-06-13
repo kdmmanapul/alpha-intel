@@ -177,6 +177,21 @@ The Resend API key belongs only in Supabase SMTP settings (or a local untracked
 Supabase environment when running the stack locally). Never expose it through a
 `NEXT_PUBLIC_` variable or commit it to this repository.
 
+Until `alphaintelmedia.com` serves the same current application deployment, all
+web, email, OAuth, Capacitor, and App Link callbacks must use
+`https://alpha-intel-1.onrender.com`. `npm run build` validates the configured
+origins and fails when they are mixed.
+
+## Unconfirmed Account Recovery
+
+Super admins can recover an unconfirmed account from `/admin/account-recovery`
+without replacing its user ID. Deploy
+`20260613120000_create_account_recovery_audit.sql` first. The recovery action
+requires a documented ownership check and reason, updates and confirms the new
+email through the server-only Supabase Admin API, and sends a password-reset
+link to that address. Confirmed accounts are intentionally excluded and require
+a separate identity-review process.
+
 ## Giveaway Setup
 
 The giveaway feature requires the service-role environment variable and the

@@ -235,7 +235,7 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                         </div>
                         <button
                           onClick={() => {
-                            signOut();
+                            void signOut().then(() => window.location.replace("/"));
                             setShowUserMenu(false);
                           }}
                           className="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-white/5 transition-colors"
@@ -371,7 +371,7 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                     </div>
                     <button
                       onClick={() => {
-                        signOut();
+                        void signOut().then(() => window.location.replace("/"));
                         setShowUserMenu(false);
                       }}
                       className="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-white/5 transition-colors"

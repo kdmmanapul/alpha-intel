@@ -51,13 +51,13 @@ export function NativeAppHeader() {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
-  const { user, loading, isAdmin, signOut } = useAuthContext();
+  const { user, loading, isAdmin, isSuperAdmin, signOut } = useAuthContext();
   const { openModal, closeModal } = useModal();
 
   const openLogin = () => {
     setOpen(false);
     openModal({
-      component: <LoginModalContent onClose={closeModal} />,
+      component: <LoginModalContent onClose={closeModal} next="/profile" />,
       maxWidth: "440px",
     });
   };
@@ -146,6 +146,7 @@ export function NativeAppHeader() {
                   <p className="px-3 pb-2 pt-5 text-[11px] font-semibold uppercase text-[#6B7280]">Administration</p>
                   <Link href="/admin/daily-quests" onClick={() => setOpen(false)} className="native-menu-link"><FiShield size={19} /><span>Daily Quest admin</span></Link>
                   <Link href="/admin/giveaways" onClick={() => setOpen(false)} className="native-menu-link"><FiShield size={19} /><span>Giveaway admin</span></Link>
+                  {isSuperAdmin && <Link href="/admin/account-recovery" onClick={() => setOpen(false)} className="native-menu-link"><FiShield size={19} /><span>Account recovery</span></Link>}
                 </>
               )}
             </nav>
@@ -189,7 +190,7 @@ export function NativeBottomNav() {
 
   const openLogin = () => {
     openModal({
-      component: <LoginModalContent onClose={closeModal} />,
+      component: <LoginModalContent onClose={closeModal} next="/profile" />,
       maxWidth: "440px",
     });
   };

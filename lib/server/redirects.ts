@@ -1,7 +1,19 @@
+export const CANONICAL_AUTH_ORIGIN = "https://alpha-intel-1.onrender.com";
+
 export function getTrustedOrigin(requestUrl: string) {
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
-  if (configured) return new URL(configured).origin;
-  return new URL(requestUrl).origin;
+  const origin = configured
+    ? new URL(configured).origin
+    : new URL(requestUrl).origin;
+
+  if (process.env.NODE_ENV === "production" && origin !== CANONICAL_AUTH_ORIGIN) {
+    console.error(
+      `[Auth] Refusing mismatched production origin ${origin}; expected ${CANONICAL_AUTH_ORIGIN}`,
+    );
+    return CANONICAL_AUTH_ORIGIN;
+  }
+
+  return origin;
 }
 
 export function getSafeRedirectPath(value: string | null, fallback = "/") {

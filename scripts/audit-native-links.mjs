@@ -5,6 +5,9 @@ nextEnv.loadEnvConfig(process.cwd());
 const origin = new URL(
   process.env.NEXT_PUBLIC_NATIVE_CALLBACK_ORIGIN || process.env.NEXT_PUBLIC_SITE_URL,
 ).origin;
+if (origin !== "https://alpha-intel-1.onrender.com") {
+  throw new Error("Native link audit must target https://alpha-intel-1.onrender.com");
+}
 
 async function readJson(path) {
   const response = await fetch(`${origin}${path}`, { redirect: "error" });

@@ -13,7 +13,16 @@ test("signup and recovery use the centralized email redirect helper", () => {
   assert.match(registration, /getEmailAuthRedirect\(\{ flow: "signup"/);
   assert.match(recovery, /getEmailAuthRedirect\(\{ flow: "recovery"/);
   assert.match(helper, /\/auth\/confirm\?/);
+  assert.match(helper, /getWebAuthOrigin/);
   assert.doesNotMatch(registration, /window\.location\.origin}\/auth\/callback/);
+});
+
+test("web auth callbacks use the configured canonical origin", () => {
+  const oauth = read("lib/auth/oauth.ts");
+  const runtime = read("lib/native/runtime.ts");
+  assert.match(oauth, /getWebAuthOrigin\(\)/);
+  assert.doesNotMatch(oauth, /window\.location\.origin/);
+  assert.match(runtime, /NEXT_PUBLIC_SITE_URL/);
 });
 
 test("email callbacks verify token hashes on web and native", () => {
@@ -46,8 +55,16 @@ test("password reset trusts only an explicit recovery callback session", () => {
   assert.match(reset, /recovery_session/);
   assert.match(reset, /if \(recoverySession\)/);
   assert.match(coordinator, /params\.set\("recovery_session", "true"\)/);
-  assert.match(reset, /hashParams\.get\("type"\) === "recovery"/);
+  assert.doesNotMatch(reset, /hashParams\.get\("type"\) === "recovery"/);
   assert.match(reset, /auth\.signOut\(\{ scope: "local" \}\)/);
+  assert.match(reset, /Request a new reset link/);
+});
+
+test("hosted email templates use redirect token hashes", () => {
+  const confirmation = read("supabase/templates/confirmation.html");
+  const recovery = read("supabase/templates/recovery.html");
+  assert.match(confirmation, /\{\{ \.RedirectTo \}\}&token_hash=\{\{ \.TokenHash \}\}&type=email/);
+  assert.match(recovery, /\{\{ \.RedirectTo \}\}&token_hash=\{\{ \.TokenHash \}\}&type=recovery/);
 });
 
 test("hosted email configuration is documented without committed secrets", () => {

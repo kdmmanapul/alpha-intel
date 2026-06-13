@@ -35,6 +35,10 @@ const values = {
 const serverUrl = values.CAPACITOR_SERVER_URL || values.NEXT_PUBLIC_SITE_URL;
 if (!serverUrl) throw new Error("CAPACITOR_SERVER_URL or NEXT_PUBLIC_SITE_URL is required");
 const parsedServer = new URL(serverUrl);
+const canonicalOrigin = "https://alpha-intel-1.onrender.com";
+if (parsedServer.origin !== canonicalOrigin) {
+  throw new Error(`Native server URL must use ${canonicalOrigin} until the custom-domain migration is complete`);
+}
 if (parsedServer.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(parsedServer.hostname)) {
   throw new Error("Native server URL must use HTTPS outside localhost");
 }
@@ -43,6 +47,12 @@ const appLinkHost = values.NATIVE_APP_LINK_HOST || parsedServer.hostname;
 const urlScheme = values.NATIVE_URL_SCHEME || "alphaintel";
 if (!/^[a-z][a-z0-9+.-]*$/.test(urlScheme)) throw new Error("NATIVE_URL_SCHEME is invalid");
 if (!/^[a-z0-9.-]+$/i.test(appLinkHost)) throw new Error("NATIVE_APP_LINK_HOST is invalid");
+if (appLinkHost !== parsedServer.hostname) throw new Error("NATIVE_APP_LINK_HOST must match the native server host");
+
+const callbackOrigin = values.NEXT_PUBLIC_NATIVE_CALLBACK_ORIGIN;
+if (!callbackOrigin || new URL(callbackOrigin).origin !== parsedServer.origin) {
+  throw new Error("NEXT_PUBLIC_NATIVE_CALLBACK_ORIGIN must match the native server origin");
+}
 
 await fs.writeFile(
   path.join(root, ".native-profile.json"),

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiAward,
@@ -18,6 +17,8 @@ import {
   FiX,
 } from "react-icons/fi";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import { useModal } from "@/app/components/modal/ModalProvider";
+import LoginModalContent from "@/app/components/modal/LoginModal";
 import type {
   DailyQuest,
   LeaderboardEntry,
@@ -61,11 +62,13 @@ function QuestCard({
   user,
   verified,
   onComplete,
+  onSignIn,
 }: {
   quest: DailyQuest;
   user: unknown;
   verified: boolean;
   onComplete: (quest: DailyQuest, proof: string) => Promise<void>;
+  onSignIn: () => void;
 }) {
   const [proof, setProof] = useState(
     quest.submission?.status === "rejected"
@@ -128,19 +131,20 @@ function QuestCard({
         </a>
       )}
       {!user ? (
-        <Link
-          href="/profile"
+        <button
+          type="button"
+          onClick={onSignIn}
           className="mt-5 flex h-10 items-center justify-center rounded-md border border-[#A2FE00]/40 text-sm font-semibold text-[#A2FE00]"
         >
           Sign in to participate
-        </Link>
+        </button>
       ) : blocked ? (
-        <Link
+        <a
           href="/profile"
           className="mt-5 flex h-10 items-center justify-center gap-2 rounded-md border border-amber-400/30 text-sm font-semibold text-amber-300"
         >
           <FiShield /> Verify Discord membership
-        </Link>
+        </a>
       ) : submission && submission.status !== "rejected" ? (
         <div
           className="mt-5 rounded-md bg-white/5 p-3 text-sm leading-6"
@@ -197,6 +201,7 @@ function QuestCard({
 
 export default function DailyQuestsPage() {
   const { user, hasVerifiedDiscordRole } = useAuthContext();
+  const { openModal, closeModal } = useModal();
   const [tab, setTab] = useState<Tab>("today");
   const [dashboard, setDashboard] = useState<QuestDashboard | null>(null);
   const [history, setHistory] = useState<{
@@ -219,6 +224,13 @@ export default function DailyQuestsPage() {
     null,
   );
   const [cancelling, setCancelling] = useState(false);
+
+  const openLogin = useCallback(() => {
+    openModal({
+      component: <LoginModalContent onClose={closeModal} next={`/daily-quests?tab=${tab}`} />,
+      maxWidth: "440px",
+    });
+  }, [closeModal, openModal, tab]);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("tab") as Tab | null;
@@ -425,13 +437,13 @@ export default function DailyQuestsPage() {
             <p className="mt-1 text-xs text-[#9CA3AF]">Today complete</p>
           </div>
         </div>
-        <div className="mb-6 overflow-x-auto">
-          <div className="flex min-w-max gap-1 rounded-md border border-white/10 bg-black/20 p-1">
+        <div className="mb-6">
+          <div className="grid grid-cols-5 gap-1 rounded-md border border-white/10 bg-black/20 p-1">
             {tabs.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className="flex h-10 items-center gap-2 rounded px-3 text-sm font-medium"
+                className="flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded px-1 text-[10px] font-medium sm:h-10 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
                 style={{
                   background: tab === item.id ? "#A2FE00" : "transparent",
                   color: tab === item.id ? "#090B09" : "#9CA3AF",
@@ -474,6 +486,7 @@ export default function DailyQuestsPage() {
                     user={user}
                     verified={hasVerifiedDiscordRole}
                     onComplete={complete}
+                    onSignIn={openLogin}
                   />
                 ))
               ) : (
@@ -491,6 +504,7 @@ export default function DailyQuestsPage() {
                   user={user}
                   verified={hasVerifiedDiscordRole}
                   onComplete={complete}
+                  onSignIn={openLogin}
                 />
               ))
             ) : (

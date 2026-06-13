@@ -30,7 +30,7 @@ function LockIcon({ className = "" }: { className?: string }) {
 
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const { openModal, closeModal } = useModal();
-  const { user, loading, signOut, isAdmin, hasCoursesAccess } = useAuthContext();
+  const { user, loading, signOut, isAdmin, isSuperAdmin, hasCoursesAccess } = useAuthContext();
   const pathname = usePathname();
 
   const isActive = (href: string) => {
@@ -49,6 +49,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const isGiveawaysAdminActive = pathname.startsWith('/admin/giveaways');
   const isDailyQuestsActive = pathname.startsWith('/daily-quests');
   const isDailyQuestsAdminActive = pathname.startsWith('/admin/daily-quests');
+  const isAccountRecoveryActive = pathname.startsWith('/admin/account-recovery');
   const isProfileActive = pathname === '/profile';
 
   const isTradesActive = pathname.startsWith('/trades');
@@ -177,7 +178,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               {/* Sign Out Button */}
               <button
                 onClick={() => {
-                  signOut();
+                  void signOut().then(() => window.location.replace("/"));
                   if (onClose) onClose();
                 }}
                 className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
@@ -747,6 +748,28 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                   Daily Quest
                 </span>
               </Link>
+              {isSuperAdmin && (
+                <Link
+                  href="/admin/account-recovery"
+                  onClick={handleLinkClick}
+                  className="flex items-center px-[18px] relative group"
+                  style={{
+                    height: "40px",
+                    backgroundColor: isAccountRecoveryActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+                    backdropFilter: isAccountRecoveryActive ? "blur(23px)" : "none",
+                    transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                  }}>
+                  <motion.div
+                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: isAccountRecoveryActive ? "60%" : 0, opacity: isAccountRecoveryActive ? 1 : 0 }}
+                    style={{ background: "#A2FE00" }}
+                  />
+                  <span className={`relative z-10 text-sm font-medium ${isAccountRecoveryActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}>
+                    Account Recovery
+                  </span>
+                </Link>
+              )}
               <Link
                 href="/course/manage"
                 onClick={handleLinkClick}

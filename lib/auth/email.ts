@@ -2,7 +2,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import type { AuthError } from "@supabase/supabase-js";
-import { getNativeCallbackOrigin, isSafeLocalPath } from "@/lib/native/runtime";
+import { getNativeCallbackOrigin, getWebAuthOrigin, isSafeLocalPath } from "@/lib/native/runtime";
 
 export type EmailAuthFlow = "signup" | "recovery";
 
@@ -23,7 +23,7 @@ export function getEmailAuthRedirect({
   }
 
   const params = new URLSearchParams({ flow, next: safeNext });
-  return `${window.location.origin}/auth/confirm?${params}`;
+  return `${getWebAuthOrigin()}/auth/confirm?${params}`;
 }
 
 export function isEmailNotConfirmedError(error: AuthError) {

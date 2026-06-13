@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FaDiscord } from "react-icons/fa";
@@ -18,17 +18,23 @@ import { loginSchema, type LoginFormData } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
 import { launchOAuth } from "@/lib/auth/oauth";
 import { isEmailNotConfirmedError } from "@/lib/auth/email";
+import { isSafeLocalPath } from "@/lib/native/runtime";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
 
 interface LoginModalContentProps {
   onClose: () => void;
+  next?: string;
 }
 
-export default function LoginModalContent({ onClose }: LoginModalContentProps) {
+export default function LoginModalContent({ onClose, next }: LoginModalContentProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const { openModal, closeModal } = useModal();
   const pathname = usePathname();
+  const router = useRouter();
+  const { refreshSession } = useAuthContext();
   const supabase = createClient();
+  const returnPath = isSafeLocalPath(next || pathname);
 
   const {
     register,
@@ -45,7 +51,7 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
     }
     setAuthError(null);
     try {
-      await launchOAuth({ supabase, provider: "discord", next: pathname });
+      await launchOAuth({ supabase, provider: "discord", next: returnPath });
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Unable to start Discord login");
     }
@@ -71,7 +77,7 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
           component: (
             <EmailConfirmationPendingModal
               email={normalizedEmail}
-              next={pathname}
+              next={returnPath}
               onClose={closeModal}
             />
           ),
@@ -83,7 +89,13 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
       return;
     }
 
+    await refreshSession();
     onClose();
+    if (returnPath !== pathname) {
+      router.replace(returnPath);
+      router.refresh();
+      return;
+    }
     openModal({
       component: (
         <SuccessModalContent

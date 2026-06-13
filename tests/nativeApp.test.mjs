@@ -13,6 +13,29 @@ test("native callback destinations stay inside the application", () => {
   assert.equal(isSafeLocalPath("//attacker.example"), "/");
 });
 
+test("native callbacks refresh account state and allow safe retries", () => {
+  const coordinator = read("app/components/native/NativeAuthCoordinator.tsx");
+  assert.match(coordinator, /await refreshSession\(\)/);
+  assert.match(coordinator, /processing\.current/);
+  assert.match(coordinator, /existing\.data\.session/);
+  assert.match(coordinator, /result\?\.error && code && !tokenHash/);
+  assert.match(coordinator, /finally/);
+});
+
+test("native email token failures never fall back to an existing session", () => {
+  const coordinator = read("app/components/native/NativeAuthCoordinator.tsx");
+  assert.doesNotMatch(coordinator, /if \(result\?\.error\) \{/);
+  assert.match(coordinator, /result\?\.error && code && !tokenHash/);
+});
+
+test("auth initialization cannot leave the app loading forever", () => {
+  const auth = read("lib/hooks/useAuth.ts");
+  assert.match(auth, /Promise\.race/);
+  assert.match(auth, /5000/);
+  assert.match(auth, /finally/);
+  assert.match(auth, /setLoading\(false\)/);
+});
+
 test("Android registers verified HTTPS and custom-scheme callbacks", () => {
   const manifest = read("android/app/src/main/AndroidManifest.xml");
   assert.match(manifest, /android:autoVerify="true"/);
@@ -56,6 +79,7 @@ test("native profile actions open login for guests", () => {
   assert.match(shell, /Sign in to view profile/);
   assert.match(shell, /href === "\/profile" && !user/);
   assert.match(shell, /component: <LoginModalContent/);
+  assert.match(shell, /next="\/profile"/);
 });
 
 test("native home does not show the promotional article modal", () => {
