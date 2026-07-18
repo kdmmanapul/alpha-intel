@@ -39,14 +39,40 @@ try {
 
   Push-Location "android"
   try {
-    & .\gradlew.bat assembleDebug
+    & .\gradlew.bat clean assembleDebug
     if ($LASTEXITCODE -ne 0) { throw "Android build failed." }
   } finally {
     Pop-Location
   }
 
   $apk = Join-Path (Get-Location) "android\app\build\outputs\apk\debug\app-debug.apk"
+  if (-not (Test-Path $apk)) { throw "Android build completed without producing an APK." }
+
+  $verifyDir = Join-Path $env:TEMP "alpha-intel-apk-verification"
+  if (Test-Path $verifyDir) {
+    Remove-Item -LiteralPath $verifyDir -Recurse -Force
+  }
+  New-Item -ItemType Directory -Path $verifyDir | Out-Null
+  try {
+    Push-Location $verifyDir
+    try {
+      & tar.exe -xf $apk assets/capacitor.plugins.json
+      if ($LASTEXITCODE -ne 0) { throw "Unable to inspect the generated APK." }
+      $plugins = Get-Content "assets\capacitor.plugins.json" -Raw
+      if ($plugins -notmatch '"@capacitor/browser"') {
+        throw "Generated APK does not contain the Capacitor Browser plugin."
+      }
+    } finally {
+      Pop-Location
+    }
+  } finally {
+    if (Test-Path $verifyDir) {
+      Remove-Item -LiteralPath $verifyDir -Recurse -Force
+    }
+  }
+
   Write-Host "APK created: $apk"
+  Write-Host "Verified: Capacitor Browser plugin is packaged."
 } finally {
   Pop-Location
 }

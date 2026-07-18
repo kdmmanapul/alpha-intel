@@ -43,6 +43,16 @@ test("Android registers verified HTTPS and custom-scheme callbacks", () => {
   assert.match(manifest, /android:scheme="\$\{nativeUrlScheme\}"/);
 });
 
+test("Android explicitly registers and packages the Browser plugin", () => {
+  const activity = read("android/app/src/main/java/com/kodastra/alphaintel/MainActivity.java");
+  const build = read("scripts/build-android-debug.ps1");
+  const gradle = read("android/app/build.gradle");
+  assert.match(activity, /registerPlugin\(BrowserPlugin\.class\)/);
+  assert.match(build, /clean assembleDebug/);
+  assert.match(build, /@capacitor\/browser/);
+  assert.match(gradle, /versionCode 2/);
+});
+
 test("iOS registers associated domains and custom URL schemes", () => {
   assert.match(read("ios/App/App/Info.plist"), /CFBundleURLSchemes/);
   assert.match(read("ios/App/App.xcodeproj/project.pbxproj"), /CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements/);
@@ -64,6 +74,12 @@ test("OAuth initiation is centralized", () => {
     assert.doesNotMatch(source, /\.auth\.linkIdentity\(/, file);
     assert.match(source, /launchOAuth/, file);
   }
+});
+
+test("native OAuth reports an actionable app-update error when Browser is unavailable", () => {
+  const oauth = read("lib/auth/oauth.ts");
+  assert.match(oauth, /Capacitor\.isPluginAvailable\("Browser"\)/);
+  assert.match(oauth, /Install the latest APK/);
 });
 
 test("native menu exposes authenticated sign out states", () => {
