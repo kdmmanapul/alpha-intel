@@ -9,7 +9,11 @@ import {
   timezoneLabel,
   TIMEZONE_OPTIONS,
 } from "../lib/utils/timezone.ts";
-import { computeTradeDerived, mapRowToTrade } from "../lib/server/tradeMapping.ts";
+import {
+  computeTradeDerived,
+  describeTradeWriteError,
+  mapRowToTrade,
+} from "../lib/server/tradeMapping.ts";
 import {
   basicTradeSchema,
   basicJournalSettingsSchema,
@@ -95,6 +99,34 @@ test("mapRowToTrade flags open trades", () => {
   });
   assert.equal(closed.isOpen, false);
   assert.equal(closed.totalPNL, 100);
+});
+
+// ---------- Database write errors ----------
+
+test("leverage constraint violation becomes an actionable 400", () => {
+  const result = describeTradeWriteError({
+    code: "23514",
+    message: 'new row for relation "trades" violates check constraint "trades_leverage_check"',
+  });
+  assert.equal(result.status, 400);
+  assert.match(result.message, /Leverage must be a whole number between 1 and 10000/);
+  // The raw Postgres text must not leak to the client
+  assert.doesNotMatch(result.message, /violates check constraint/);
+});
+
+test("not-null violation hints at a missing migration", () => {
+  const result = describeTradeWriteError({
+    code: "23502",
+    message: 'null value in column "total_pnl" violates not-null constraint',
+  });
+  assert.equal(result.status, 400);
+  assert.match(result.message, /migrations/);
+});
+
+test("unknown write errors stay a generic 500", () => {
+  const result = describeTradeWriteError({ code: "08006", message: "connection failure" });
+  assert.equal(result.status, 500);
+  assert.doesNotMatch(result.message, /connection failure/);
 });
 
 // ---------- Basic journal ----------

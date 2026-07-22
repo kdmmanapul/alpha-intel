@@ -1,4 +1,4 @@
-import type { TradeType } from "@/lib/types/trade";
+import { LEVERAGE_MIN, LEVERAGE_MAX, type TradeType } from "@/lib/types/trade";
 
 export interface TradeRow {
   id: string;
@@ -43,6 +43,46 @@ export function mapRowToTrade(row: TradeRow) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+interface PostgresError {
+  code?: string;
+  message?: string;
+}
+
+/**
+ * Turn a Postgres write failure into a clean, user-facing message.
+ * Raw driver errors leak schema internals and read as a 500 to the client, so
+ * constraint violations are surfaced as actionable 400s instead.
+ */
+export function describeTradeWriteError(
+  error: PostgresError,
+): { message: string; status: number } {
+  const raw = error?.message ?? "";
+
+  // 23514 = check_violation
+  if (error?.code === "23514" || raw.includes("violates check constraint")) {
+    if (raw.includes("trades_leverage_check")) {
+      return {
+        message: `Leverage must be a whole number between ${LEVERAGE_MIN} and ${LEVERAGE_MAX}. If this keeps happening the database constraint is out of date — run the latest migrations.`,
+        status: 400,
+      };
+    }
+    if (raw.includes("type_of_trade")) {
+      return { message: "Trade type must be Long or Short.", status: 400 };
+    }
+    return { message: "That trade has a value the database rejected. Check the numbers and try again.", status: 400 };
+  }
+
+  // 23502 = not_null_violation (e.g. schema missing the open-trade migration)
+  if (error?.code === "23502" || raw.includes("violates not-null constraint")) {
+    return {
+      message: "This trade is missing a required value. If you are logging an open trade, the database may need the latest migrations.",
+      status: 400,
+    };
+  }
+
+  return { message: "Unable to save this trade. Please try again.", status: 500 };
 }
 
 interface TradeInputs {

@@ -3,7 +3,12 @@ import type { TradeFormData } from "@/lib/types/trade";
 import { LEVERAGE_MAX } from "@/lib/types/trade";
 import { getAppRequestContext, parseBoundedInteger, sanitizeFilterTerm } from "@/lib/server/appAccess";
 import { tradeSchema } from "@/lib/validations/trade";
-import { computeTradeDerived, mapRowToTrade, type TradeRow } from "@/lib/server/tradeMapping";
+import {
+  computeTradeDerived,
+  describeTradeWriteError,
+  mapRowToTrade,
+  type TradeRow,
+} from "@/lib/server/tradeMapping";
 
 export async function GET(request: NextRequest) {
   const { supabase, user, hasMemberAccess } = await getAppRequestContext();
@@ -155,7 +160,8 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const described = describeTradeWriteError(error);
+    return NextResponse.json({ error: described.message }, { status: described.status });
   }
 
   return NextResponse.json(mapRowToTrade(data as TradeRow), { status: 201 });
