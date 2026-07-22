@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 
 import {
   DEFAULT_TRADE_TIMEZONE,
@@ -99,6 +100,21 @@ test("mapRowToTrade flags open trades", () => {
   });
   assert.equal(closed.isOpen, false);
   assert.equal(closed.totalPNL, 100);
+});
+
+// ---------- Share PnL card ----------
+
+test("share card always credits alphaintelmedia.com, whatever the style", async () => {
+  const card = await readFile(
+    new URL("../app/components/trades/SharePNLCard.tsx", import.meta.url),
+    "utf8",
+  );
+  // A single shared constant, not a per-theme field
+  assert.match(card, /const BRAND_WEBSITE = "alphaintelmedia\.com"/);
+  assert.match(card, /\{BRAND_WEBSITE\}/);
+  // No partner domain may be rendered on the card
+  assert.doesNotMatch(card, /mexc\.com/i);
+  assert.doesNotMatch(card, /website:/);
 });
 
 // ---------- Database write errors ----------
