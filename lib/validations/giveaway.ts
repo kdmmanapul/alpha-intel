@@ -1,12 +1,23 @@
 import { z } from "zod";
 
+// URL parsing must never throw during validation — new URL() throws on empty
+// or malformed input, so guard it and return a normal validation failure.
+function isWebUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 const webUrl = z
   .string()
-  .url("Enter a valid URL")
-  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
+  .refine(isWebUrl, { message: "Only HTTP and HTTPS URLs are allowed" });
+const optionalUrl = z
+  .union([z.string(), z.null()])
+  .optional()
+  .refine((value) => value === "" || value === null || value === undefined || isWebUrl(value), {
     message: "Only HTTP and HTTPS URLs are allowed",
   });
-const optionalUrl = z.union([webUrl, z.literal(""), z.null()]).optional();
 
 export const giveawayPrizeSchema = z.object({
   id: z.string().uuid().optional(),

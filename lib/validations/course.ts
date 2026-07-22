@@ -1,11 +1,15 @@
 import { z } from "zod";
 
+function isWebUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 const webUrl = z
   .string()
-  .url()
-  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
-    message: "Only HTTP and HTTPS URLs are allowed",
-  });
+  .refine(isWebUrl, { message: "Only HTTP and HTTPS URLs are allowed" });
 
 export const courseSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title must be less than 200 characters"),

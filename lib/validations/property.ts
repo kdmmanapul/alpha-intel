@@ -1,15 +1,26 @@
 import { z } from "zod";
 
+function isWebUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 const httpUrl = z
   .string()
   .trim()
   .max(2048)
-  .url("Enter a valid URL")
-  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
+  .refine(isWebUrl, { message: "URL must use HTTP or HTTPS" });
+
+const optionalHttpUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .optional()
+  .refine((value) => !value || isWebUrl(value), {
     message: "URL must use HTTP or HTTPS",
   });
-
-const optionalHttpUrl = z.union([httpUrl, z.literal("")]).optional();
 
 const propertyImageSchema = z.object({
   url: httpUrl,

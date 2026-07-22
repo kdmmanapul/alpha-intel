@@ -1,30 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
 import type { Trade } from "@/lib/types/trade";
-import { formatCurrency, formatPercentage, formatNumber } from "@/lib/utils/tradeCalculations";
+import {
+  formatCurrency,
+  formatPercentage,
+  formatNumber,
+} from "@/lib/utils/tradeCalculations";
+import { useTradeTimezone } from "@/lib/hooks/useTradeTimezone";
+import { formatTradeTime } from "@/lib/utils/timezone";
 
 interface TradeRowProps {
   trade: Trade;
   onEdit?: (trade: Trade) => void;
   onDelete?: (trade: Trade) => void;
   onShare?: (trade: Trade) => void;
+  onCloseTrade?: (trade: Trade) => void;
 }
 
-export default function TradeRow({ trade, onEdit, onDelete, onShare }: TradeRowProps) {
-  const formattedDate = format(parseISO(trade.timeOfTrade), "MMM d, yyyy HH:mm");
+export default function TradeRow({
+  trade,
+  onEdit,
+  onDelete,
+  onShare,
+  onCloseTrade,
+}: TradeRowProps) {
+  const { timezone } = useTradeTimezone();
+  const formattedDate = formatTradeTime(trade.timeOfTrade, timezone);
+  // Open trades have no realized PnL yet.
+  const pnl = trade.isOpen ? null : trade.totalPNL;
+  const pnlPercent = trade.isOpen ? null : trade.percentage;
 
   return (
     <tr className="border-t border-white/5 hover:bg-white/[0.02] transition-colors">
       {/* Token (Primary) */}
       <td className="px-3 py-3">
-        <Link
-          href={`/trades/${trade.id}`}
-          className="text-sm text-white font-semibold font-space-grotesk hover:text-lime-400 transition-colors"
-        >
-          {trade.token}
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/trades/${trade.id}`}
+            className="text-sm text-white font-semibold font-space-grotesk hover:text-lime-400 transition-colors"
+          >
+            {trade.token}
+          </Link>
+          {trade.isOpen && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold font-space-grotesk bg-amber-500/20 text-amber-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              OPEN
+            </span>
+          )}
+        </div>
       </td>
 
       {/* Time */}
@@ -63,20 +87,28 @@ export default function TradeRow({ trade, onEdit, onDelete, onShare }: TradeRowP
 
       {/* Exit Price */}
       <td className="px-3 py-3">
-        <span className="text-sm text-gray-300 font-space-grotesk">
-          {formatNumber(trade.exitPrice, 4)}
-        </span>
+        {trade.isOpen ? (
+          <span className="text-sm text-amber-400/80 font-space-grotesk">Open</span>
+        ) : (
+          <span className="text-sm text-gray-300 font-space-grotesk">
+            {formatNumber(trade.exitPrice, 4)}
+          </span>
+        )}
       </td>
 
       {/* Percentage */}
       <td className="px-3 py-3">
-        <span
-          className={`text-sm font-medium font-space-grotesk ${
-            (trade.percentage ?? 0) >= 0 ? "text-lime-400" : "text-red-400"
-          }`}
-        >
-          {formatPercentage(trade.percentage)}
-        </span>
+        {pnlPercent === null ? (
+          <span className="text-sm text-gray-500 font-space-grotesk">—</span>
+        ) : (
+          <span
+            className={`text-sm font-medium font-space-grotesk ${
+              pnlPercent >= 0 ? "text-lime-400" : "text-red-400"
+            }`}
+          >
+            {formatPercentage(pnlPercent)}
+          </span>
+        )}
       </td>
 
       {/* Leverage */}
@@ -88,13 +120,17 @@ export default function TradeRow({ trade, onEdit, onDelete, onShare }: TradeRowP
 
       {/* Total PNL */}
       <td className="px-3 py-3">
-        <span
-          className={`text-sm font-semibold font-space-grotesk ${
-            trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
-          }`}
-        >
-          {formatCurrency(trade.totalPNL)}
-        </span>
+        {pnl === null ? (
+          <span className="text-sm text-gray-500 font-space-grotesk">—</span>
+        ) : (
+          <span
+            className={`text-sm font-semibold font-space-grotesk ${
+              pnl >= 0 ? "text-lime-400" : "text-red-400"
+            }`}
+          >
+            {formatCurrency(pnl)}
+          </span>
+        )}
       </td>
 
       {/* Caller */}
@@ -117,6 +153,15 @@ export default function TradeRow({ trade, onEdit, onDelete, onShare }: TradeRowP
       {/* Actions */}
       <td className="px-3 py-3">
         <div className="flex items-center gap-2">
+          {trade.isOpen && onCloseTrade && (
+            <button
+              onClick={() => onCloseTrade(trade)}
+              className="px-2 py-0.5 rounded text-xs font-medium font-space-grotesk text-amber-400 border border-amber-500/40 hover:bg-amber-500/10 transition-colors"
+              title="Close this trade (enter exit price)"
+            >
+              Close
+            </button>
+          )}
           {onShare && (
             <button
               onClick={() => onShare(trade)}

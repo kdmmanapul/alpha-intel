@@ -1,13 +1,24 @@
 import { z } from "zod";
 
-const httpUrl = z
-  .string()
-  .url("Enter a valid HTTP or HTTPS URL")
-  .refine((value) => {
+// new URL() throws on empty/malformed input, so guard it and fail validation
+// gracefully instead of throwing an uncaught error out of safeParse.
+function isHttpUrl(value: string): boolean {
+  try {
     const protocol = new URL(value).protocol;
     return protocol === "http:" || protocol === "https:";
-  }, "Only HTTP and HTTPS URLs are allowed");
-const optionalUrl = z.union([httpUrl, z.literal(""), z.null()]).optional();
+  } catch {
+    return false;
+  }
+}
+const httpUrl = z
+  .string()
+  .refine(isHttpUrl, "Only HTTP and HTTPS URLs are allowed");
+const optionalUrl = z
+  .union([z.string(), z.null()])
+  .optional()
+  .refine((value) => value === "" || value === null || value === undefined || isHttpUrl(value), {
+    message: "Only HTTP and HTTPS URLs are allowed",
+  });
 
 export const questFormSchema = z
   .object({

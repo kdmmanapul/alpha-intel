@@ -1,18 +1,20 @@
 import { z } from "zod";
 
+function isWebUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 const optionalHttpUrl = z
-  .union([
-    z
-      .string()
-      .trim()
-      .max(2048)
-      .url("Enter a valid URL")
-      .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
-        message: "URL must use HTTP or HTTPS",
-      }),
-    z.literal(""),
-  ])
-  .optional();
+  .string()
+  .trim()
+  .max(2048)
+  .optional()
+  .refine((value) => !value || isWebUrl(value), {
+    message: "URL must use HTTP or HTTPS",
+  });
 
 export const kolPartnerSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(150),

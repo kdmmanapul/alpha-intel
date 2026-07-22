@@ -6,14 +6,83 @@ import { format, parseISO } from "date-fns";
 import type { Trade } from "@/lib/types/trade";
 import { formatCurrency, formatPercentage } from "@/lib/utils/tradeCalculations";
 
+export type PnlCardTheme = "alphaIntel" | "mexc";
+
+interface ThemeConfig {
+  label: string;
+  /** Solid base colour used for the html-to-image export background. */
+  baseColor: string;
+  background: string;
+  /** Accent RGB triplet used for the profit glow + highlights. */
+  accentRgb: string;
+  /** Accent colour used for a winning trade + branding chrome. */
+  accent: string;
+  website: string;
+}
+
+export const PNL_CARD_THEMES: Record<PnlCardTheme, ThemeConfig> = {
+  alphaIntel: {
+    label: "Alpha Intel",
+    baseColor: "#141614",
+    background: "linear-gradient(135deg, #141614 0%, #1a1f1a 100%)",
+    accentRgb: "162, 254, 0",
+    accent: "#A2FE00",
+    website: "alphaintelmedia.com",
+  },
+  mexc: {
+    label: "MEXC",
+    baseColor: "#0A1020",
+    background: "linear-gradient(135deg, #0A1020 0%, #111C33 100%)",
+    accentRgb: "35, 100, 237",
+    accent: "#2364ED",
+    website: "mexc.com",
+  },
+};
+
+const LOSS_COLOR = "#F87171";
+const LOSS_RGB = "239, 68, 68";
+
 interface SharePNLCardProps {
   trade: Trade;
   hideAmount?: boolean;
+  theme?: PnlCardTheme;
+}
+
+function BrandLogo({ theme }: { theme: PnlCardTheme }) {
+  if (theme === "mexc") {
+    // Same-origin/inline mark so the html-to-image export never taints the canvas.
+    return (
+      <div className="flex items-center gap-2">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden>
+          <path d="M4 24 L12 8 L16 16 L20 8 L28 24 L22 24 L18 16 L16 20 L14 16 L10 24 Z" fill="#2364ED" />
+        </svg>
+        <span
+          className="font-space-grotesk"
+          style={{ fontWeight: 800, fontSize: "22px", letterSpacing: "-0.02em", color: "#FFFFFF" }}
+        >
+          MEXC
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src="/images/ai_logo.png"
+      alt="Alpha Intel"
+      width={120}
+      height={32}
+      className="h-8 w-auto object-contain"
+    />
+  );
 }
 
 const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
-  ({ trade, hideAmount = false }, ref) => {
+  ({ trade, hideAmount = false, theme = "alphaIntel" }, ref) => {
+    const config = PNL_CARD_THEMES[theme] ?? PNL_CARD_THEMES.alphaIntel;
     const isProfit = trade.totalPNL >= 0;
+    const valueColor = isProfit ? config.accent : LOSS_COLOR;
+    const glowRgb = isProfit ? config.accentRgb : LOSS_RGB;
     const formattedDate = format(parseISO(trade.timeOfTrade), "MMM d, yyyy");
 
     const percentageText = formatPercentage(trade.percentage);
@@ -39,7 +108,7 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
         ref={ref}
         className="w-[400px] p-6 rounded-2xl relative overflow-hidden"
         style={{
-          background: "linear-gradient(135deg, #141614 0%, #1a1f1a 100%)",
+          background: config.background,
           border: "1px solid rgba(255, 255, 255, 0.1)",
         }}
       >
@@ -47,9 +116,7 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
         <div
           className="absolute inset-0 opacity-20"
           style={{
-            background: isProfit
-              ? "radial-gradient(circle at 50% 80%, rgba(162, 254, 0, 0.3) 0%, transparent 60%)"
-              : "radial-gradient(circle at 50% 80%, rgba(239, 68, 68, 0.3) 0%, transparent 60%)",
+            background: `radial-gradient(circle at 50% 80%, rgba(${glowRgb}, 0.3) 0%, transparent 60%)`,
           }}
         />
 
@@ -57,13 +124,7 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
         <div className="relative z-10">
           {/* Header with logo */}
           <div className="flex items-center justify-between mb-6">
-            <Image
-              src="/images/ai_logo.png"
-              alt="Alpha Intel"
-              width={120}
-              height={32}
-              className="h-8 w-auto object-contain"
-            />
+            <BrandLogo theme={theme} />
             <span className="text-xs text-gray-500 font-space-grotesk">
               {formattedDate}
             </span>
@@ -95,19 +156,15 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
             </p>
             <div className="flex items-baseline gap-3 flex-wrap">
               <span
-                className={`font-bold font-space-grotesk ${
-                  isProfit ? "text-lime-400" : "text-red-400"
-                }`}
-                style={{ fontSize: fontSizes.percentage }}
+                className="font-bold font-space-grotesk"
+                style={{ fontSize: fontSizes.percentage, color: valueColor }}
               >
                 {percentageText}
               </span>
               {!hideAmount && (
                 <span
-                  className={`font-semibold font-space-grotesk ${
-                    isProfit ? "text-lime-400/70" : "text-red-400/70"
-                  }`}
-                  style={{ fontSize: fontSizes.pnl }}
+                  className="font-semibold font-space-grotesk"
+                  style={{ fontSize: fontSizes.pnl, color: valueColor, opacity: 0.7 }}
                 >
                   {pnlText}
                 </span>
@@ -151,7 +208,7 @@ const SharePNLCard = forwardRef<HTMLDivElement, SharePNLCardProps>(
           <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-center">
             <p className="text-xs text-gray-500 font-space-grotesk">
               Track your trades at{" "}
-              <span className="text-lime-400">alphaintelmedia.com</span>
+              <span style={{ color: config.accent }}>{config.website}</span>
             </p>
           </div>
         </div>

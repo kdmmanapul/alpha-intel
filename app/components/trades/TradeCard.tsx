@@ -1,18 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
 import type { Trade } from "@/lib/types/trade";
-import { formatCurrency, formatPercentage } from "@/lib/utils/tradeCalculations";
+import {
+  formatCurrency,
+  formatPercentage,
+} from "@/lib/utils/tradeCalculations";
+import { useTradeTimezone } from "@/lib/hooks/useTradeTimezone";
+import { formatTradeTime } from "@/lib/utils/timezone";
 
 interface TradeCardProps {
   trade: Trade;
   onEdit?: (trade: Trade) => void;
   onDelete?: (trade: Trade) => void;
+  onCloseTrade?: (trade: Trade) => void;
 }
 
-export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
-  const formattedDate = format(parseISO(trade.timeOfTrade), "MMM d, yyyy HH:mm");
+export default function TradeCard({
+  trade,
+  onEdit,
+  onDelete,
+  onCloseTrade,
+}: TradeCardProps) {
+  const { timezone } = useTradeTimezone();
+  const formattedDate = formatTradeTime(trade.timeOfTrade, timezone);
+  // Open trades have no realized PnL yet.
+  const pnl = trade.isOpen ? null : trade.totalPNL;
+  const pnlPercent = trade.isOpen ? null : trade.percentage;
 
   return (
     <Link
@@ -38,11 +52,30 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
           >
             {trade.typeOfTrade}
           </span>
+          {trade.isOpen && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold font-space-grotesk bg-amber-500/20 text-amber-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              OPEN
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1">
           {/* Action Buttons */}
           <div className="flex items-center">
+            {trade.isOpen && onCloseTrade && (
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onCloseTrade(trade);
+                }}
+                className="px-2 py-0.5 mr-1 rounded text-xs font-medium font-space-grotesk text-amber-400 border border-amber-500/40"
+                title="Close this trade (enter exit price)"
+              >
+                Close
+              </button>
+            )}
             {onEdit && (
               <button
                 onClick={(e) => {
@@ -119,9 +152,13 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
         </div>
         <div>
           <p className="text-xs text-gray-500 font-space-grotesk">Exit</p>
-          <p className="text-sm text-gray-300 font-space-grotesk">
-            {(trade.exitPrice ?? 0).toFixed(4)}
-          </p>
+          {trade.isOpen ? (
+            <p className="text-sm text-amber-400/80 font-space-grotesk">Open</p>
+          ) : (
+            <p className="text-sm text-gray-300 font-space-grotesk">
+              {(trade.exitPrice ?? 0).toFixed(4)}
+            </p>
+          )}
         </div>
         <div>
           <p className="text-xs text-gray-500 font-space-grotesk">Leverage</p>
@@ -139,23 +176,31 @@ export default function TradeCard({ trade, onEdit, onDelete }: TradeCardProps) {
       <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
         <div>
           <p className="text-xs text-gray-500 font-space-grotesk">PNL</p>
-          <p
-            className={`text-lg font-semibold font-space-grotesk ${
-              trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
-            }`}
-          >
-            {formatCurrency(trade.totalPNL)}
-          </p>
+          {pnl === null ? (
+            <p className="text-lg font-semibold font-space-grotesk text-amber-400/80">Open</p>
+          ) : (
+            <p
+              className={`text-lg font-semibold font-space-grotesk ${
+                pnl >= 0 ? "text-lime-400" : "text-red-400"
+              }`}
+            >
+              {formatCurrency(pnl)}
+            </p>
+          )}
         </div>
         <div className="text-right">
           <p className="text-xs text-gray-500 font-space-grotesk">Percentage</p>
-          <p
-            className={`text-lg font-semibold font-space-grotesk ${
-              (trade.percentage ?? 0) >= 0 ? "text-lime-400" : "text-red-400"
-            }`}
-          >
-            {formatPercentage(trade.percentage)}
-          </p>
+          {pnlPercent === null ? (
+            <p className="text-lg font-semibold font-space-grotesk text-gray-500">—</p>
+          ) : (
+            <p
+              className={`text-lg font-semibold font-space-grotesk ${
+                pnlPercent >= 0 ? "text-lime-400" : "text-red-400"
+              }`}
+            >
+              {formatPercentage(pnlPercent)}
+            </p>
+          )}
         </div>
       </div>
     </Link>

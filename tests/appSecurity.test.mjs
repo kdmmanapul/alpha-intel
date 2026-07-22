@@ -56,10 +56,37 @@ test("trade input rejects unbounded leverage", () => {
     typeOfTrade: "Long",
     entryPrice: 100,
     exitPrice: 110,
-    leverage: 201,
+    leverage: 10001,
     caller: "Self",
   };
   assert.equal(tradeSchema.safeParse(trade).success, false);
+  // Custom leverage up to 10000x is accepted (e.g. 500x, 1000x)
+  assert.equal(tradeSchema.safeParse({ ...trade, leverage: 500 }).success, true);
+  assert.equal(tradeSchema.safeParse({ ...trade, leverage: 1000 }).success, true);
+  assert.equal(tradeSchema.safeParse({ ...trade, leverage: 10000 }).success, true);
+  // Sub-1x and fractional leverage are still rejected
+  assert.equal(tradeSchema.safeParse({ ...trade, leverage: 0 }).success, false);
+  assert.equal(tradeSchema.safeParse({ ...trade, leverage: 1.5 }).success, false);
+});
+
+test("trade input allows an open position with no exit price", () => {
+  const openTrade = {
+    reasonForEntry: "Still running",
+    token: "BTC",
+    timeOfTrade: "2026-06-11T08:00:00.000Z",
+    amountCostMargin: 100,
+    typeOfTrade: "Long",
+    entryPrice: 100,
+    exitPrice: null,
+    leverage: 20,
+    caller: "Self",
+  };
+  assert.equal(tradeSchema.safeParse(openTrade).success, true);
+  // Omitting exitPrice entirely is also valid
+  const { exitPrice: _omit, ...withoutExit } = openTrade;
+  assert.equal(tradeSchema.safeParse(withoutExit).success, true);
+  // A negative exit price is still rejected
+  assert.equal(tradeSchema.safeParse({ ...openTrade, exitPrice: -5 }).success, false);
 });
 
 test("course and giveaway URLs require HTTP or HTTPS", () => {

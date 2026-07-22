@@ -19,6 +19,7 @@ import {
   TradeTableSkeleton,
   TradeCardListSkeleton,
   TradeSummaryStripSkeleton,
+  BasicJournal,
 } from "@/app/components/trades";
 import { useTrades } from "@/lib/hooks/useTrades";
 import { exportTradesToCSV } from "@/lib/utils/csvExport";
@@ -28,6 +29,9 @@ import type { TradeFormInput } from "@/lib/validations/trade";
 import type { SortField, SortDirection } from "@/lib/hooks/useTradeFilters";
 
 const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
+const JOURNAL_MODE_KEY = "alpha-intel:journal-mode";
+
+type JournalMode = "pro" | "basic";
 
 function formInputToTradeData(input: TradeFormInput): TradeFormData {
   return {
@@ -37,7 +41,7 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     amountCostMargin: input.amountCostMargin,
     typeOfTrade: input.typeOfTrade,
     entryPrice: input.entryPrice,
-    exitPrice: input.exitPrice,
+    exitPrice: input.exitPrice ?? null,
     leverage: input.leverage,
     caller: input.caller ?? "",
   };
@@ -68,6 +72,19 @@ export default function TradesPage() {
   const [sortField, setSortField] = useState<SortField>("timeOfTrade");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [filters, setFilters] = useState<TradeFiltersType>(defaultFilters);
+  const [journalMode, setJournalMode] = useState<JournalMode>("pro");
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem(JOURNAL_MODE_KEY);
+    if (stored === "basic" || stored === "pro") {
+      setJournalMode(stored);
+    }
+  }, []);
+
+  const handleModeChange = useCallback((mode: JournalMode) => {
+    setJournalMode(mode);
+    window.localStorage.setItem(JOURNAL_MODE_KEY, mode);
+  }, []);
 
   const {
     trades,
@@ -210,6 +227,29 @@ export default function TradesPage() {
     [openModal, closeModal, updateTrade, refreshMetadata]
   );
 
+  // Closing an open trade = opening the editor so the user types the exit price.
+  const handleCloseTrade = useCallback(
+    (trade: Trade) => {
+      openModal({
+        component: (
+          <AddTradeModal
+            onClose={closeModal}
+            onSubmit={async (data) => {
+              const tradeData = formInputToTradeData(data);
+              await updateTrade(trade.id, tradeData);
+              refreshMetadata();
+              return {} as Trade;
+            }}
+            initialData={trade}
+            isEditing
+          />
+        ),
+        maxWidth: "700px",
+      });
+    },
+    [openModal, closeModal, updateTrade, refreshMetadata]
+  );
+
   const handleDeleteTrade = useCallback((trade: Trade) => {
     setDeleteConfirmTrade(trade);
   }, []);
@@ -297,10 +337,40 @@ export default function TradesPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Journal Mode Toggle */}
+            <div
+              className="flex rounded-lg p-1"
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+              }}
+            >
+              <button
+                onClick={() => handleModeChange("pro")}
+                className={`px-3 py-1.5 rounded text-sm font-medium font-space-grotesk transition-colors ${
+                  journalMode === "pro"
+                    ? "bg-lime-500/20 text-lime-400"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                Pro
+              </button>
+              <button
+                onClick={() => handleModeChange("basic")}
+                className={`px-3 py-1.5 rounded text-sm font-medium font-space-grotesk transition-colors ${
+                  journalMode === "basic"
+                    ? "bg-lime-500/20 text-lime-400"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                Basic
+              </button>
+            </div>
+
             {/* Export Button */}
             <button
               onClick={handleExport}
-              disabled={trades.length === 0}
+              disabled={journalMode === "basic" || trades.length === 0}
               className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-gray-300 border border-white/10 hover:border-white/20 hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg
@@ -321,7 +391,9 @@ export default function TradesPage() {
             {/* Mobile Filter Button */}
             <button
               onClick={() => setIsFilterSheetOpen(true)}
-              className="lg:hidden flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-gray-300 border border-white/10 hover:border-white/20 transition-colors"
+              className={`${
+                journalMode === "basic" ? "hidden" : "lg:hidden flex"
+              } items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-gray-300 border border-white/10 hover:border-white/20 transition-colors`}
             >
               <svg
                 width="16"
@@ -342,7 +414,9 @@ export default function TradesPage() {
             {/* Add Trade Button - Desktop */}
             <button
               onClick={handleAddTrade}
-              className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-[#090B09]"
+              className={`${
+                journalMode === "basic" ? "hidden" : "hidden sm:flex"
+              } items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-[#090B09]`}
               style={{
                 background: "linear-gradient(135deg, #008B01 -20%, #9BF401 100%)",
               }}
@@ -363,6 +437,10 @@ export default function TradesPage() {
           </div>
         </div>
 
+        {journalMode === "basic" ? (
+          <BasicJournal />
+        ) : (
+          <>
         {/* Summary Strip */}
         {isLoading ? (
           <TradeSummaryStripSkeleton />
@@ -411,6 +489,7 @@ export default function TradesPage() {
                 onEdit={handleEditTrade}
                 onDelete={handleDeleteTrade}
                 onShare={handleShareTrade}
+                onCloseTrade={handleCloseTrade}
               />
             </div>
 
@@ -443,6 +522,7 @@ export default function TradesPage() {
                     trade={trade}
                     onEdit={handleEditTrade}
                     onDelete={handleDeleteTrade}
+                    onCloseTrade={handleCloseTrade}
                   />
                 ))
               )}
@@ -460,6 +540,8 @@ export default function TradesPage() {
             keyPrefix="trades-"
           />
         )}
+          </>
+        )}
       </div>
 
       {/* Mobile Filter Sheet */}
@@ -475,7 +557,11 @@ export default function TradesPage() {
       />
 
       {/* Mobile Sticky Add Button */}
-      <div className="fixed bottom-20 left-0 right-0 px-4 sm:hidden z-30">
+      <div
+        className={`fixed bottom-20 left-0 right-0 px-4 z-30 ${
+          journalMode === "basic" ? "hidden" : "sm:hidden"
+        }`}
+      >
         <button
           onClick={handleAddTrade}
           className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold font-space-grotesk text-[#090B09] shadow-lg"

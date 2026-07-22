@@ -43,6 +43,7 @@ export function mapRowToTrade(row: TradeRow): Trade {
     typeOfTrade: row.type_of_trade,
     entryPrice: toNullableNumber(row.entry_price),
     exitPrice: toNullableNumber(row.exit_price),
+    isOpen: toNullableNumber(row.exit_price) === null,
     leverage: row.leverage,
     caller: row.caller,
     percentage: toNullableNumber(row.percentage),

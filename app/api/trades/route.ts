@@ -1,46 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { TradeFormData } from "@/lib/types/trade";
+import { LEVERAGE_MAX } from "@/lib/types/trade";
 import { getAppRequestContext, parseBoundedInteger, sanitizeFilterTerm } from "@/lib/server/appAccess";
 import { tradeSchema } from "@/lib/validations/trade";
-
-interface TradeRow {
-  id: string;
-  user_id: string;
-  reason_for_entry: string;
-  token: string;
-  time_of_trade: string;
-  amount_cost_margin: number;
-  type_of_trade: "Long" | "Short";
-  entry_price: number;
-  exit_price: number;
-  leverage: number;
-  caller: string;
-  percentage: number;
-  position_notional: number;
-  total_pnl: number;
-  created_at: string;
-  updated_at: string;
-}
-
-function mapRowToTrade(row: TradeRow) {
-  return {
-    id: row.id,
-    reasonForEntry: row.reason_for_entry,
-    token: row.token,
-    timeOfTrade: row.time_of_trade,
-    amountCostMargin: Number(row.amount_cost_margin),
-    typeOfTrade: row.type_of_trade,
-    entryPrice: Number(row.entry_price),
-    exitPrice: Number(row.exit_price),
-    leverage: row.leverage,
-    caller: row.caller,
-    percentage: Number(row.percentage),
-    positionNotional: Number(row.position_notional),
-    totalPNL: Number(row.total_pnl),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
+import { computeTradeDerived, mapRowToTrade, type TradeRow } from "@/lib/server/tradeMapping";
 
 export async function GET(request: NextRequest) {
   const { supabase, user, hasMemberAccess } = await getAppRequestContext();
@@ -98,10 +61,10 @@ export async function GET(request: NextRequest) {
     query = query.lte("time_of_trade", `${validDateTo}T23:59:59.999Z`);
   }
   if (minLeverageValue !== null && Number.isFinite(minLeverageValue)) {
-    query = query.gte("leverage", Math.min(Math.max(minLeverageValue, 1), 200));
+    query = query.gte("leverage", Math.min(Math.max(minLeverageValue, 1), LEVERAGE_MAX));
   }
   if (maxLeverageValue !== null && Number.isFinite(maxLeverageValue)) {
-    query = query.lte("leverage", Math.min(Math.max(maxLeverageValue, 1), 200));
+    query = query.lte("leverage", Math.min(Math.max(maxLeverageValue, 1), LEVERAGE_MAX));
   }
   if (reasonForEntry) {
     query = query.ilike("reason_for_entry", `%${reasonForEntry}%`);
@@ -163,13 +126,13 @@ export async function POST(request: NextRequest) {
   }
   const body: TradeFormData = parsed.data;
 
-  const positionNotional = body.amountCostMargin * body.leverage;
-
-  const direction = body.typeOfTrade === "Long" ? 1 : -1;
-  const priceDiff = body.exitPrice - body.entryPrice;
-  const rawPnlPercent = (priceDiff / body.entryPrice) * direction * body.leverage;
-  const percentage = Math.round(rawPnlPercent * 10000) / 100;
-  const totalPNL = Math.round(body.amountCostMargin * rawPnlPercent * 100) / 100;
+  const derived = computeTradeDerived({
+    amountCostMargin: body.amountCostMargin,
+    typeOfTrade: body.typeOfTrade,
+    entryPrice: body.entryPrice,
+    exitPrice: body.exitPrice,
+    leverage: body.leverage,
+  });
 
   const { data, error } = await supabase
     .from("trades")
@@ -181,12 +144,12 @@ export async function POST(request: NextRequest) {
       amount_cost_margin: body.amountCostMargin,
       type_of_trade: body.typeOfTrade,
       entry_price: body.entryPrice,
-      exit_price: body.exitPrice,
+      exit_price: derived.exitPrice,
       leverage: body.leverage,
       caller: body.caller || "",
-      percentage,
-      position_notional: positionNotional,
-      total_pnl: totalPNL,
+      percentage: derived.percentage,
+      position_notional: derived.positionNotional,
+      total_pnl: derived.totalPNL,
     })
     .select()
     .single();

@@ -147,7 +147,7 @@ function CalendarDayCell({
       disabled={!hasTrades}
       aria-label={ariaLabel}
       className={`
-        relative min-h-[52px] sm:min-h-[60px] p-1.5 sm:p-2 rounded-lg text-sm font-space-grotesk transition-all
+        relative min-h-[52px] sm:min-h-[72px] p-1.5 sm:p-2 rounded-lg text-sm font-space-grotesk transition-all
         flex flex-col items-center justify-start
         ${isCurrentMonth ? "text-gray-300" : "text-gray-600"}
         ${isCurrentDay ? "ring-2 ring-lime-500/50" : ""}
@@ -168,7 +168,7 @@ function CalendarDayCell({
       </span>
 
       {hasTrades && (
-        <div className="mt-auto">
+        <div className="mt-auto w-full flex flex-col items-center">
           {viewMode === "pnl" ? (
             <span
               className={`text-[9px] sm:text-[10px] font-semibold whitespace-nowrap ${
@@ -196,6 +196,16 @@ function CalendarDayCell({
                 </span>
               )}
             </div>
+          )}
+
+          {/* Trade notes below the PnL */}
+          {day.notesSummary && (
+            <span
+              className="hidden sm:block mt-0.5 w-full px-0.5 text-[8px] leading-tight text-gray-400 font-space-grotesk truncate text-center"
+              title={day.notesSummary}
+            >
+              {day.notesSummary}
+            </span>
           )}
         </div>
       )}

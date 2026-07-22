@@ -9,7 +9,13 @@ import { useModal } from "@/app/components/modal/ModalProvider";
 import AddTradeModal from "@/app/components/modal/AddTradeModal";
 import DeleteConfirmModal from "@/app/components/modal/DeleteConfirmModal";
 import SharePNLModal from "@/app/components/modal/SharePNLModal";
-import { formatCurrency, formatPercentage, formatNumber } from "@/lib/utils/tradeCalculations";
+import {
+  formatCurrency,
+  formatPercentage,
+  formatNumber,
+} from "@/lib/utils/tradeCalculations";
+import { useTradeTimezone } from "@/lib/hooks/useTradeTimezone";
+import { formatTradeTime } from "@/lib/utils/timezone";
 import type { Trade, TradeFormData } from "@/lib/types/trade";
 import type { TradeFormInput } from "@/lib/validations/trade";
 
@@ -21,7 +27,7 @@ function formInputToTradeData(input: TradeFormInput): TradeFormData {
     amountCostMargin: input.amountCostMargin,
     typeOfTrade: input.typeOfTrade,
     entryPrice: input.entryPrice,
-    exitPrice: input.exitPrice,
+    exitPrice: input.exitPrice ?? null,
     leverage: input.leverage,
     caller: input.caller ?? '',
   };
@@ -36,6 +42,7 @@ export default function TradeDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const { timezone } = useTradeTimezone();
 
   useEffect(() => {
     if (!authLoading && !hasCoursesAccess) {
@@ -179,7 +186,7 @@ export default function TradeDetailPage() {
     );
   }
 
-  const formattedDate = format(parseISO(trade.timeOfTrade), "MMMM d, yyyy 'at' HH:mm");
+  const formattedDate = formatTradeTime(trade.timeOfTrade, timezone);
 
   return (
     <div className="min-h-screen px-4 lg:px-6 py-6">
@@ -207,6 +214,12 @@ export default function TradeDetailPage() {
           >
             {trade.typeOfTrade}
           </span>
+          {trade.isOpen && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium font-space-grotesk bg-amber-500/20 text-amber-400 border border-amber-500/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              Open
+            </span>
+          )}
           {trade.caller && (
             <span className="px-3 py-1 rounded-full text-sm font-medium font-space-grotesk bg-purple-500/20 text-purple-400 border border-purple-500/30">
               {trade.caller}
@@ -297,12 +310,19 @@ export default function TradeDetailPage() {
         <MetricCard label="Entry Price" value={formatNumber(trade.entryPrice, 6)} />
         <MetricCard
           label="Exit Price"
-          value={formatNumber(trade.exitPrice, 6)}
+          value={trade.isOpen ? "Open" : formatNumber(trade.exitPrice, 6)}
+          valueClassName={trade.isOpen ? "text-amber-400/80" : "text-white"}
         />
         <MetricCard
           label="PNL %"
-          value={formatPercentage(trade.percentage)}
-          valueClassName={(trade.percentage ?? 0) >= 0 ? "text-lime-400" : "text-red-400"}
+          value={trade.isOpen ? "—" : formatPercentage(trade.percentage)}
+          valueClassName={
+            trade.isOpen
+              ? "text-gray-500"
+              : (trade.percentage ?? 0) >= 0
+              ? "text-lime-400"
+              : "text-red-400"
+          }
         />
         <MetricCard label="Leverage" value={`${trade.leverage}x`} />
         <MetricCard label="Margin" value={formatCurrency(trade.amountCostMargin)} />
@@ -313,30 +333,48 @@ export default function TradeDetailPage() {
       </div>
 
       {/* PNL Summary */}
-      <div
-        className="rounded-xl p-6"
-        style={{
-          background:
-            trade.totalPNL >= 0
-              ? "linear-gradient(135deg, rgba(132, 204, 22, 0.1) 0%, rgba(132, 204, 22, 0.05) 100%)"
-              : "linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%)",
-          border:
-            trade.totalPNL >= 0
-              ? "1px solid rgba(132, 204, 22, 0.2)"
-              : "1px solid rgba(239, 68, 68, 0.2)",
-        }}
-      >
-        <h3 className="text-sm text-gray-400 font-space-grotesk mb-2">
-          Total Profit / Loss
-        </h3>
-        <p
-          className={`text-3xl font-bold font-space-grotesk ${
-            trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
-          }`}
+      {trade.isOpen ? (
+        <div
+          className="rounded-xl p-6"
+          style={{
+            background: "linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.05) 100%)",
+            border: "1px solid rgba(245, 158, 11, 0.2)",
+          }}
         >
-          {formatCurrency(trade.totalPNL)}
-        </p>
-      </div>
+          <h3 className="text-sm text-gray-400 font-space-grotesk mb-2">
+            Open Position
+          </h3>
+          <p className="text-3xl font-bold font-space-grotesk text-amber-400">Open</p>
+          <p className="text-xs text-gray-500 font-space-grotesk mt-2">
+            This position is still open. Edit the trade and enter an exit price to close it and record the PnL.
+          </p>
+        </div>
+      ) : (
+        <div
+          className="rounded-xl p-6"
+          style={{
+            background:
+              trade.totalPNL >= 0
+                ? "linear-gradient(135deg, rgba(132, 204, 22, 0.1) 0%, rgba(132, 204, 22, 0.05) 100%)"
+                : "linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%)",
+            border:
+              trade.totalPNL >= 0
+                ? "1px solid rgba(132, 204, 22, 0.2)"
+                : "1px solid rgba(239, 68, 68, 0.2)",
+          }}
+        >
+          <h3 className="text-sm text-gray-400 font-space-grotesk mb-2">
+            Total Profit / Loss
+          </h3>
+          <p
+            className={`text-3xl font-bold font-space-grotesk ${
+              trade.totalPNL >= 0 ? "text-lime-400" : "text-red-400"
+            }`}
+          >
+            {formatCurrency(trade.totalPNL)}
+          </p>
+        </div>
+      )}
 
       {/* Timestamps */}
       <div className="mt-6 pt-6 border-t border-white/10 flex flex-wrap gap-6 text-xs text-gray-500 font-space-grotesk">

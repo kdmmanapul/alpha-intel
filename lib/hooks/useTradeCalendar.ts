@@ -2,6 +2,8 @@
 
 import { useMemo, useState, useCallback } from 'react';
 import type { Trade } from '@/lib/types/trade';
+import { useTradeTimezone } from '@/lib/hooks/useTradeTimezone';
+import { dayKeyInTimezone } from '@/lib/utils/timezone';
 import {
   startOfMonth,
   endOfMonth,
@@ -11,7 +13,6 @@ import {
   format,
   addMonths,
   subMonths,
-  parseISO,
   isSameMonth,
 } from 'date-fns';
 
@@ -22,6 +23,7 @@ export interface CalendarDay {
   trades: Trade[];
   totalPNL: number;
   tradeCount: number;
+  notesSummary: string;
 }
 
 export interface CalendarWeek {
@@ -48,20 +50,20 @@ interface UseTradeCalendarResult {
 
 export function useTradeCalendar(trades: Trade[]): UseTradeCalendarResult {
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const { timezone } = useTradeTimezone();
 
   const tradesByDay = useMemo(() => {
     const map = new Map<string, Trade[]>();
 
     trades.forEach((trade) => {
-      const tradeDate = parseISO(trade.timeOfTrade);
-      const dayKey = format(tradeDate, 'yyyy-MM-dd');
+      const dayKey = dayKeyInTimezone(trade.timeOfTrade, timezone);
 
       const existing = map.get(dayKey) ?? [];
       map.set(dayKey, [...existing, trade]);
     });
 
     return map;
-  }, [trades]);
+  }, [trades, timezone]);
 
   const calendarMonth = useMemo((): CalendarMonth => {
     const monthStart = startOfMonth(currentDate);
@@ -75,6 +77,10 @@ export function useTradeCalendar(trades: Trade[]): UseTradeCalendarResult {
       const dateString = format(date, 'yyyy-MM-dd');
       const dayTrades = tradesByDay.get(dateString) ?? [];
       const totalPNL = dayTrades.reduce((sum, t) => sum + t.totalPNL, 0);
+      const notesSummary = dayTrades
+        .map((t) => t.reasonForEntry?.trim())
+        .filter((note): note is string => Boolean(note))
+        .join(' • ');
 
       return {
         date,
@@ -83,6 +89,7 @@ export function useTradeCalendar(trades: Trade[]): UseTradeCalendarResult {
         trades: dayTrades,
         totalPNL,
         tradeCount: dayTrades.length,
+        notesSummary,
       };
     });
 

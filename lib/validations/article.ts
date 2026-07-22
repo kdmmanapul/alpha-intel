@@ -1,11 +1,15 @@
 import { z } from "zod";
 
+function isWebUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 const webUrl = z
   .string()
-  .url("Enter a valid URL")
-  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
-    message: "Only HTTP and HTTPS URLs are allowed",
-  });
+  .refine(isWebUrl, { message: "Only HTTP and HTTPS URLs are allowed" });
 
 export const articleSchema = z.object({
   title: z.string().trim().min(1).max(200),

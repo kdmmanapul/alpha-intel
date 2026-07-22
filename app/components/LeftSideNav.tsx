@@ -49,6 +49,8 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const isGiveawaysAdminActive = pathname.startsWith('/admin/giveaways');
   const isDailyQuestsActive = pathname.startsWith('/daily-quests');
   const isDailyQuestsAdminActive = pathname.startsWith('/admin/daily-quests');
+  const isEventsActive = pathname === '/events';
+  const isEventsAdminActive = pathname.startsWith('/admin/events');
   const isAccountRecoveryActive = pathname.startsWith('/admin/account-recovery');
   const isProfileActive = pathname === '/profile';
 
@@ -425,6 +427,30 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
             </span>
           </Link>
 
+          <Link
+            href="/events"
+            onClick={handleLinkClick}
+            className="flex items-center px-[18px] relative group"
+            style={{
+              height: "40px",
+              flexShrink: 0,
+              backgroundColor: isEventsActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+              backdropFilter: isEventsActive ? "blur(23px)" : "none",
+              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+            }}>
+            <motion.div
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: isEventsActive ? "60%" : 0, opacity: isEventsActive ? 1 : 0 }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{ background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)", boxShadow: isEventsActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none" }}
+            />
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+            <span className={`relative z-10 transition-colors duration-200 ${isEventsActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`} style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+              Live Events
+            </span>
+          </Link>
+
           {/* Trade Logs Section - Only visible when logged in */}
           {user && (
             <>
@@ -746,6 +772,28 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
                 <span className={`relative z-10 transition-colors duration-200 ${isDailyQuestsAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`} style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
                   Daily Quest
+                </span>
+              </Link>
+              <Link
+                href="/admin/events"
+                onClick={handleLinkClick}
+                className="flex items-center px-[18px] relative group"
+                style={{
+                  height: "40px",
+                  backgroundColor: isEventsAdminActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+                  backdropFilter: isEventsAdminActive ? "blur(23px)" : "none",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <motion.div
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: isEventsAdminActive ? "60%" : 0, opacity: isEventsAdminActive ? 1 : 0 }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  style={{ background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)", boxShadow: isEventsAdminActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none" }}
+                />
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+                <span className={`relative z-10 transition-colors duration-200 ${isEventsAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`} style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+                  Live Events
                 </span>
               </Link>
               {isSuperAdmin && (
