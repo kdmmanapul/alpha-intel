@@ -3,9 +3,19 @@ import { getGiveawayPhase } from "@/lib/types/giveaway";
 
 type DatabaseClient = NonNullable<ReturnType<typeof import("@/lib/supabase/server").createServiceRoleClient>>;
 
+// A canonical v4-style UUID; anything else is treated as a slug.
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True only for real UUIDs. Slugs (with or without hyphens) return false. */
+export function isGiveawayUuid(value: string): boolean {
+  return UUID_REGEX.test(value);
+}
+
 export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string, userId?: string | null, includePrivate = false) {
   let query = admin.from("giveaways").select("*, prizes:giveaway_prizes(*), tasks:giveaway_tasks(*)");
-  query = idOrSlug.includes("-") && !/^[0-9a-f-]{36}$/i.test(idOrSlug) ? query.eq("slug", idOrSlug) : query.eq("id", idOrSlug);
+  // Look up by id only when the value is a real UUID; every other value is a
+  // slug (which may or may not contain a hyphen, e.g. "testgiveawaya").
+  query = isGiveawayUuid(idOrSlug) ? query.eq("id", idOrSlug) : query.eq("slug", idOrSlug);
   const { data, error } = await query.single();
   if (error || !data) return { data: null, error };
 

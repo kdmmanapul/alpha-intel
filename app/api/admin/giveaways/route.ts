@@ -3,12 +3,16 @@ import { getGiveawayRequestContext, isGiveawayAdmin } from "@/lib/server/giveawa
 import { generateGiveawaySlug } from "@/lib/types/giveaway";
 import { giveawayFormSchema } from "@/lib/validations/giveaway";
 import { buildGiveawayPrizeRows, buildGiveawayTaskRows } from "@/lib/server/giveawayPayloads";
+import { describeWriteError } from "@/lib/server/dbErrors";
 
 export async function GET() {
   const { admin, role } = await getGiveawayRequestContext();
   if (!admin || !isGiveawayAdmin(role)) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const { data, error } = await admin.from("giveaways").select("*, prizes:giveaway_prizes(*), entries:giveaway_entries(id,status), winners:giveaway_winners(id,status)").order("created_at", { ascending: false });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    const described = describeWriteError(error, "giveaway");
+    return NextResponse.json({ error: described.message }, { status: described.status });
+  }
   return NextResponse.json((data ?? []).map((item) => ({
     ...item,
     entry_count: item.entries?.length ?? 0,
@@ -31,7 +35,10 @@ export async function POST(request: NextRequest) {
   if (count) slug = `${slug}-${Date.now().toString(36)}`;
   const { prizes, tasks, ...giveaway } = body;
   const { data, error } = await admin.from("giveaways").insert({ ...giveaway, slug, created_by: user.id }).select().single();
-  if (error || !data) return NextResponse.json({ error: error?.message }, { status: 500 });
+  if (error || !data) {
+    const described = describeWriteError(error, "giveaway");
+    return NextResponse.json({ error: described.message }, { status: described.status });
+  }
   const prizePayloads = buildGiveawayPrizeRows(prizes, data.id).map((row) => row.payload);
   const taskPayloads = buildGiveawayTaskRows(tasks, data.id).map((row) => row.payload);
 

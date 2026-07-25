@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getQuestRequestContext, isQuestAdmin } from "@/lib/server/dailyQuest";
 import { questFormSchema } from "@/lib/validations/dailyQuest";
+import { describeWriteError } from "@/lib/server/dbErrors";
 
 export async function GET() {
   const { admin, role } = await getQuestRequestContext();
   if (!admin || !isQuestAdmin(role)) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const { data, error } = await admin.from("daily_quests").select("*, submissions:quest_submissions(id,status)").order("sort_order").order("created_at", { ascending: false });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    const described = describeWriteError(error, "quest");
+    return NextResponse.json({ error: described.message }, { status: described.status });
+  }
   return NextResponse.json((data ?? []).map((quest) => ({
     ...quest,
     submission_count: quest.submissions?.length ?? 0,
@@ -30,7 +34,10 @@ export async function POST(request: NextRequest) {
     status: data.status, starts_at: data.quest_type === "one_time" ? data.starts_at : null,
     ends_at: data.quest_type === "one_time" ? data.ends_at : null, sort_order: data.sort_order, created_by: user.id,
   }).select().single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    const described = describeWriteError(error, "quest");
+    return NextResponse.json({ error: described.message }, { status: described.status });
+  }
   return NextResponse.json(quest, { status: 201 });
 }
 
