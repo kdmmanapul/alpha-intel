@@ -55,6 +55,7 @@ export interface QuestMemberIdentity {
   display_name: string;
   discord_name: string | null;
   email: string | null;
+  avatar_url: string | null;
 }
 
 export interface PointAccount {
@@ -127,6 +128,7 @@ export interface LeaderboardEntry {
   rank: number;
   user_id: string;
   display_name: string;
+  avatar_url: string | null;
   score: number;
   is_current_user: boolean;
 }
