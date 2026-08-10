@@ -19,7 +19,7 @@ export async function GET() {
   ] = await Promise.all([
     admin
       .from("point_accounts")
-      .select("*, streak:member_streaks(*)")
+      .select("*")
       .order("lifetime_earned", { ascending: false })
       .limit(500),
     admin
@@ -35,13 +35,22 @@ export async function GET() {
       },
       { status: 500 },
     );
-  const users = await getQuestUserDirectory(
-    admin,
-    (accounts ?? []).map((account) => account.user_id),
+  const userIds = (accounts ?? []).map((account) => account.user_id);
+  const [{ data: streaks, error: streakError }, users] = await Promise.all([
+    userIds.length
+      ? admin.from("member_streaks").select("*").in("user_id", userIds)
+      : Promise.resolve({ data: [], error: null }),
+    getQuestUserDirectory(admin, userIds),
+  ]);
+  if (streakError)
+    return NextResponse.json({ error: streakError.message }, { status: 500 });
+  const streakByUser = new Map(
+    (streaks ?? []).map((streak) => [streak.user_id, streak]),
   );
   return NextResponse.json({
     accounts: (accounts ?? []).map((account) => ({
       ...account,
+      streak: streakByUser.get(account.user_id) ?? null,
       profile: users.get(account.user_id) ?? null,
     })),
     transactions: transactions ?? [],

@@ -35,7 +35,7 @@ type MemberAccount = {
   balance: number;
   lifetime_earned: number;
   profile?: { display_name?: string; email?: string };
-  streak?: Array<{ current_streak: number; longest_streak: number }>;
+  streak?: { current_streak: number; longest_streak: number } | null;
 };
 type Tab = "quests" | "reviews" | "rewards" | "redemptions" | "members";
 const emptyQuest: QuestFormData = {
@@ -100,6 +100,9 @@ export default function AdminDailyQuestsPage() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>(
+    {},
+  );
   const [rejectTarget, setRejectTarget] = useState<QuestSubmission | null>(
     null,
   );
@@ -118,36 +121,61 @@ export default function AdminDailyQuestsPage() {
 
   const load = useCallback(async () => {
     if (!isAdmin) return;
-    try {
-      const [
-        questData,
-        reviewData,
-        rewardData,
-        redemptionData,
-        memberData,
-        milestoneData,
-      ] = await Promise.all([
-        fetchJson("/api/admin/daily-quests"),
-        fetchJson("/api/admin/daily-quests/review"),
-        fetchJson("/api/admin/daily-quests/rewards"),
-        fetchJson("/api/admin/daily-quests/redemptions"),
-        fetchJson("/api/admin/daily-quests/members"),
-        fetchJson("/api/admin/daily-quests/milestones"),
-      ]);
-      setQuests(questData);
-      setSubmissions(reviewData);
-      setRewards(rewardData);
-      setRedemptions(redemptionData);
-      setMembers(memberData.accounts ?? []);
-      setTransactions(memberData.transactions ?? []);
-      setMilestones(milestoneData);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to load Daily Quest administration",
-      );
-    }
+    const sections = [
+      {
+        key: "quests",
+        url: "/api/admin/daily-quests",
+        apply: (data: unknown) => setQuests(data as AdminQuest[]),
+      },
+      {
+        key: "reviews",
+        url: "/api/admin/daily-quests/review",
+        apply: (data: unknown) => setSubmissions(data as QuestSubmission[]),
+      },
+      {
+        key: "rewards",
+        url: "/api/admin/daily-quests/rewards",
+        apply: (data: unknown) => setRewards(data as QuestReward[]),
+      },
+      {
+        key: "redemptions",
+        url: "/api/admin/daily-quests/redemptions",
+        apply: (data: unknown) => setRedemptions(data as RewardRedemption[]),
+      },
+      {
+        key: "members",
+        url: "/api/admin/daily-quests/members",
+        apply: (data: unknown) => {
+          const payload = data as {
+            accounts?: MemberAccount[];
+            transactions?: PointTransaction[];
+          };
+          setMembers(payload.accounts ?? []);
+          setTransactions(payload.transactions ?? []);
+        },
+      },
+      {
+        key: "milestones",
+        url: "/api/admin/daily-quests/milestones",
+        apply: (data: unknown) => setMilestones(data as StreakMilestone[]),
+      },
+    ] as const;
+    const results = await Promise.allSettled(
+      sections.map((section) => fetchJson(section.url)),
+    );
+    const failures: Record<string, string> = {};
+    results.forEach((result, index) => {
+      const section = sections[index];
+      if (result.status === "fulfilled") {
+        section.apply(result.value);
+      } else {
+        failures[section.key] =
+          result.reason instanceof Error
+            ? result.reason.message
+            : "Unable to load this section";
+      }
+    });
+    setSectionErrors(failures);
   }, [isAdmin]);
   useEffect(() => {
     void load();
@@ -489,6 +517,28 @@ export default function AdminDailyQuestsPage() {
             ))}
           </div>
         </div>
+        {(tab === "quests"
+          ? [sectionErrors.quests, sectionErrors.milestones]
+          : tab === "reviews"
+            ? [sectionErrors.reviews]
+            : tab === "rewards"
+              ? [sectionErrors.rewards]
+              : tab === "redemptions"
+                ? [sectionErrors.redemptions]
+                : [sectionErrors.members]
+        )
+          .filter(Boolean)
+          .map((message) => (
+            <div
+              key={message}
+              className="mb-5 flex items-center justify-between rounded-md border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-200"
+            >
+              <span>This section failed to load: {message}</span>
+              <button onClick={() => void load()}>
+                <FiRefreshCw />
+              </button>
+            </div>
+          ))}
         {tab === "quests" && (
           <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
             <QuestEditor
@@ -796,7 +846,7 @@ export default function AdminDailyQuestsPage() {
                   members.map((member, index) => (
                     <div
                       key={member.user_id}
-                      className="grid gap-3 p-4 sm:grid-cols-[1fr_100px_110px_auto] sm:items-center"
+                      className="grid gap-3 p-4 sm:grid-cols-[1fr_100px_110px_90px_auto] sm:items-center"
                     >
                       <div>
                         <p className="font-semibold">
@@ -817,6 +867,14 @@ export default function AdminDailyQuestsPage() {
                         <p className="font-bold">{member.lifetime_earned}</p>
                         <p className="text-[11px] text-[#6B7280]">
                           lifetime / #{index + 1}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-bold">
+                          {member.streak?.current_streak ?? 0}
+                        </p>
+                        <p className="text-[11px] text-[#6B7280]">
+                          streak / best {member.streak?.longest_streak ?? 0}
                         </p>
                       </div>
                       <button
