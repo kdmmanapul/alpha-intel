@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   FiCalendar,
   FiGift,
@@ -32,6 +32,7 @@ import {
 } from "@/lib/hooks/useQuests";
 import type {
   DailyQuest,
+  LeaderboardPeriod,
   QuestReward,
   RewardRedemption,
 } from "@/lib/types/dailyQuest";
@@ -50,7 +51,7 @@ export default function DailyQuestsPage() {
   const { user, hasVerifiedDiscordRole } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const [tab, setTab] = useState<Tab>("today");
-  const [period, setPeriod] = useState("weekly");
+  const [period, setPeriod] = useState<LeaderboardPeriod>("weekly");
   const [error, setError] = useState("");
   const [redeemTarget, setRedeemTarget] = useState<QuestReward | null>(null);
   const [redeemNote, setRedeemNote] = useState("");
@@ -155,13 +156,6 @@ export default function DailyQuestsPage() {
   const progress = dashboard?.total_today
     ? Math.round((dashboard.completed_today / dashboard.total_today) * 100)
     : 0;
-  const upcomingMilestone = useMemo(
-    () =>
-      dashboard?.milestones.find(
-        (item) => item.days > (dashboard.streak?.current_streak ?? 0),
-      ),
-    [dashboard],
-  );
 
   return (
     <main className="min-h-screen bg-[#141614] px-5 py-8 text-white lg:px-8 lg:py-10">
@@ -170,10 +164,7 @@ export default function DailyQuestsPage() {
           <p className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[#A2FE00]">
             Activity rewards
           </p>
-          <h1
-            className="text-3xl font-bold lg:text-4xl"
-            style={{ fontFamily: "var(--font-space-grotesk)" }}
-          >
+          <h1 className="font-space-grotesk text-3xl font-bold lg:text-4xl">
             Daily Quest
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#9CA3AF]">
@@ -193,6 +184,7 @@ export default function DailyQuestsPage() {
           balance={dashboard?.account?.balance ?? 0}
           lifetime={dashboard?.account?.lifetime_earned ?? 0}
           streak={dashboard?.streak?.current_streak ?? 0}
+          longestStreak={dashboard?.streak?.longest_streak ?? 0}
           completedToday={dashboard?.completed_today ?? 0}
           totalToday={dashboard?.total_today ?? 0}
         />
@@ -212,7 +204,8 @@ export default function DailyQuestsPage() {
           <>
             <QuestProgressCard
               progress={progress}
-              upcomingMilestone={upcomingMilestone}
+              currentStreak={dashboard?.streak?.current_streak ?? 0}
+              milestones={dashboard?.milestones ?? []}
             />
             <div className="grid gap-4 lg:grid-cols-2">
               {dashboard?.quests.length ? (

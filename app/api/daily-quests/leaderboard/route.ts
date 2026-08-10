@@ -32,18 +32,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: listResult.error.message }, {
       status: 500,
     });
-  if (standingResult?.error)
-    return NextResponse.json({ error: standingResult.error.message }, {
-      status: 500,
-    });
   const rows = (listResult.data ?? []) as Array<{
     user_id: string;
     score: number | string;
   }>;
-  const standing = (standingResult?.data ?? []) as Array<{
-    rank: number | string;
-    score: number | string;
-  }>;
+  // Own standing degrades to null rather than failing the whole board
+  // (e.g. when the standing function has not been migrated yet).
+  const standing =
+    standingResult && !standingResult.error
+      ? ((standingResult.data ?? []) as Array<{
+          rank: number | string;
+          score: number | string;
+        }>)
+      : [];
   const identities = await getQuestUserDirectory(
     admin,
     rows.map((row) => row.user_id),
@@ -54,7 +55,9 @@ export async function GET(request: NextRequest) {
       rank: index + 1,
       user_id: row.user_id,
       score: Number(row.score),
-      display_name: identity?.display_name ?? "Member",
+      // Discord/full name only — never the email fallback that
+      // display_name carries; this response is publicly cacheable.
+      display_name: identity?.discord_name ?? "Member",
       avatar_url: identity?.avatar_url ?? null,
       is_current_user: row.user_id === user?.id,
     };

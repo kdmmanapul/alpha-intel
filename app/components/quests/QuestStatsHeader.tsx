@@ -19,10 +19,7 @@ function StatCard({
       >
         <Icon />
       </span>
-      <p
-        className="text-2xl font-bold text-white"
-        style={{ fontFamily: "var(--font-space-grotesk)" }}
-      >
+      <p className="font-space-grotesk text-2xl font-bold text-white">
         {value}
       </p>
       <p className="mt-1 text-xs text-[#9CA3AF]">{label}</p>
@@ -34,12 +31,14 @@ export default function QuestStatsHeader({
   balance,
   lifetime,
   streak,
+  longestStreak,
   completedToday,
   totalToday,
 }: {
   balance: number;
   lifetime: number;
   streak: number;
+  longestStreak: number;
   completedToday: number;
   totalToday: number;
 }) {
@@ -61,7 +60,7 @@ export default function QuestStatsHeader({
         icon={FiStar}
         tone="text-[#FBBF24]"
         value={`${streak} day${streak === 1 ? "" : "s"}`}
-        label="Current streak"
+        label={`Current streak · best ${longestStreak}`}
       />
       <StatCard
         icon={FiCheck}

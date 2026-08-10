@@ -6,10 +6,7 @@ import QuestStatusBadge from "./QuestStatusBadge";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2
-      className="mb-3 text-lg font-bold text-white"
-      style={{ fontFamily: "var(--font-space-grotesk)" }}
-    >
+    <h2 className="font-space-grotesk mb-3 text-lg font-bold text-white">
       {children}
     </h2>
   );

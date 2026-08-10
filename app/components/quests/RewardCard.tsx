@@ -25,10 +25,7 @@ export default function RewardCard({
       )}
       <div className="flex flex-1 flex-col p-5">
         <div className="mb-3 flex items-start justify-between gap-3">
-          <h2
-            className="font-bold text-white"
-            style={{ fontFamily: "var(--font-space-grotesk)" }}
-          >
+          <h2 className="font-space-grotesk font-bold text-white">
             {reward.title}
           </h2>
           <span className="shrink-0 rounded bg-[#A2FE00]/10 px-2 py-1 text-xs font-bold text-[#A2FE00]">

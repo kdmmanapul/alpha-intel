@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   LeaderboardEntry,
+  LeaderboardPeriod,
   PointTransaction,
   QuestDashboard,
   QuestReward,
@@ -61,7 +62,7 @@ export function useQuestRewards(userId: string | null, enabled: boolean) {
 
 export function useQuestLeaderboard(
   userId: string | null,
-  period: string,
+  period: LeaderboardPeriod,
   enabled: boolean,
 ) {
   return useQuery({

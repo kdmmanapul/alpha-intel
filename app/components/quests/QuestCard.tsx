@@ -53,10 +53,7 @@ export default function QuestCard({
               </span>
             )}
           </div>
-          <h2
-            className="text-lg font-bold text-white"
-            style={{ fontFamily: "var(--font-space-grotesk)" }}
-          >
+          <h2 className="font-space-grotesk text-lg font-bold text-white">
             {quest.title}
           </h2>
         </div>

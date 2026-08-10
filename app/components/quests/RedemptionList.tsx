@@ -10,10 +10,7 @@ export default function RedemptionList({
 }) {
   return (
     <section className="mt-8">
-      <h2
-        className="mb-3 text-lg font-bold text-white"
-        style={{ fontFamily: "var(--font-space-grotesk)" }}
-      >
+      <h2 className="font-space-grotesk mb-3 text-lg font-bold text-white">
         Your redemptions
       </h2>
       <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">

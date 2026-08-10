@@ -38,6 +38,13 @@ type MemberAccount = {
   streak?: { current_streak: number; longest_streak: number } | null;
 };
 type Tab = "quests" | "reviews" | "rewards" | "redemptions" | "members";
+const sectionKeysForTab: Record<Tab, string[]> = {
+  quests: ["quests", "milestones"],
+  reviews: ["reviews"],
+  rewards: ["rewards"],
+  redemptions: ["redemptions"],
+  members: ["members"],
+};
 const emptyQuest: QuestFormData = {
   title: "",
   description: "",
@@ -520,16 +527,8 @@ export default function AdminDailyQuestsPage() {
             ))}
           </div>
         </div>
-        {(tab === "quests"
-          ? [sectionErrors.quests, sectionErrors.milestones]
-          : tab === "reviews"
-            ? [sectionErrors.reviews]
-            : tab === "rewards"
-              ? [sectionErrors.rewards]
-              : tab === "redemptions"
-                ? [sectionErrors.redemptions]
-                : [sectionErrors.members]
-        )
+        {sectionKeysForTab[tab]
+          .map((key) => sectionErrors[key])
           .filter(Boolean)
           .map((message) => (
             <div

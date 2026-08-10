@@ -289,7 +289,7 @@ test("daily quest money paths", { skip: !configured }, async (t) => {
   );
 
   await t.test("leaderboard list and standing agree", async () => {
-    for (const period of ["weekly", "all"]) {
+    for (const period of ["weekly", "monthly", "all"]) {
       const list = await admin.rpc("quest_leaderboard", {
         p_period: period,
         p_limit: 500,
@@ -313,6 +313,41 @@ test("daily quest money paths", { skip: !configured }, async (t) => {
         Number(list.data[position].score),
       );
     }
+  });
+
+  await t.test("resubmission after rejection awards exactly once", async () => {
+    const quest = await createQuest({
+      points: 15,
+      proof_mode: "manual_review",
+      proof_type: "text",
+      proof_label: "Proof",
+    });
+    const submission = await insertSubmission(quest, member.id, {
+      proof_text: "first try",
+    });
+    const { error: rejectError } = await admin
+      .from("quest_submissions")
+      .update({ status: "rejected", rejection_reason: "redo" })
+      .eq("id", submission.id);
+    assert.equal(rejectError, null);
+    const { error: resubmitError } = await admin
+      .from("quest_submissions")
+      .update({
+        proof_text: "second try",
+        status: "pending_review",
+        rejection_reason: null,
+      })
+      .eq("id", submission.id);
+    assert.equal(resubmitError, null);
+    const balanceBefore = (await getBalance(member.id)).balance;
+    const award = await admin.rpc("award_quest_submission", {
+      p_submission_id: submission.id,
+      p_reviewer: admin1.id,
+    });
+    assert.equal(award.error, null);
+    assert.equal(award.data.status, "accepted");
+    assert.equal(award.data.points_awarded, 15);
+    assert.equal((await getBalance(member.id)).balance, balanceBefore + 15);
   });
 });
 

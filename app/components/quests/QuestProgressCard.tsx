@@ -2,11 +2,15 @@ import type { StreakMilestone } from "@/lib/types/dailyQuest";
 
 export default function QuestProgressCard({
   progress,
-  upcomingMilestone,
+  currentStreak,
+  milestones,
 }: {
   progress: number;
-  upcomingMilestone: StreakMilestone | undefined;
+  currentStreak: number;
+  milestones: StreakMilestone[];
 }) {
+  const active = milestones.filter((milestone) => milestone.is_active);
+  const upcoming = active.find((milestone) => milestone.days > currentStreak);
   return (
     <section className="mb-5 rounded-lg border border-white/10 bg-[#1A1C1A] p-5">
       <div className="mb-3 flex items-center justify-between text-sm">
@@ -19,10 +23,29 @@ export default function QuestProgressCard({
           style={{ width: `${progress}%` }}
         />
       </div>
-      {upcomingMilestone && (
+      {active.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-[#9CA3AF]">Streak rewards:</span>
+          {active.map((milestone) => (
+            <span
+              key={milestone.id}
+              className={`rounded px-2 py-1 text-xs font-semibold ${
+                currentStreak >= milestone.days
+                  ? "bg-[#A2FE00]/15 text-[#A2FE00]"
+                  : milestone.id === upcoming?.id
+                    ? "border border-[#A2FE00]/30 text-[#D1D5DB]"
+                    : "bg-white/5 text-[#9CA3AF]"
+              }`}
+            >
+              {milestone.days} days · +{milestone.bonus_points}
+            </span>
+          ))}
+        </div>
+      )}
+      {upcoming && (
         <p className="mt-3 text-xs text-[#9CA3AF]">
-          Next streak reward: {upcomingMilestone.bonus_points} points at{" "}
-          {upcomingMilestone.days} days.
+          Next streak reward: {upcoming.bonus_points} points at {upcoming.days}{" "}
+          days.
         </p>
       )}
     </section>

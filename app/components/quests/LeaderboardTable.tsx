@@ -1,8 +1,11 @@
 import { FiUsers } from "react-icons/fi";
-import type { LeaderboardEntry } from "@/lib/types/dailyQuest";
+import type {
+  LeaderboardEntry,
+  LeaderboardPeriod,
+} from "@/lib/types/dailyQuest";
 import QuestEmptyState from "./QuestEmptyState";
 
-const periods = [
+const periods: Array<{ id: LeaderboardPeriod; label: string }> = [
   { id: "weekly", label: "Weekly" },
   { id: "monthly", label: "Monthly" },
   { id: "all", label: "All-time" },
@@ -45,17 +48,14 @@ export default function LeaderboardTable({
   ownRank: number | null;
   ownScore: number;
   signedIn: boolean;
-  period: string;
-  onPeriodChange: (period: string) => void;
+  period: LeaderboardPeriod;
+  onPeriodChange: (period: LeaderboardPeriod) => void;
 }) {
   const ownVisible = entries.some((entry) => entry.is_current_user);
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2
-          className="text-lg font-bold text-white"
-          style={{ fontFamily: "var(--font-space-grotesk)" }}
-        >
+        <h2 className="font-space-grotesk text-lg font-bold text-white">
           Community leaderboard
         </h2>
         <div className="flex h-10 rounded-md border border-white/10 bg-black/20 p-1">

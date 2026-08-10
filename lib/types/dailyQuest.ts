@@ -124,6 +124,8 @@ export interface RewardRedemption {
   member?: QuestMemberIdentity | null;
 }
 
+export type LeaderboardPeriod = "weekly" | "monthly" | "all";
+
 export interface LeaderboardEntry {
   rank: number;
   user_id: string;
