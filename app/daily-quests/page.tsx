@@ -97,8 +97,34 @@ function QuestCard({
             <span className="text-xs capitalize text-[#6B7280]">
               {quest.eligibility.replace("_", " ")}
             </span>
+            {quest.proof_mode === "auto_check" && (
+              <span className="rounded bg-[#60A5FA]/10 px-2 py-1 text-[11px] font-semibold text-[#60A5FA]">
+                Instant verify
+              </span>
+            )}
+            {quest.category && (
+              <span className="rounded bg-white/5 px-2 py-1 text-[11px] font-medium text-[#9CA3AF]">
+                {quest.category}
+              </span>
+            )}
+            {typeof quest.remaining === "number" && (
+              <span
+                className={`rounded px-2 py-1 text-[11px] font-semibold ${
+                  quest.remaining > 0
+                    ? "bg-amber-400/10 text-amber-300"
+                    : "bg-red-400/10 text-red-300"
+                }`}
+              >
+                {quest.remaining > 0
+                  ? `${quest.remaining} left`
+                  : "Fully claimed"}
+              </span>
+            )}
           </div>
-          <h2 className="text-lg font-bold text-white">{quest.title}</h2>
+          <h2 className="text-lg font-bold text-white">
+            {quest.icon && <span className="mr-1.5">{quest.icon}</span>}
+            {quest.title}
+          </h2>
         </div>
         {submission && (
           <span
@@ -154,9 +180,13 @@ function QuestCard({
             ? `${submission.points_awarded} points awarded.`
             : "Your proof is waiting for admin review."}
         </div>
+      ) : quest.remaining === 0 ? (
+        <div className="mt-5 rounded-md border border-red-400/20 bg-red-400/5 p-3 text-sm leading-6 text-red-200">
+          This quest has been fully claimed.
+        </div>
       ) : (
         <div className="mt-5 space-y-3">
-          {quest.proof_mode === "manual_review" && (
+          {quest.proof_mode !== "instant" && (
             <div>
               <label className="mb-1.5 block text-xs text-[#D1D5DB]">
                 {quest.proof_label}
@@ -179,7 +209,7 @@ function QuestCard({
           )}
           <button
             disabled={
-              busy || (quest.proof_mode === "manual_review" && !proof.trim())
+              busy || (quest.proof_mode !== "instant" && !proof.trim())
             }
             onClick={() => void complete()}
             className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#A2FE00] text-sm font-semibold text-[#090B09] disabled:opacity-50"
@@ -191,7 +221,9 @@ function QuestCard({
                 ? "Resubmit proof"
                 : quest.proof_mode === "instant"
                   ? "Mark complete"
-                  : "Submit proof"}
+                  : quest.proof_mode === "auto_check"
+                    ? "Verify & complete"
+                    : "Submit proof"}
           </button>
         </div>
       )}

@@ -5,6 +5,7 @@ import {
   getQuestRequestContext,
   isQuestOpen,
 } from "@/lib/server/dailyQuest";
+import { remainingCompletions } from "@/lib/server/questLimits";
 
 export async function GET() {
   const { admin, user } = await getQuestRequestContext();
@@ -30,6 +31,23 @@ export async function GET() {
   if (error)
     return NextResponse.json({ error: error.message }, { status: 500 });
   const open = (quests ?? []).filter((quest) => isQuestOpen(quest));
+
+  // Accepted-completion counts for capped quests (to show "X spots left").
+  const cappedIds = open
+    .filter((quest) => quest.max_completions !== null && quest.max_completions !== undefined)
+    .map((quest) => quest.id);
+  const acceptedByQuest = new Map<string, number>();
+  if (cappedIds.length) {
+    const { data: acceptedRows } = await admin
+      .from("quest_submissions")
+      .select("quest_id")
+      .eq("status", "accepted")
+      .in("quest_id", cappedIds);
+    for (const row of acceptedRows ?? []) {
+      acceptedByQuest.set(row.quest_id, (acceptedByQuest.get(row.quest_id) ?? 0) + 1);
+    }
+  }
+
   let submissions: Array<Record<string, unknown>> = [];
   let account = null;
   let streak = null;
@@ -67,8 +85,14 @@ export async function GET() {
   const withSubmission = open.map((quest) => {
     const occurrenceKey =
       quest.quest_type === "daily" ? occurrenceDate : "one_time";
+    // auto_check_config holds the correct answers / rules — never expose it to
+    // members, or they could read the answer straight from the API response.
+    const { auto_check_config: _hidden, ...safeQuest } = quest;
+    const completionCount = acceptedByQuest.get(quest.id) ?? 0;
     return {
-      ...quest,
+      ...safeQuest,
+      completion_count: completionCount,
+      remaining: remainingCompletions(quest.max_completions, completionCount),
       submission:
         submissions.find(
           (item) =>

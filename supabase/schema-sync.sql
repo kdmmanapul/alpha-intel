@@ -158,5 +158,41 @@ CREATE TRIGGER live_events_updated_at
   FOR EACH ROW EXECUTE FUNCTION public.update_trades_updated_at();
 
 -- =============================================================================
+-- 2026-07  Daily quests: automated verification
+-- =============================================================================
+-- Adds proof_mode = 'auto_check' plus the rule config column. Guarded so it is
+-- a no-op when the daily_quests table is not present yet.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables
+             WHERE table_schema = 'public' AND table_name = 'daily_quests') THEN
+    ALTER TABLE public.daily_quests DROP CONSTRAINT IF EXISTS daily_quests_proof_mode_check;
+    ALTER TABLE public.daily_quests
+      ADD CONSTRAINT daily_quests_proof_mode_check
+      CHECK (proof_mode IN ('instant', 'manual_review', 'auto_check'));
+    ALTER TABLE public.daily_quests
+      ADD COLUMN IF NOT EXISTS auto_check_config jsonb NOT NULL DEFAULT '{}'::jsonb;
+  END IF;
+END $$;
+
+-- =============================================================================
+-- 2026-07  Daily quests: categories/icons + limited-supply caps
+-- =============================================================================
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables
+             WHERE table_schema = 'public' AND table_name = 'daily_quests') THEN
+    ALTER TABLE public.daily_quests
+      ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS icon text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS max_completions integer;
+    ALTER TABLE public.daily_quests DROP CONSTRAINT IF EXISTS daily_quests_max_completions_check;
+    ALTER TABLE public.daily_quests
+      ADD CONSTRAINT daily_quests_max_completions_check
+      CHECK (max_completions IS NULL OR max_completions > 0);
+  END IF;
+END $$;
+
+-- =============================================================================
 -- Add new dated sections below this line.
 -- =============================================================================

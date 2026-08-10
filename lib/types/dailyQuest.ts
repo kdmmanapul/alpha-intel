@@ -1,7 +1,13 @@
 export type QuestType = "daily" | "one_time";
 export type QuestEligibility = "signed_in" | "verified_discord";
-export type QuestProofMode = "instant" | "manual_review";
+export type QuestProofMode = "instant" | "manual_review" | "auto_check";
 export type QuestProofType = "text" | "url";
+
+export interface AutoCheckConfig {
+  hosts?: string[];
+  contains?: string;
+  answers?: string[];
+}
 export type QuestStatus = "draft" | "published" | "archived";
 export type QuestSubmissionStatus = "pending_review" | "accepted" | "rejected";
 export type RewardStatus = "draft" | "published" | "archived";
@@ -24,6 +30,10 @@ export interface DailyQuest {
   proof_mode: QuestProofMode;
   proof_type: QuestProofType | null;
   proof_label: string | null;
+  auto_check_config?: AutoCheckConfig | null;
+  category: string;
+  icon: string;
+  max_completions: number | null;
   status: QuestStatus;
   starts_at: string | null;
   ends_at: string | null;
@@ -32,6 +42,10 @@ export interface DailyQuest {
   updated_at: string;
   submission?: QuestSubmission | null;
   submission_count?: number;
+  /** Accepted completions so far (only populated for capped quests). */
+  completion_count?: number;
+  /** Remaining spots for a capped quest, or null when uncapped. */
+  remaining?: number | null;
   locked?: boolean;
 }
 
@@ -153,6 +167,10 @@ export interface QuestFormData {
   proof_mode: QuestProofMode;
   proof_type?: QuestProofType | null;
   proof_label?: string | null;
+  auto_check_config?: AutoCheckConfig | null;
+  category?: string;
+  icon?: string;
+  max_completions?: number | null;
   status: QuestStatus;
   starts_at?: string | null;
   ends_at?: string | null;

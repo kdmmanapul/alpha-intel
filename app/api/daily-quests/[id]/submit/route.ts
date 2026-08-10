@@ -7,6 +7,8 @@ import {
   isQuestVerified,
 } from "@/lib/server/dailyQuest";
 import { questSubmissionSchema } from "@/lib/validations/dailyQuest";
+import { evaluateAutoCheck } from "@/lib/server/questAutoCheck";
+import { isQuestFull } from "@/lib/server/questLimits";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -57,7 +59,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       { status: 403 },
     );
   const proof = parsed.data.proof_text?.trim() || null;
-  if (quest.proof_mode === "manual_review") {
+  // Both reviewed and auto-checked quests require a proof from the member.
+  if (quest.proof_mode !== "instant") {
     if (!proof)
       return NextResponse.json({ error: "Proof is required" }, { status: 400 });
     if (quest.proof_type === "url") {
@@ -70,6 +73,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           { status: 400 },
         );
       }
+    }
+  }
+
+  // Auto-checked quests are verified programmatically before any points move.
+  if (quest.proof_mode === "auto_check") {
+    const result = evaluateAutoCheck(quest.auto_check_config, proof, quest.proof_type);
+    if (!result.passed) {
+      return NextResponse.json(
+        { error: result.reason ?? "Your proof did not pass the automatic check." },
+        { status: 422 },
+      );
     }
   }
   const occurrenceDate = getManilaDate();
@@ -87,6 +101,24 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       { error: "This quest has already been submitted" },
       { status: 409 },
     );
+
+  // Limited-supply quests: stop accepting once the cap of accepted completions
+  // is reached. (The member's own prior accepted submission, if any, was caught
+  // by the "already submitted" guard above, so it can't double-count here.)
+  if (quest.max_completions !== null && quest.max_completions !== undefined) {
+    const { count: acceptedCount } = await admin
+      .from("quest_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("quest_id", id)
+      .eq("status", "accepted");
+    if (isQuestFull(quest.max_completions, acceptedCount ?? 0)) {
+      return NextResponse.json(
+        { error: "This quest has been fully claimed." },
+        { status: 409 },
+      );
+    }
+  }
+
   const payload = {
     quest_id: id,
     user_id: user.id,
@@ -111,7 +143,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     : await admin.from("quest_submissions").insert(payload).select().single();
   if (result.error || !result.data)
     return NextResponse.json({ error: result.error?.message }, { status: 500 });
-  if (quest.proof_mode === "instant") {
+  // Instant and auto-check (already verified above) award points immediately.
+  if (quest.proof_mode === "instant" || quest.proof_mode === "auto_check") {
     const award = await admin.rpc("award_quest_submission", {
       p_submission_id: result.data.id,
       p_reviewer: user.id,

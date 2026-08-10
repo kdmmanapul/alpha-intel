@@ -5,6 +5,7 @@ import {
   isQuestAdmin,
 } from "@/lib/server/dailyQuest";
 import { questReviewSchema } from "@/lib/validations/dailyQuest";
+import { isQuestFull } from "@/lib/server/questLimits";
 
 export async function GET() {
   const { admin, role } = await getQuestRequestContext();
@@ -46,6 +47,38 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   if (parsed.data.status === "accepted") {
+    // Enforce the completion cap at approval time for reviewed quests.
+    const { data: submission } = await admin
+      .from("quest_submissions")
+      .select("quest_id, status, quest:daily_quests(max_completions)")
+      .eq("id", parsed.data.submission_id)
+      .maybeSingle();
+    // Embedded relation can come back as an object or a single-element array.
+    const questRel = submission?.quest as
+      | { max_completions?: number | null }
+      | { max_completions?: number | null }[]
+      | null;
+    const maxCompletions = Array.isArray(questRel)
+      ? questRel[0]?.max_completions
+      : questRel?.max_completions;
+    if (
+      submission &&
+      submission.status !== "accepted" &&
+      maxCompletions !== null &&
+      maxCompletions !== undefined
+    ) {
+      const { count: acceptedCount } = await admin
+        .from("quest_submissions")
+        .select("id", { count: "exact", head: true })
+        .eq("quest_id", submission.quest_id)
+        .eq("status", "accepted");
+      if (isQuestFull(maxCompletions, acceptedCount ?? 0)) {
+        return NextResponse.json(
+          { error: "This quest is already fully claimed; cannot approve more." },
+          { status: 409 },
+        );
+      }
+    }
     const { data, error } = await admin.rpc("award_quest_submission", {
       p_submission_id: parsed.data.submission_id,
       p_reviewer: user.id,

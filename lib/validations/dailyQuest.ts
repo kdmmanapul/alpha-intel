@@ -20,6 +20,24 @@ const optionalUrl = z
     message: "Only HTTP and HTTPS URLs are allowed",
   });
 
+export const autoCheckConfigSchema = z.object({
+  hosts: z.array(z.string().trim().max(120)).max(20).optional().default([]),
+  contains: z.string().trim().max(200).optional().default(""),
+  answers: z.array(z.string().trim().max(200)).max(50).optional().default([]),
+});
+
+function autoCheckHasRule(config: {
+  hosts?: string[];
+  contains?: string;
+  answers?: string[];
+}): boolean {
+  return (
+    (config.hosts?.filter((h) => h.trim()).length ?? 0) > 0 ||
+    Boolean(config.contains?.trim()) ||
+    (config.answers?.filter((a) => a.trim()).length ?? 0) > 0
+  );
+}
+
 export const questFormSchema = z
   .object({
     title: z.string().trim().min(3).max(160),
@@ -29,23 +47,48 @@ export const questFormSchema = z
     points: z.coerce.number().int().min(1).max(100000),
     quest_type: z.enum(["daily", "one_time"]),
     eligibility: z.enum(["signed_in", "verified_discord"]),
-    proof_mode: z.enum(["instant", "manual_review"]),
+    proof_mode: z.enum(["instant", "manual_review", "auto_check"]),
     proof_type: z.enum(["text", "url"]).nullable().optional(),
     proof_label: z.string().trim().max(120).nullable().optional(),
+    auto_check_config: autoCheckConfigSchema.optional().default({
+      hosts: [],
+      contains: "",
+      answers: [],
+    }),
+    category: z.string().trim().max(60).default(""),
+    icon: z.string().trim().max(16).default(""),
+    max_completions: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1_000_000)
+      .nullable()
+      .optional(),
     status: z.enum(["draft", "published", "archived"]),
     starts_at: z.string().datetime().nullable().optional(),
     ends_at: z.string().datetime().nullable().optional(),
     sort_order: z.coerce.number().int().min(0).max(10000),
   })
   .superRefine((data, context) => {
+    // Both reviewed and auto-checked quests collect a proof from the member.
     if (
-      data.proof_mode === "manual_review" &&
+      data.proof_mode !== "instant" &&
       (!data.proof_type || !data.proof_label)
     ) {
       context.addIssue({
         code: "custom",
-        message: "Reviewed quests require a proof type and label",
+        message: "Reviewed and auto-checked quests require a proof type and label",
         path: ["proof_label"],
+      });
+    }
+    if (
+      data.proof_mode === "auto_check" &&
+      !autoCheckHasRule(data.auto_check_config ?? {})
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Auto-checked quests need at least one rule (allowed host, required text, or accepted answer)",
+        path: ["auto_check_config"],
       });
     }
     if (
