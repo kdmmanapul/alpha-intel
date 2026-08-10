@@ -19,13 +19,18 @@ import {
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import LoginModalContent from "@/app/components/modal/LoginModal";
+import {
+  useCancelRedemption,
+  useQuestDashboard,
+  useQuestHistory,
+  useQuestLeaderboard,
+  useQuestRewards,
+  useRedeemReward,
+  useSubmitQuest,
+} from "@/lib/hooks/useQuests";
 import type {
   DailyQuest,
-  LeaderboardEntry,
-  PointTransaction,
-  QuestDashboard,
   QuestReward,
-  QuestSubmission,
   RewardRedemption,
 } from "@/lib/types/dailyQuest";
 
@@ -37,13 +42,6 @@ const tabs: Array<{ id: Tab; label: string; icon: typeof FiCalendar }> = [
   { id: "rewards", label: "Rewards", icon: FiGift },
   { id: "leaderboard", label: "Leaderboard", icon: FiUsers },
 ];
-
-async function fetchJson(url: string, options?: RequestInit) {
-  const response = await fetch(url, options);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error || "Request failed");
-  return body;
-}
 
 function statusColor(status?: string) {
   if (status === "accepted" || status === "fulfilled") return "#A2FE00";
@@ -203,27 +201,14 @@ export default function DailyQuestsPage() {
   const { user, hasVerifiedDiscordRole } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const [tab, setTab] = useState<Tab>("today");
-  const [dashboard, setDashboard] = useState<QuestDashboard | null>(null);
-  const [history, setHistory] = useState<{
-    submissions: QuestSubmission[];
-    transactions: PointTransaction[];
-    redemptions: RewardRedemption[];
-  }>({ submissions: [], transactions: [], redemptions: [] });
-  const [rewards, setRewards] = useState<QuestReward[]>([]);
-  const [redemptions, setRedemptions] = useState<RewardRedemption[]>([]);
-  const [leaders, setLeaders] = useState<LeaderboardEntry[]>([]);
   const [period, setPeriod] = useState("weekly");
-  const [ownRank, setOwnRank] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [redeemTarget, setRedeemTarget] = useState<QuestReward | null>(null);
   const [redeemNote, setRedeemNote] = useState("");
   const [redeemKey, setRedeemKey] = useState("");
-  const [redeeming, setRedeeming] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<RewardRedemption | null>(
     null,
   );
-  const [cancelling, setCancelling] = useState(false);
 
   const openLogin = useCallback(() => {
     openModal({
@@ -237,72 +222,42 @@ export default function DailyQuestsPage() {
     if (requested && tabs.some((item) => item.id === requested)) setTab(requested);
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await fetch("/api/daily-quests", { cache: "no-store" });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Unable to load quests");
-      setDashboard(body);
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Unable to load quests",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  useEffect(() => {
-    if (tab !== "history" || !user) return;
-    void fetchJson("/api/daily-quests/history", { cache: "no-store" })
-      .then(setHistory)
-      .catch((cause) =>
-        setError(
-          cause instanceof Error ? cause.message : "Unable to load history",
-        ),
-      );
-  }, [tab, user]);
-  useEffect(() => {
-    if (tab !== "rewards") return;
-    void fetchJson("/api/rewards", { cache: "no-store" })
-      .then((body) => {
-        setRewards(body.rewards ?? []);
-        setRedemptions(body.redemptions ?? []);
-      })
-      .catch((cause) =>
-        setError(
-          cause instanceof Error ? cause.message : "Unable to load rewards",
-        ),
-      );
-  }, [tab]);
-  useEffect(() => {
-    if (tab !== "leaderboard") return;
-    void fetchJson(`/api/daily-quests/leaderboard?period=${period}`, {
-      cache: "no-store",
-    })
-      .then((body) => {
-        setLeaders(body.entries ?? []);
-        setOwnRank(body.own_rank ?? null);
-      })
-      .catch((cause) =>
-        setError(
-          cause instanceof Error ? cause.message : "Unable to load leaderboard",
-        ),
-      );
-  }, [tab, period]);
+  const userId = user?.id ?? null;
+  const dashboardQuery = useQuestDashboard(userId);
+  const historyQuery = useQuestHistory(userId, tab === "history");
+  const rewardsQuery = useQuestRewards(userId, tab === "rewards");
+  const leaderboardQuery = useQuestLeaderboard(
+    userId,
+    period,
+    tab === "leaderboard",
+  );
+  const submitQuest = useSubmitQuest();
+  const redeemReward = useRedeemReward();
+  const cancelRedemptionMutation = useCancelRedemption();
+
+  const dashboard = dashboardQuery.data ?? null;
+  const loading = dashboardQuery.isPending;
+  const history = historyQuery.data ?? {
+    submissions: [],
+    transactions: [],
+    redemptions: [],
+  };
+  const rewards = rewardsQuery.data?.rewards ?? [];
+  const redemptions = rewardsQuery.data?.redemptions ?? [];
+  const leaders = leaderboardQuery.data?.entries ?? [];
+  const ownRank = leaderboardQuery.data?.own_rank ?? null;
+  const queryError =
+    [dashboardQuery, historyQuery, rewardsQuery, leaderboardQuery]
+      .map((query) => query.error?.message)
+      .find(Boolean) ?? "";
+  const shownError = error || queryError;
 
   const complete = async (quest: DailyQuest, proof: string) => {
     try {
-      await fetchJson(`/api/daily-quests/${quest.id}/submit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ proof_text: proof || null }),
+      await submitQuest.mutateAsync({
+        questId: quest.id,
+        proof: proof || null,
       });
-      await load();
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Unable to submit quest",
@@ -320,61 +275,34 @@ export default function DailyQuestsPage() {
   };
   const redeem = async () => {
     if (!redeemTarget) return;
-    setRedeeming(true);
     try {
-      const response = await fetch(`/api/rewards/${redeemTarget.id}/redeem`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          member_note: redeemNote || null,
-          request_key: redeemKey,
-        }),
+      await redeemReward.mutateAsync({
+        rewardId: redeemTarget.id,
+        note: redeemNote || null,
+        requestKey: redeemKey,
       });
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(body.error || "Unable to redeem reward");
-
       setRedeemTarget(null);
-      await load();
-      const rewardResponse = await fetch("/api/rewards", { cache: "no-store" });
-      const refreshed = await rewardResponse.json();
-      if (!rewardResponse.ok)
-        throw new Error(refreshed.error || "Unable to refresh rewards");
-      setRewards(refreshed.rewards ?? []);
-      setRedemptions(refreshed.redemptions ?? []);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Unable to redeem reward",
       );
-    } finally {
-      setRedeeming(false);
     }
   };
   const cancelRedemption = async () => {
     if (!cancelTarget) return;
-    setCancelling(true);
     try {
-      const response = await fetch(`/api/redemptions/${cancelTarget.id}`, {
-        method: "DELETE",
+      await cancelRedemptionMutation.mutateAsync({
+        redemptionId: cancelTarget.id,
       });
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(body.error || "Unable to cancel redemption");
-      await load();
-      setRedemptions((items) =>
-        items.map((item) =>
-          item.id === cancelTarget.id ? body.redemption : item,
-        ),
-      );
       setCancelTarget(null);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Unable to cancel redemption",
       );
-    } finally {
-      setCancelling(false);
     }
   };
+  const redeeming = redeemReward.isPending;
+  const cancelling = cancelRedemptionMutation.isPending;
   const progress = dashboard?.total_today
     ? Math.round((dashboard.completed_today / dashboard.total_today) * 100)
     : 0;
@@ -399,9 +327,9 @@ export default function DailyQuestsPage() {
             points for rewards.
           </p>
         </header>
-        {error && (
+        {shownError && (
           <div className="mb-5 flex items-center justify-between gap-3 rounded-md border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm text-red-200">
-            <span>{error}</span>
+            <span>{shownError}</span>
             <button onClick={() => setError("")} aria-label="Dismiss">
               <FiX />
             </button>
