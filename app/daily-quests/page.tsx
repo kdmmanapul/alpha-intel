@@ -13,6 +13,7 @@ import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import LoginModalContent from "@/app/components/modal/LoginModal";
 import HistoryLedger from "@/app/components/quests/HistoryLedger";
+import LeaderboardTable from "@/app/components/quests/LeaderboardTable";
 import QuestCard from "@/app/components/quests/QuestCard";
 import QuestEmptyState from "@/app/components/quests/QuestEmptyState";
 import QuestProgressCard from "@/app/components/quests/QuestProgressCard";
@@ -297,61 +298,14 @@ export default function DailyQuestsPage() {
             )}
           </>
         ) : (
-          <section>
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold">Community leaderboard</h2>
-                {ownRank && (
-                  <p className="mt-1 text-xs text-[#A2FE00]">
-                    Your rank: #{ownRank}
-                  </p>
-                )}
-              </div>
-              <div className="flex rounded-md border border-white/10 bg-black/20 p-1">
-                {["weekly", "monthly", "all"].map((item) => (
-                  <button
-                    key={item}
-                    onClick={() => setPeriod(item)}
-                    className="h-8 rounded px-3 text-xs capitalize"
-                    style={{
-                      background:
-                        period === item ? "rgba(162,254,0,.15)" : "transparent",
-                      color: period === item ? "#A2FE00" : "#9CA3AF",
-                    }}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
-              {leaders.length ? (
-                leaders.map((entry) => (
-                  <div
-                    key={entry.user_id}
-                    className="grid grid-cols-[44px_1fr_auto] items-center gap-3 p-4"
-                    style={{
-                      background: entry.is_current_user
-                        ? "rgba(162,254,0,.06)"
-                        : undefined,
-                    }}
-                  >
-                    <span className="font-bold text-[#6B7280]">
-                      #{entry.rank}
-                    </span>
-                    <span className="font-medium">
-                      {entry.is_current_user ? "You" : entry.display_name}
-                    </span>
-                    <span className="font-bold text-[#A2FE00]">
-                      {entry.score} pts
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="p-5 text-sm text-[#9CA3AF]">No rankings yet.</p>
-              )}
-            </div>
-          </section>
+          <LeaderboardTable
+            entries={leaders}
+            ownRank={ownRank}
+            ownScore={leaderboardQuery.data?.own_score ?? 0}
+            signedIn={Boolean(user)}
+            period={period}
+            onPeriodChange={setPeriod}
+          />
         )}
         {redeemTarget && (
           <Dialog
