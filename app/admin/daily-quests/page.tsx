@@ -454,39 +454,39 @@ export default function AdminDailyQuestsPage() {
               label: "Quests",
               value: quests.length,
               icon: FiAward,
-              color: "#A2FE00",
+              tone: "text-[#A2FE00]",
             },
             {
               label: "Pending proof",
               value: submissions.filter((x) => x.status === "pending_review")
                 .length,
               icon: FiShield,
-              color: "#FBBF24",
+              tone: "text-[#FBBF24]",
             },
             {
               label: "Rewards",
               value: rewards.length,
               icon: FiGift,
-              color: "#60A5FA",
+              tone: "text-[#60A5FA]",
             },
             {
               label: "Redemptions",
               value: redemptions.filter((x) => x.status === "pending").length,
               icon: FiStar,
-              color: "#C084FC",
+              tone: "text-[#C084FC]",
             },
             {
               label: "Point members",
               value: members.length,
               icon: FiUsers,
-              color: "#F472B6",
+              tone: "text-[#F472B6]",
             },
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-lg border border-white/10 bg-[#1A1C1A] p-4"
+              className="rounded-lg border border-white/10 bg-[#1A1C1A] p-4 transition-colors hover:border-[#A2FE00]/30"
             >
-              <stat.icon className="mb-3" style={{ color: stat.color }} />
+              <stat.icon className={`mb-3 ${stat.tone}`} />
               <p className="text-2xl font-bold">{stat.value}</p>
               <p className="mt-1 text-xs text-[#9CA3AF]">{stat.label}</p>
             </div>
@@ -509,11 +509,11 @@ export default function AdminDailyQuestsPage() {
                   setTab(item);
                   setFilter("all");
                 }}
-                className="h-10 rounded px-4 text-sm font-medium capitalize"
-                style={{
-                  background: tab === item ? "#A2FE00" : "transparent",
-                  color: tab === item ? "#090B09" : "#9CA3AF",
-                }}
+                className={`h-10 rounded px-4 text-sm font-medium capitalize transition-colors ${
+                  tab === item
+                    ? "bg-[#A2FE00] text-[#090B09]"
+                    : "text-[#9CA3AF] hover:text-white"
+                }`}
               >
                 {item}
               </button>
@@ -924,8 +924,7 @@ export default function AdminDailyQuestsPage() {
                       </p>
                     </div>
                     <span
-                      className="font-bold"
-                      style={{ color: item.amount > 0 ? "#A2FE00" : "#F87171" }}
+                      className={`font-bold ${item.amount > 0 ? "text-[#A2FE00]" : "text-[#F87171]"}`}
                     >
                       {item.amount > 0 ? "+" : ""}
                       {item.amount}
@@ -1550,12 +1549,11 @@ function Toolbar({
           <button
             key={item}
             onClick={() => setFilter(item)}
-            className="h-8 shrink-0 rounded px-2.5 text-xs capitalize"
-            style={{
-              background:
-                filter === item ? "rgba(162,254,0,.15)" : "transparent",
-              color: filter === item ? "#A2FE00" : "#9CA3AF",
-            }}
+            className={`h-8 shrink-0 rounded px-2.5 text-xs capitalize transition-colors ${
+              filter === item
+                ? "bg-[#A2FE00]/15 text-[#A2FE00]"
+                : "text-[#9CA3AF] hover:text-white"
+            }`}
           >
             {item.replace("_", " ")}
           </button>
@@ -1590,11 +1588,11 @@ function Action({
     <button
       disabled={disabled}
       onClick={onClick}
-      className="h-8 rounded-md border px-3 text-xs font-semibold disabled:opacity-40"
-      style={{
-        borderColor: danger ? "rgba(248,113,113,.3)" : "rgba(162,254,0,.3)",
-        color: danger ? "#F87171" : "#A2FE00",
-      }}
+      className={`h-8 rounded-md border px-3 text-xs font-semibold transition-colors disabled:opacity-40 ${
+        danger
+          ? "border-red-400/30 text-red-300 hover:bg-red-400/10"
+          : "border-[#A2FE00]/30 text-[#A2FE00] hover:bg-[#A2FE00]/10"
+      }`}
     >
       {label}
     </button>
