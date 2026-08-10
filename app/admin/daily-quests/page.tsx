@@ -116,8 +116,10 @@ export default function AdminDailyQuestsPage() {
   const [adjustAmount, setAdjustAmount] = useState(0);
   const [adjustReason, setAdjustReason] = useState("");
   const [milestoneOpen, setMilestoneOpen] = useState(false);
+  const [milestoneId, setMilestoneId] = useState<string | null>(null);
   const [milestoneDays, setMilestoneDays] = useState(7);
   const [milestonePoints, setMilestonePoints] = useState(50);
+  const [milestoneActive, setMilestoneActive] = useState(true);
 
   const load = useCallback(async () => {
     if (!isAdmin) return;
@@ -377,9 +379,10 @@ export default function AdminDailyQuestsPage() {
       await request("/api/admin/daily-quests/milestones", {
         method: "POST",
         body: JSON.stringify({
+          ...(milestoneId ? { id: milestoneId } : {}),
           days: milestoneDays,
           bonus_points: milestonePoints,
-          is_active: true,
+          is_active: milestoneActive,
         }),
       });
       setMilestoneOpen(false);
@@ -555,7 +558,13 @@ export default function AdminDailyQuestsPage() {
                 setQuestForm(emptyQuest);
               }}
               milestones={milestones}
-              onMilestone={() => setMilestoneOpen(true)}
+              onMilestone={(target) => {
+                setMilestoneId(target?.id ?? null);
+                setMilestoneDays(target?.days ?? 7);
+                setMilestonePoints(target?.bonus_points ?? 50);
+                setMilestoneActive(target?.is_active ?? true);
+                setMilestoneOpen(true);
+              }}
             />
             <section>
               <Toolbar
@@ -1037,7 +1046,7 @@ export default function AdminDailyQuestsPage() {
       )}
       {milestoneOpen && (
         <AdminDialog
-          title="Add streak milestone"
+          title={milestoneId ? "Edit streak milestone" : "Add streak milestone"}
           onClose={() => setMilestoneOpen(false)}
         >
           <div className="grid grid-cols-2 gap-3">
@@ -1067,12 +1076,23 @@ export default function AdminDailyQuestsPage() {
               />
             </Field>
           </div>
+          {milestoneId && (
+            <label className="flex items-center gap-2 text-sm text-[#D1D5DB]">
+              <input
+                type="checkbox"
+                checked={milestoneActive}
+                onChange={(event) => setMilestoneActive(event.target.checked)}
+                className="h-4 w-4 accent-[#A2FE00]"
+              />
+              Active — pays its bonus when a run reaches {milestoneDays} days
+            </label>
+          )}
           <button
             disabled={milestoneDays < 1 || milestonePoints < 1}
             onClick={() => void saveMilestone()}
             className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
           >
-            Save milestone
+            {milestoneId ? "Update milestone" : "Save milestone"}
           </button>
         </AdminDialog>
       )}
@@ -1099,7 +1119,7 @@ function QuestEditor({
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
   milestones: StreakMilestone[];
-  onMilestone: () => void;
+  onMilestone: (target: StreakMilestone | null) => void;
 }) {
   const field = <K extends keyof QuestFormData>(
     key: K,
@@ -1302,7 +1322,7 @@ function QuestEditor({
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-bold">Streak bonuses</h2>
           <button
-            onClick={onMilestone}
+            onClick={() => onMilestone(null)}
             className="text-xs font-semibold text-[#A2FE00]"
           >
             Add milestone
@@ -1310,12 +1330,18 @@ function QuestEditor({
         </div>
         <div className="flex flex-wrap gap-2">
           {milestones.map((item) => (
-            <span
+            <button
               key={item.id}
-              className="rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#D1D5DB]"
+              onClick={() => onMilestone(item)}
+              title="Edit milestone"
+              className={
+                item.is_active
+                  ? "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#D1D5DB] hover:bg-white/10"
+                  : "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#6B7280] line-through hover:bg-white/10"
+              }
             >
               {item.days} days: +{item.bonus_points}
-            </span>
+            </button>
           ))}
         </div>
       </section>
