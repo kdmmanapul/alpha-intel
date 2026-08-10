@@ -213,6 +213,11 @@ To apply database migrations (creates tables, RLS policies, etc.):
 npx supabase db push
 ```
 
+Migrations in `supabase/migrations/` are the **only** way schema reaches a
+database (see `docs/adr/0001-migrations-are-schema-authority.md`).
+`supabase/schema-sync.sql` is a legacy partial snapshot — never run or extend
+it expecting a current schema.
+
 ### Seeding the Database
 
 To populate the database with sample articles:

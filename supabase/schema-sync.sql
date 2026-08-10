@@ -1,19 +1,13 @@
 -- =============================================================================
--- Alpha Intel — schema sync (idempotent)
+-- Alpha Intel — LEGACY schema snapshot (partial; do not extend)
 -- =============================================================================
--- ONE file you can paste into the Supabase SQL editor and run any time to bring
--- a database up to date. Every statement is safe to run repeatedly: it only
--- creates what is missing and never errors on things that already exist.
+-- This file is NOT the way schema reaches a database and does NOT bring one up
+-- to date: it predates entire features (Daily Quests, Giveaways) and will not
+-- be extended. It is kept only as a reference for the early schema.
 --
--- HOW TO USE
---   1. Supabase dashboard -> SQL Editor -> New query
---   2. Paste this whole file, Run.
---   3. Re-run after any deploy; it is a no-op if nothing changed.
---
--- HOW TO MAINTAIN
---   When a new schema change is needed, add it at the BOTTOM under a new dated
---   section, written idempotently (IF NOT EXISTS / DROP ... IF EXISTS + CREATE).
---   Keep the authoritative per-change files in supabase/migrations/ too.
+-- The single authoritative path for all schema changes is
+-- supabase/migrations/ applied with `npx supabase db push`.
+-- See docs/adr/0001-migrations-are-schema-authority.md.
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
