@@ -35,3 +35,25 @@ _Avoid_: streak reward
 **Redemption**:
 A member's claim on a catalog reward, spending points and consuming stock; its in-app status is the sole channel for progress updates.
 _Avoid_: purchase, order
+
+### Giveaways
+
+**Giveaway**:
+A time-boxed prize campaign members enter by completing its tasks; published at a public URL that is frozen from the moment of publishing.
+_Avoid_: raffle, contest
+
+**Entry**:
+A member's single participation in a giveaway, gated on Discord verification and completion of every task; one per member per giveaway.
+_Avoid_: submission (that's quests), ticket
+
+**Draw**:
+The seeded, auditable selection of winners from eligible entries after a giveaway ends; its seed and entrant snapshot are recorded for fairness review.
+
+**Winner**:
+An entrant selected by a draw for a specific prize slot; learns of the win in-app only, via the giveaway page.
+
+**Claim Instructions**:
+Private redemption steps released only to a winning entrant (and admins) after a draw.
+
+**Entry Lock**:
+The state a giveaway enters at its first entry: prize values, tasks, and schedule can no longer be edited, so no entrant's terms change retroactively.
