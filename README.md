@@ -348,14 +348,18 @@ Then verify that anonymous users cannot execute point or redemption functions:
 npm run test:daily-quest:security
 ```
 
-The point-awarding "money paths" have an integration suite that runs against a
-**local or staging** Supabase only (the ledger is immutable — never point it at
-production):
+The point-awarding "money paths" and the giveaway Draw/Entry paths have
+integration suites that run against a **local or staging** Supabase only (the
+ledger is immutable — never point them at production):
 
 ```bash
 QUEST_TEST_SUPABASE_URL=http://127.0.0.1:54321 \
 QUEST_TEST_SERVICE_ROLE_KEY=<local service role key> \
 npm run test:daily-quest:money
+
+QUEST_TEST_SUPABASE_URL=http://127.0.0.1:54321 \
+QUEST_TEST_SERVICE_ROLE_KEY=<local service role key> \
+npm run test:giveaway:draws
 ```
 
 The security audit must print `PASS` for both redemption functions before the
