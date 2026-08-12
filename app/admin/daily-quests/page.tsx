@@ -56,6 +56,10 @@ const emptyQuest: QuestFormData = {
   proof_mode: "manual_review",
   proof_type: "url",
   proof_label: "Public post URL",
+  auto_check_config: { hosts: [], contains: "", answers: [] },
+  category: "",
+  icon: "",
+  max_completions: null,
   status: "draft",
   starts_at: null,
   ends_at: null,
@@ -214,6 +218,14 @@ export default function AdminDailyQuestsPage() {
           questForm.proof_mode === "instant" ? null : questForm.proof_type,
         proof_label:
           questForm.proof_mode === "instant" ? null : questForm.proof_label,
+        auto_check_config:
+          questForm.proof_mode === "auto_check"
+            ? {
+                hosts: questForm.auto_check_config?.hosts ?? [],
+                contains: questForm.auto_check_config?.contains ?? "",
+                answers: questForm.auto_check_config?.answers ?? [],
+              }
+            : { hosts: [], contains: "", answers: [] },
         starts_at:
           questForm.quest_type === "one_time" && questForm.starts_at
             ? new Date(questForm.starts_at).toISOString()
@@ -251,6 +263,14 @@ export default function AdminDailyQuestsPage() {
       proof_mode: quest.proof_mode,
       proof_type: quest.proof_type,
       proof_label: quest.proof_label,
+      auto_check_config: {
+        hosts: quest.auto_check_config?.hosts ?? [],
+        contains: quest.auto_check_config?.contains ?? "",
+        answers: quest.auto_check_config?.answers ?? [],
+      },
+      category: quest.category ?? "",
+      icon: quest.icon ?? "",
+      max_completions: quest.max_completions ?? null,
       status: quest.status,
       starts_at: toLocalDateTimeInput(quest.starts_at),
       ends_at: toLocalDateTimeInput(quest.ends_at),
@@ -1241,6 +1261,7 @@ function QuestEditor({
                 className={fieldClass}
               >
                 <option value="manual_review">Manual review</option>
+                <option value="auto_check">Auto check</option>
                 <option value="instant">Instant</option>
               </select>
             </Field>
@@ -1258,7 +1279,40 @@ function QuestEditor({
               </select>
             </Field>
           </div>
-          {form.proof_mode === "manual_review" && (
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Category (optional)">
+              <input
+                value={form.category ?? ""}
+                onChange={(e) => field("category", e.target.value)}
+                placeholder="Social, Trading..."
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Icon (emoji)">
+              <input
+                value={form.icon ?? ""}
+                onChange={(e) => field("icon", e.target.value)}
+                placeholder="🔥"
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Max completions (blank = unlimited)">
+              <input
+                type="number"
+                min={1}
+                value={form.max_completions ?? ""}
+                onChange={(e) =>
+                  field(
+                    "max_completions",
+                    e.target.value ? Number(e.target.value) : null,
+                  )
+                }
+                placeholder="∞"
+                className={fieldClass}
+              />
+            </Field>
+          </div>
+          {form.proof_mode !== "instant" && (
             <div className="grid grid-cols-2 gap-3">
               <Field label="Proof type">
                 <select
@@ -1278,6 +1332,62 @@ function QuestEditor({
                   disabled={locked}
                   value={form.proof_label ?? ""}
                   onChange={(e) => field("proof_label", e.target.value)}
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+          )}
+          {form.proof_mode === "auto_check" && (
+            <div className="space-y-3 rounded-md border border-[#A2FE00]/20 bg-[#A2FE00]/[0.03] p-3">
+              <p className="text-xs leading-5 text-[#9CA3AF]">
+                Submissions are verified automatically and points awarded instantly
+                when every rule you set passes. Leave a rule blank to skip it.
+              </p>
+              <Field label="Allowed link hosts (comma-separated)">
+                <input
+                  disabled={locked}
+                  value={(form.auto_check_config?.hosts ?? []).join(", ")}
+                  onChange={(e) =>
+                    field("auto_check_config", {
+                      ...(form.auto_check_config ?? {}),
+                      hosts: e.target.value
+                        .split(",")
+                        .map((h) => h.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="x.com, twitter.com"
+                  className={fieldClass}
+                />
+              </Field>
+              <Field label="Proof must contain (case-insensitive)">
+                <input
+                  disabled={locked}
+                  value={form.auto_check_config?.contains ?? ""}
+                  onChange={(e) =>
+                    field("auto_check_config", {
+                      ...(form.auto_check_config ?? {}),
+                      contains: e.target.value,
+                    })
+                  }
+                  placeholder="#AlphaIntel"
+                  className={fieldClass}
+                />
+              </Field>
+              <Field label="Accepted answers (comma-separated, exact)">
+                <input
+                  disabled={locked}
+                  value={(form.auto_check_config?.answers ?? []).join(", ")}
+                  onChange={(e) =>
+                    field("auto_check_config", {
+                      ...(form.auto_check_config ?? {}),
+                      answers: e.target.value
+                        .split(",")
+                        .map((a) => a.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="ALPHA2026, alpha 2026"
                   className={fieldClass}
                 />
               </Field>

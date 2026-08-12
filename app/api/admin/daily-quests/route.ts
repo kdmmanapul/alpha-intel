@@ -26,11 +26,14 @@ export async function POST(request: NextRequest) {
   const parsed = questFormSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
   const data = parsed.data;
+  const collectsProof = data.proof_mode !== "instant";
   const { data: quest, error } = await admin.from("daily_quests").insert({
     title: data.title, description: data.description, instructions: data.instructions, action_url: data.action_url || null,
     points: data.points, quest_type: data.quest_type, eligibility: data.eligibility, proof_mode: data.proof_mode,
-    proof_type: data.proof_mode === "manual_review" ? data.proof_type : null,
-    proof_label: data.proof_mode === "manual_review" ? data.proof_label : null,
+    proof_type: collectsProof ? data.proof_type : null,
+    proof_label: collectsProof ? data.proof_label : null,
+    auto_check_config: data.proof_mode === "auto_check" ? data.auto_check_config : {},
+    category: data.category, icon: data.icon, max_completions: data.max_completions ?? null,
     status: data.status, starts_at: data.quest_type === "one_time" ? data.starts_at : null,
     ends_at: data.quest_type === "one_time" ? data.ends_at : null, sort_order: data.sort_order, created_by: user.id,
   }).select().single();
