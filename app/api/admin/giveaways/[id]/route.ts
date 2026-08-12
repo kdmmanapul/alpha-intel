@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGiveawayRequestContext, isGiveawayAdmin } from "@/lib/server/giveawayAuth";
 import { getGiveawayDetail } from "@/lib/server/giveawayData";
-import { generateGiveawaySlug } from "@/lib/types/giveaway";
+import { resolveGiveawaySlug } from "@/lib/types/giveaway";
 import { giveawayFormSchema } from "@/lib/validations/giveaway";
 import { buildGiveawayPrizeRows, buildGiveawayTaskRows } from "@/lib/server/giveawayPayloads";
 import { z } from "zod";
@@ -23,14 +23,18 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   if (!admin || !isGiveawayAdmin(role)) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const parsed = giveawayFormSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
-  const { count } = await admin.from("giveaway_entries").select("id", { count: "exact", head: true }).eq("giveaway_id", id);
+  const [{ count }, currentResult] = await Promise.all([
+    admin.from("giveaway_entries").select("id", { count: "exact", head: true }).eq("giveaway_id", id),
+    admin.from("giveaways").select("slug, status").eq("id", id).single(),
+  ]);
+  if (currentResult.error || !currentResult.data) return NextResponse.json({ error: "Giveaway not found" }, { status: 404 });
   const locked = (count ?? 0) > 0;
   const { prizes, tasks, ...body } = parsed.data;
   const prizeRows = buildGiveawayPrizeRows(prizes, id);
   const taskRows = buildGiveawayTaskRows(tasks, id);
   const update = locked
     ? { title: body.title, description: body.description, rules: body.rules, eligibility_copy: body.eligibility_copy, claim_instructions: body.claim_instructions, cover_image_url: body.cover_image_url, cover_image_path: body.cover_image_path, updated_at: new Date().toISOString() }
-    : { ...body, slug: body.slug || generateGiveawaySlug(body.title), updated_at: new Date().toISOString() };
+    : { ...body, slug: resolveGiveawaySlug(currentResult.data, body.title), updated_at: new Date().toISOString() };
   const { data, error } = await admin.from("giveaways").update(update).eq("id", id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!locked) {
