@@ -34,7 +34,15 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   const taskRows = buildGiveawayTaskRows(tasks, id);
   const update = locked
     ? { title: body.title, description: body.description, rules: body.rules, eligibility_copy: body.eligibility_copy, claim_instructions: body.claim_instructions, cover_image_url: body.cover_image_url, cover_image_path: body.cover_image_path, updated_at: new Date().toISOString() }
-    : { ...body, slug: resolveGiveawaySlug(currentResult.data, body.title), updated_at: new Date().toISOString() };
+    : {
+        ...body,
+        // Once out of draft, status changes only through the lifecycle
+        // endpoint — the edit form can neither unpublish nor bypass its
+        // rules, which also keeps the published slug frozen forever.
+        status: currentResult.data.status === "draft" ? body.status : currentResult.data.status,
+        slug: resolveGiveawaySlug(currentResult.data, body.title),
+        updated_at: new Date().toISOString(),
+      };
   const { data, error } = await admin.from("giveaways").update(update).eq("id", id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!locked) {

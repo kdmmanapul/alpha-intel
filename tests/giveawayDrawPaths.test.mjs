@@ -3,6 +3,8 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
+import { VERIFIED_DISCORD_ROLE_ID } from "../lib/server/giveawayAuth.ts";
+
 // Giveaway Draw and Entry paths. Mutates data, so it must NEVER run against
 // production — same dedicated env gate as the quest money-path suite:
 //
@@ -16,8 +18,6 @@ import { createClient } from "@supabase/supabase-js";
 const url = process.env.QUEST_TEST_SUPABASE_URL;
 const serviceKey = process.env.QUEST_TEST_SERVICE_ROLE_KEY;
 const configured = Boolean(url && serviceKey);
-
-const VERIFIED_DISCORD_ROLE = "1393448464884699248";
 
 const svc = configured
   ? createClient(url, serviceKey, {
@@ -36,7 +36,7 @@ async function createUser(label, options = {}) {
   const { error: roleError } = await svc.from("user_roles").insert({
     user_id: data.user.id,
     role: options.role ?? "user",
-    discord_roles: options.verified === false ? [] : [VERIFIED_DISCORD_ROLE],
+    discord_roles: options.verified === false ? [] : [VERIFIED_DISCORD_ROLE_ID],
   });
   if (roleError) throw roleError;
   return { user: data.user, password };
@@ -215,6 +215,9 @@ test("giveaway draw and entry paths", { skip: !configured }, async (t) => {
         .select("id", { count: "exact", head: true })
         .eq("giveaway_id", giveaway.id);
       assert.equal(drawsAfter, drawsBefore);
+      const winners = await winnersOf(giveaway.id);
+      assert.equal(winners.length, 1);
+      assert.equal(winners[0].status, "disqualified");
     },
   );
 

@@ -89,6 +89,7 @@ export interface GiveawayDetail extends Giveaway {
   tasks: GiveawayTask[];
   winners: GiveawayWinner[];
   entry_count: number;
+  total_entry_count?: number;
   pending_review_count?: number;
   eligible_count?: number;
   current_entry: GiveawayEntry | null;

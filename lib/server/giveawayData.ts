@@ -39,19 +39,31 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
   const { data, error } = await query.single();
   if (error || !data) return { data: null, error };
 
-  const [{ count: entryCount }, { count: pendingCount }, { count: eligibleCount }, winnersResult, entryResult] = await Promise.all([
+  const [{ count: entryCount }, { count: totalEntryCount }, { count: pendingCount }, { count: eligibleCount }, winnersResult, entryResult] = await Promise.all([
     admin.from("giveaway_entries").select("id", { count: "exact", head: true }).eq("giveaway_id", data.id).neq("status", "withdrawn"),
+    admin.from("giveaway_entries").select("id", { count: "exact", head: true }).eq("giveaway_id", data.id),
     admin.from("giveaway_entries").select("id", { count: "exact", head: true }).eq("giveaway_id", data.id).eq("status", "pending_review"),
     admin.from("giveaway_entries").select("id", { count: "exact", head: true }).eq("giveaway_id", data.id).eq("status", "eligible"),
     admin.from("giveaway_winners").select("*, prize:giveaway_prizes(*), entry:giveaway_entries(*)").eq("giveaway_id", data.id).order("selected_at"),
     userId ? admin.from("giveaway_entries").select("*, submissions:giveaway_task_submissions(*, task:giveaway_tasks(*))").eq("giveaway_id", data.id).eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
+  // Public winners mirror the giveaway_winners column-level GRANT: no entry
+  // linkage, no draw linkage, and no status_note (the admin audit note).
   const winners = ((winnersResult.data ?? []) as unknown as Array<Record<string, unknown>>).map((winner) => {
     if (includePrivate) return winner;
-    const publicWinner = { ...winner };
-    delete publicWinner.entry;
-    return publicWinner;
+    return {
+      id: winner.id,
+      giveaway_id: winner.giveaway_id,
+      prize_id: winner.prize_id,
+      prize_position: winner.prize_position,
+      masked_name: winner.masked_name,
+      status: winner.status,
+      replaces_winner_id: winner.replaces_winner_id,
+      selected_at: winner.selected_at,
+      updated_at: winner.updated_at,
+      prize: winner.prize,
+    };
   });
   const currentEntry =
     (entryResult.data as GiveawayDetail["current_entry"]) ?? null;
@@ -74,6 +86,7 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
     tasks: (data.tasks ?? []).sort((a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order),
     winners: winners as unknown as GiveawayDetail["winners"],
     entry_count: entryCount ?? 0,
+    total_entry_count: includePrivate ? totalEntryCount ?? 0 : undefined,
     pending_review_count: includePrivate ? pendingCount ?? 0 : undefined,
     eligible_count: includePrivate ? eligibleCount ?? 0 : undefined,
     current_entry: currentEntry,
