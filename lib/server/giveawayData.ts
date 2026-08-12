@@ -11,6 +11,26 @@ export function isGiveawayUuid(value: string): boolean {
   return UUID_REGEX.test(value);
 }
 
+// The public giveaway shape mirrors the column-level GRANT in the hardening
+// migration exactly: no created_by, no raw cover_image_path. Service-role
+// queries bypass those grants, so responses must enforce the set themselves.
+export function pickPublicGiveaway(row: Record<string, unknown>) {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    description: row.description,
+    rules: row.rules,
+    eligibility_copy: row.eligibility_copy,
+    cover_image_url: row.cover_image_url ?? null,
+    status: row.status,
+    starts_at: row.starts_at,
+    ends_at: row.ends_at,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
 export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string, userId?: string | null, includePrivate = false) {
   let query = admin.from("giveaways").select("*, prizes:giveaway_prizes(*), tasks:giveaway_tasks(*)");
   // Look up by id only when the value is a real UUID; every other value is a
@@ -42,8 +62,11 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
       ),
   );
 
+  const base = includePrivate
+    ? (data as unknown as Giveaway)
+    : (pickPublicGiveaway(data) as unknown as Giveaway);
   const detail: GiveawayDetail = {
-    ...(data as unknown as Giveaway),
+    ...base,
     claim_instructions:
       includePrivate || isWinner ? data.claim_instructions : "",
     phase: getGiveawayPhase(data as Giveaway),

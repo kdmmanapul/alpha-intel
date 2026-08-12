@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGiveawayRequestContext } from "@/lib/server/giveawayAuth";
+import { pickPublicGiveaway } from "@/lib/server/giveawayData";
 import { getGiveawayPhase, type Giveaway } from "@/lib/types/giveaway";
 
 export async function GET(request: NextRequest) {
@@ -24,7 +25,9 @@ export async function GET(request: NextRequest) {
   const result = (data ?? []).map((item) => {
     const phase = getGiveawayPhase(item as Giveaway);
     return {
-      ...item,
+      ...pickPublicGiveaway(item),
+      prizes: item.prizes,
+      winners: item.winners,
       claim_instructions: "",
       phase,
       entry_count: (entries ?? []).filter((entry) => entry.giveaway_id === item.id).length,
