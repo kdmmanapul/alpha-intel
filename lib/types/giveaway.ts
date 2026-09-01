@@ -89,6 +89,7 @@ export interface GiveawayDetail extends Giveaway {
   tasks: GiveawayTask[];
   winners: GiveawayWinner[];
   entry_count: number;
+  total_entry_count?: number;
   pending_review_count?: number;
   eligible_count?: number;
   current_entry: GiveawayEntry | null;
@@ -121,4 +122,16 @@ export function getGiveawayPhase(giveaway: Pick<Giveaway, "status" | "starts_at"
 
 export function generateGiveawaySlug(title: string): string {
   return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+// A giveaway's public URL is frozen from the moment it is published — only
+// drafts follow their title. Post-publish states (published, cancelled,
+// drawn, archived) keep the slug forever so shared links never break.
+export function resolveGiveawaySlug(
+  current: { slug: string; status: GiveawayStatus },
+  title: string,
+): string {
+  return current.status === "draft"
+    ? generateGiveawaySlug(title) || current.slug
+    : current.slug;
 }

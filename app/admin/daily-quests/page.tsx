@@ -35,9 +35,16 @@ type MemberAccount = {
   balance: number;
   lifetime_earned: number;
   profile?: { display_name?: string; email?: string };
-  streak?: Array<{ current_streak: number; longest_streak: number }>;
+  streak?: { current_streak: number; longest_streak: number } | null;
 };
 type Tab = "quests" | "reviews" | "rewards" | "redemptions" | "members";
+const sectionKeysForTab: Record<Tab, string[]> = {
+  quests: ["quests", "milestones"],
+  reviews: ["reviews"],
+  rewards: ["rewards"],
+  redemptions: ["redemptions"],
+  members: ["members"],
+};
 const emptyQuest: QuestFormData = {
   title: "",
   description: "",
@@ -104,6 +111,9 @@ export default function AdminDailyQuestsPage() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>(
+    {},
+  );
   const [rejectTarget, setRejectTarget] = useState<QuestSubmission | null>(
     null,
   );
@@ -117,41 +127,68 @@ export default function AdminDailyQuestsPage() {
   const [adjustAmount, setAdjustAmount] = useState(0);
   const [adjustReason, setAdjustReason] = useState("");
   const [milestoneOpen, setMilestoneOpen] = useState(false);
+  const [milestoneId, setMilestoneId] = useState<string | null>(null);
   const [milestoneDays, setMilestoneDays] = useState(7);
   const [milestonePoints, setMilestonePoints] = useState(50);
+  const [milestoneActive, setMilestoneActive] = useState(true);
 
   const load = useCallback(async () => {
     if (!isAdmin) return;
-    try {
-      const [
-        questData,
-        reviewData,
-        rewardData,
-        redemptionData,
-        memberData,
-        milestoneData,
-      ] = await Promise.all([
-        fetchJson("/api/admin/daily-quests"),
-        fetchJson("/api/admin/daily-quests/review"),
-        fetchJson("/api/admin/daily-quests/rewards"),
-        fetchJson("/api/admin/daily-quests/redemptions"),
-        fetchJson("/api/admin/daily-quests/members"),
-        fetchJson("/api/admin/daily-quests/milestones"),
-      ]);
-      setQuests(questData);
-      setSubmissions(reviewData);
-      setRewards(rewardData);
-      setRedemptions(redemptionData);
-      setMembers(memberData.accounts ?? []);
-      setTransactions(memberData.transactions ?? []);
-      setMilestones(milestoneData);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to load Daily Quest administration",
-      );
-    }
+    const sections = [
+      {
+        key: "quests",
+        url: "/api/admin/daily-quests",
+        apply: (data: unknown) => setQuests(data as AdminQuest[]),
+      },
+      {
+        key: "reviews",
+        url: "/api/admin/daily-quests/review",
+        apply: (data: unknown) => setSubmissions(data as QuestSubmission[]),
+      },
+      {
+        key: "rewards",
+        url: "/api/admin/daily-quests/rewards",
+        apply: (data: unknown) => setRewards(data as QuestReward[]),
+      },
+      {
+        key: "redemptions",
+        url: "/api/admin/daily-quests/redemptions",
+        apply: (data: unknown) => setRedemptions(data as RewardRedemption[]),
+      },
+      {
+        key: "members",
+        url: "/api/admin/daily-quests/members",
+        apply: (data: unknown) => {
+          const payload = data as {
+            accounts?: MemberAccount[];
+            transactions?: PointTransaction[];
+          };
+          setMembers(payload.accounts ?? []);
+          setTransactions(payload.transactions ?? []);
+        },
+      },
+      {
+        key: "milestones",
+        url: "/api/admin/daily-quests/milestones",
+        apply: (data: unknown) => setMilestones(data as StreakMilestone[]),
+      },
+    ] as const;
+    const results = await Promise.allSettled(
+      sections.map((section) => fetchJson(section.url)),
+    );
+    const failures: Record<string, string> = {};
+    results.forEach((result, index) => {
+      const section = sections[index];
+      if (result.status === "fulfilled") {
+        section.apply(result.value);
+      } else {
+        failures[section.key] =
+          result.reason instanceof Error
+            ? result.reason.message
+            : "Unable to load this section";
+      }
+    });
+    setSectionErrors(failures);
   }, [isAdmin]);
   useEffect(() => {
     void load();
@@ -369,9 +406,10 @@ export default function AdminDailyQuestsPage() {
       await request("/api/admin/daily-quests/milestones", {
         method: "POST",
         body: JSON.stringify({
+          ...(milestoneId ? { id: milestoneId } : {}),
           days: milestoneDays,
           bonus_points: milestonePoints,
-          is_active: true,
+          is_active: milestoneActive,
         }),
       });
       setMilestoneOpen(false);
@@ -443,39 +481,39 @@ export default function AdminDailyQuestsPage() {
               label: "Quests",
               value: quests.length,
               icon: FiAward,
-              color: "#A2FE00",
+              tone: "text-[#A2FE00]",
             },
             {
               label: "Pending proof",
               value: submissions.filter((x) => x.status === "pending_review")
                 .length,
               icon: FiShield,
-              color: "#FBBF24",
+              tone: "text-[#FBBF24]",
             },
             {
               label: "Rewards",
               value: rewards.length,
               icon: FiGift,
-              color: "#60A5FA",
+              tone: "text-[#60A5FA]",
             },
             {
               label: "Redemptions",
               value: redemptions.filter((x) => x.status === "pending").length,
               icon: FiStar,
-              color: "#C084FC",
+              tone: "text-[#C084FC]",
             },
             {
               label: "Point members",
               value: members.length,
               icon: FiUsers,
-              color: "#F472B6",
+              tone: "text-[#F472B6]",
             },
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-lg border border-white/10 bg-[#1A1C1A] p-4"
+              className="rounded-lg border border-white/10 bg-[#1A1C1A] p-4 transition-colors hover:border-[#A2FE00]/30"
             >
-              <stat.icon className="mb-3" style={{ color: stat.color }} />
+              <stat.icon className={`mb-3 ${stat.tone}`} />
               <p className="text-2xl font-bold">{stat.value}</p>
               <p className="mt-1 text-xs text-[#9CA3AF]">{stat.label}</p>
             </div>
@@ -498,17 +536,31 @@ export default function AdminDailyQuestsPage() {
                   setTab(item);
                   setFilter("all");
                 }}
-                className="h-10 rounded px-4 text-sm font-medium capitalize"
-                style={{
-                  background: tab === item ? "#A2FE00" : "transparent",
-                  color: tab === item ? "#090B09" : "#9CA3AF",
-                }}
+                className={`h-10 rounded px-4 text-sm font-medium capitalize transition-colors ${
+                  tab === item
+                    ? "bg-[#A2FE00] text-[#090B09]"
+                    : "text-[#9CA3AF] hover:text-white"
+                }`}
               >
                 {item}
               </button>
             ))}
           </div>
         </div>
+        {sectionKeysForTab[tab]
+          .map((key) => sectionErrors[key])
+          .filter(Boolean)
+          .map((message) => (
+            <div
+              key={message}
+              className="mb-5 flex items-center justify-between rounded-md border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-200"
+            >
+              <span>This section failed to load: {message}</span>
+              <button onClick={() => void load()}>
+                <FiRefreshCw />
+              </button>
+            </div>
+          ))}
         {tab === "quests" && (
           <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
             <QuestEditor
@@ -525,7 +577,13 @@ export default function AdminDailyQuestsPage() {
                 setQuestForm(emptyQuest);
               }}
               milestones={milestones}
-              onMilestone={() => setMilestoneOpen(true)}
+              onMilestone={(target) => {
+                setMilestoneId(target?.id ?? null);
+                setMilestoneDays(target?.days ?? 7);
+                setMilestonePoints(target?.bonus_points ?? 50);
+                setMilestoneActive(target?.is_active ?? true);
+                setMilestoneOpen(true);
+              }}
             />
             <section>
               <Toolbar
@@ -816,7 +874,7 @@ export default function AdminDailyQuestsPage() {
                   members.map((member, index) => (
                     <div
                       key={member.user_id}
-                      className="grid gap-3 p-4 sm:grid-cols-[1fr_100px_110px_auto] sm:items-center"
+                      className="grid gap-3 p-4 sm:grid-cols-[1fr_100px_110px_90px_auto] sm:items-center"
                     >
                       <div>
                         <p className="font-semibold">
@@ -837,6 +895,14 @@ export default function AdminDailyQuestsPage() {
                         <p className="font-bold">{member.lifetime_earned}</p>
                         <p className="text-[11px] text-[#6B7280]">
                           lifetime / #{index + 1}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-bold">
+                          {member.streak?.current_streak ?? 0}
+                        </p>
+                        <p className="text-[11px] text-[#6B7280]">
+                          streak / best {member.streak?.longest_streak ?? 0}
                         </p>
                       </div>
                       <button
@@ -877,8 +943,7 @@ export default function AdminDailyQuestsPage() {
                       </p>
                     </div>
                     <span
-                      className="font-bold"
-                      style={{ color: item.amount > 0 ? "#A2FE00" : "#F87171" }}
+                      className={`font-bold ${item.amount > 0 ? "text-[#A2FE00]" : "text-[#F87171]"}`}
                     >
                       {item.amount > 0 ? "+" : ""}
                       {item.amount}
@@ -999,7 +1064,7 @@ export default function AdminDailyQuestsPage() {
       )}
       {milestoneOpen && (
         <AdminDialog
-          title="Add streak milestone"
+          title={milestoneId ? "Edit streak milestone" : "Add streak milestone"}
           onClose={() => setMilestoneOpen(false)}
         >
           <div className="grid grid-cols-2 gap-3">
@@ -1029,12 +1094,23 @@ export default function AdminDailyQuestsPage() {
               />
             </Field>
           </div>
+          {milestoneId && (
+            <label className="flex items-center gap-2 text-sm text-[#D1D5DB]">
+              <input
+                type="checkbox"
+                checked={milestoneActive}
+                onChange={(event) => setMilestoneActive(event.target.checked)}
+                className="h-4 w-4 accent-[#A2FE00]"
+              />
+              Active — pays its bonus when a run reaches {milestoneDays} days
+            </label>
+          )}
           <button
             disabled={milestoneDays < 1 || milestonePoints < 1}
             onClick={() => void saveMilestone()}
             className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
           >
-            Save milestone
+            {milestoneId ? "Update milestone" : "Save milestone"}
           </button>
         </AdminDialog>
       )}
@@ -1061,7 +1137,7 @@ function QuestEditor({
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
   milestones: StreakMilestone[];
-  onMilestone: () => void;
+  onMilestone: (target: StreakMilestone | null) => void;
 }) {
   const field = <K extends keyof QuestFormData>(
     key: K,
@@ -1354,7 +1430,7 @@ function QuestEditor({
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-bold">Streak bonuses</h2>
           <button
-            onClick={onMilestone}
+            onClick={() => onMilestone(null)}
             className="text-xs font-semibold text-[#A2FE00]"
           >
             Add milestone
@@ -1362,12 +1438,18 @@ function QuestEditor({
         </div>
         <div className="flex flex-wrap gap-2">
           {milestones.map((item) => (
-            <span
+            <button
               key={item.id}
-              className="rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#D1D5DB]"
+              onClick={() => onMilestone(item)}
+              title="Edit milestone"
+              className={
+                item.is_active
+                  ? "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#D1D5DB] hover:bg-white/10"
+                  : "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#6B7280] line-through hover:bg-white/10"
+              }
             >
               {item.days} days: +{item.bonus_points}
-            </span>
+            </button>
           ))}
         </div>
       </section>
@@ -1576,12 +1658,11 @@ function Toolbar({
           <button
             key={item}
             onClick={() => setFilter(item)}
-            className="h-8 shrink-0 rounded px-2.5 text-xs capitalize"
-            style={{
-              background:
-                filter === item ? "rgba(162,254,0,.15)" : "transparent",
-              color: filter === item ? "#A2FE00" : "#9CA3AF",
-            }}
+            className={`h-8 shrink-0 rounded px-2.5 text-xs capitalize transition-colors ${
+              filter === item
+                ? "bg-[#A2FE00]/15 text-[#A2FE00]"
+                : "text-[#9CA3AF] hover:text-white"
+            }`}
           >
             {item.replace("_", " ")}
           </button>
@@ -1616,11 +1697,11 @@ function Action({
     <button
       disabled={disabled}
       onClick={onClick}
-      className="h-8 rounded-md border px-3 text-xs font-semibold disabled:opacity-40"
-      style={{
-        borderColor: danger ? "rgba(248,113,113,.3)" : "rgba(162,254,0,.3)",
-        color: danger ? "#F87171" : "#A2FE00",
-      }}
+      className={`h-8 rounded-md border px-3 text-xs font-semibold transition-colors disabled:opacity-40 ${
+        danger
+          ? "border-red-400/30 text-red-300 hover:bg-red-400/10"
+          : "border-[#A2FE00]/30 text-[#A2FE00] hover:bg-[#A2FE00]/10"
+      }`}
     >
       {label}
     </button>

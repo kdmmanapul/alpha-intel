@@ -13,11 +13,25 @@ const client = createClient(url, anonKey, {
 });
 const randomId = "00000000-0000-4000-8000-000000000001";
 
+// PostgREST surfaces a Postgres 42501 (insufficient_privilege) when the anon
+// role lacks EXECUTE. Anything else — including PGRST202 "function not found",
+// which is what a signature drift produces — must fail the audit rather than
+// pass it vacuously.
 async function assertRpcIsPrivate(name, parameters, domainErrors) {
   const { data, error } = await client.rpc(name, parameters);
   if (!error || data) throw new Error(`${name} is callable by the anon role`);
   if (domainErrors.some((message) => error.message.includes(message))) {
     throw new Error(`${name} reached protected business logic as anon`);
+  }
+  const permissionDenied =
+    error.code === "42501" ||
+    /permission denied for function/i.test(error.message);
+  if (!permissionDenied) {
+    throw new Error(
+      `${name} failed for an unexpected reason (code ${error.code}): ${error.message}. ` +
+        "The audit could not verify the REVOKE posture — check that the call " +
+        "matches the function's current signature.",
+    );
   }
   console.log(`PASS ${name}: anonymous execution is blocked`);
 }
@@ -28,6 +42,7 @@ await assertRpcIsPrivate(
     p_reward_id: randomId,
     p_user_id: randomId,
     p_member_note: null,
+    p_request_key: randomId,
   },
   ["Reward is unavailable", "Insufficient points", "out of stock"],
 );

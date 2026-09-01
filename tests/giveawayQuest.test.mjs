@@ -4,7 +4,33 @@ import { readFile } from "node:fs/promises";
 
 import { isGiveawayUuid } from "../lib/server/giveawayData.ts";
 import { describeWriteError } from "../lib/server/dbErrors.ts";
+import { resolveGiveawaySlug } from "../lib/types/giveaway.ts";
 import { LEVERAGE_MAX } from "../lib/types/trade.ts";
+
+// ---------- Slug freeze at publish ----------
+
+test("a draft giveaway's slug follows its title", () => {
+  assert.equal(
+    resolveGiveawaySlug({ slug: "old-name", status: "draft" }, "New Name!"),
+    "new-name",
+  );
+});
+
+test("an untitleable draft keeps its existing slug", () => {
+  assert.equal(
+    resolveGiveawaySlug({ slug: "old-name", status: "draft" }, "!!!"),
+    "old-name",
+  );
+});
+
+test("published and later states freeze the slug forever", () => {
+  for (const status of ["published", "cancelled", "drawn", "archived"]) {
+    assert.equal(
+      resolveGiveawaySlug({ slug: "launch-slug", status }, "Renamed Title"),
+      "launch-slug",
+    );
+  }
+});
 
 // ---------- Giveaway id/slug resolution ----------
 

@@ -1,19 +1,13 @@
 -- =============================================================================
--- Alpha Intel — schema sync (idempotent)
+-- Alpha Intel — LEGACY schema snapshot (partial; do not extend)
 -- =============================================================================
--- ONE file you can paste into the Supabase SQL editor and run any time to bring
--- a database up to date. Every statement is safe to run repeatedly: it only
--- creates what is missing and never errors on things that already exist.
+-- This file is NOT the way schema reaches a database and does NOT bring one up
+-- to date: it predates entire features (Daily Quests, Giveaways) and will not
+-- be extended. It is kept only as a reference for the early schema.
 --
--- HOW TO USE
---   1. Supabase dashboard -> SQL Editor -> New query
---   2. Paste this whole file, Run.
---   3. Re-run after any deploy; it is a no-op if nothing changed.
---
--- HOW TO MAINTAIN
---   When a new schema change is needed, add it at the BOTTOM under a new dated
---   section, written idempotently (IF NOT EXISTS / DROP ... IF EXISTS + CREATE).
---   Keep the authoritative per-change files in supabase/migrations/ too.
+-- The single authoritative path for all schema changes is
+-- supabase/migrations/ applied with `npx supabase db push`.
+-- See docs/adr/0001-migrations-are-schema-authority.md.
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -156,42 +150,6 @@ DROP TRIGGER IF EXISTS live_events_updated_at ON public.live_events;
 CREATE TRIGGER live_events_updated_at
   BEFORE UPDATE ON public.live_events
   FOR EACH ROW EXECUTE FUNCTION public.update_trades_updated_at();
-
--- =============================================================================
--- 2026-07  Daily quests: automated verification
--- =============================================================================
--- Adds proof_mode = 'auto_check' plus the rule config column. Guarded so it is
--- a no-op when the daily_quests table is not present yet.
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM information_schema.tables
-             WHERE table_schema = 'public' AND table_name = 'daily_quests') THEN
-    ALTER TABLE public.daily_quests DROP CONSTRAINT IF EXISTS daily_quests_proof_mode_check;
-    ALTER TABLE public.daily_quests
-      ADD CONSTRAINT daily_quests_proof_mode_check
-      CHECK (proof_mode IN ('instant', 'manual_review', 'auto_check'));
-    ALTER TABLE public.daily_quests
-      ADD COLUMN IF NOT EXISTS auto_check_config jsonb NOT NULL DEFAULT '{}'::jsonb;
-  END IF;
-END $$;
-
--- =============================================================================
--- 2026-07  Daily quests: categories/icons + limited-supply caps
--- =============================================================================
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM information_schema.tables
-             WHERE table_schema = 'public' AND table_name = 'daily_quests') THEN
-    ALTER TABLE public.daily_quests
-      ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT '',
-      ADD COLUMN IF NOT EXISTS icon text NOT NULL DEFAULT '',
-      ADD COLUMN IF NOT EXISTS max_completions integer;
-    ALTER TABLE public.daily_quests DROP CONSTRAINT IF EXISTS daily_quests_max_completions_check;
-    ALTER TABLE public.daily_quests
-      ADD CONSTRAINT daily_quests_max_completions_check
-      CHECK (max_completions IS NULL OR max_completions > 0);
-  END IF;
-END $$;
 
 -- =============================================================================
 -- Add new dated sections below this line.

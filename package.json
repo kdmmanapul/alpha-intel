@@ -10,6 +10,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:daily-quest": "tsx --test tests/dailyQuest.test.mjs",
+    "test:daily-quest:money": "tsx --test tests/dailyQuestMoneyPaths.test.mjs",
+    "test:giveaway:draws": "tsx --test tests/giveawayDrawPaths.test.mjs",
     "test:security": "tsx --test tests/*.test.mjs",
     "test:security:live": "node scripts/audit-app-security.mjs",
     "test:native:links": "node scripts/audit-native-links.mjs",

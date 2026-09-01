@@ -109,6 +109,8 @@ export async function getQuestUserDirectory(
           user.user_metadata?.full_name ||
           null,
         email: user.email || null,
+        avatar_url:
+          user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
       });
     }
     if (data.users.length < 1000) break;
@@ -135,6 +137,3 @@ export function isQuestOpen(
   );
 }
 
-export function maskMember(userId: string) {
-  return `Member ****${userId.replaceAll("-", "").slice(-4).toUpperCase()}`;
-}
