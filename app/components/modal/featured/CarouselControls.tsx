@@ -1,5 +1,7 @@
 'use client';
 
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { COMPACT_VISIBLE_DOTS, DEFAULT_VISIBLE_DOTS } from '@/lib/utils/carousel';
 import EllipsisDots from './EllipsisDots';
 
 interface CarouselControlsProps {
@@ -20,6 +22,10 @@ export default function CarouselControls({
   onNext,
   onSelect,
 }: CarouselControlsProps) {
+  // Matches Tailwind's `sm` breakpoint, where the button labels appear.
+  const isWide = useMediaQuery('(min-width: 640px)');
+  const visibleDots = isWide ? DEFAULT_VISIBLE_DOTS : COMPACT_VISIBLE_DOTS;
+
   return (
     <div className="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-white/10 font-space-grotesk">
       <button type="button" onClick={onPrevious} className={BUTTON_CLASS} aria-label="Previous article">
@@ -30,7 +36,7 @@ export default function CarouselControls({
       </button>
 
       <div className="flex flex-col items-center gap-1 min-w-0">
-        <EllipsisDots index={index} total={total} onSelect={onSelect} />
+        <EllipsisDots index={index} total={total} visible={visibleDots} onSelect={onSelect} />
         <span
           className="text-[11px] text-gray-500 tabular-nums tracking-[0.04em]"
           aria-live="polite"

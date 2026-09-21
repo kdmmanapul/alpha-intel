@@ -18,7 +18,9 @@ export function neighbourIndexes(index: number, length: number): number[] {
 
 export type DotSize = "active" | "md" | "sm" | "xs" | "hidden";
 
-export const DEFAULT_VISIBLE_DOTS = 7;
+export const DEFAULT_VISIBLE_DOTS = 11;
+/** Fewer dots on phones so the row fits between the Previous/Next buttons. */
+export const COMPACT_VISIBLE_DOTS = 7;
 export const DOT_GAP_PX = 6;
 /** Rendered width of each dot size; the dots are drawn from these values. */
 export const DOT_WIDTH_PX: Record<DotSize, number> = {

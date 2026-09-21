@@ -12,6 +12,7 @@ import {
 interface EllipsisDotsProps {
   index: number;
   total: number;
+  visible: number;
   onSelect: (index: number) => void;
 }
 
@@ -29,8 +30,8 @@ const LOOK_CLASS: Record<DotSize, string> = {
 const SLIDE_TRANSITION = { duration: 0.35, ease: ANIMATION_EASING };
 const DOT_TRANSITION = { duration: 0.3, ease: ANIMATION_EASING };
 
-export default function EllipsisDots({ index, total, onSelect }: EllipsisDotsProps) {
-  const { sizes, offset, viewportWidth } = buildDotWindow(index, total);
+export default function EllipsisDots({ index, total, visible, onSelect }: EllipsisDotsProps) {
+  const { sizes, offset, viewportWidth } = buildDotWindow(index, total, visible);
 
   return (
     <motion.div
