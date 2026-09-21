@@ -35,6 +35,21 @@ export interface GiveawayTaskSubmission {
   task?: GiveawayTask;
 }
 
+export type SocialPlatform = "facebook" | "instagram";
+export type EngagementKind = "comment" | "tagged_repost";
+
+/** An optional engagement that mints an extra Raffle Ticket. */
+export interface GiveawayBonusAction {
+  id: string;
+  giveaway_id: string;
+  title: string;
+  social_platform: SocialPlatform;
+  target_post_id: string;
+  target_post_url: string | null;
+  engagement_kind: EngagementKind;
+  sort_order: number;
+}
+
 export interface GiveawayEntry {
   id: string;
   giveaway_id: string;
@@ -94,6 +109,11 @@ export interface GiveawayDetail extends Giveaway {
   eligible_count?: number;
   current_entry: GiveawayEntry | null;
   is_locked?: boolean;
+  bonus_actions: GiveawayBonusAction[];
+  /** Raffle Tickets the signed-in member holds in this giveaway. */
+  my_ticket_count: number;
+  /** Bonus Actions the member has already been credited for. */
+  my_bonus_action_ids: string[];
 }
 
 export interface GiveawayFormData {
@@ -110,6 +130,7 @@ export interface GiveawayFormData {
   ends_at: string;
   prizes: Array<Pick<GiveawayPrize, "title" | "description" | "quantity" | "sort_order"> & { id?: string }>;
   tasks: Array<Pick<GiveawayTask, "title" | "instructions" | "action_url" | "proof_label" | "requires_review" | "sort_order"> & { id?: string }>;
+  bonus_actions?: Array<Pick<GiveawayBonusAction, "title" | "social_platform" | "target_post_id" | "target_post_url" | "engagement_kind" | "sort_order"> & { id?: string }>;
 }
 
 export function getGiveawayPhase(giveaway: Pick<Giveaway, "status" | "starts_at" | "ends_at">): GiveawayPhase {

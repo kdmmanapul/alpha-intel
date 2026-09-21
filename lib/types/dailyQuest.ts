@@ -1,6 +1,15 @@
-export type QuestType = "daily" | "one_time";
+// "engagement" quests reset once per Target Post rather than per day or once ever.
+export type QuestType = "daily" | "one_time" | "engagement";
 export type QuestEligibility = "signed_in" | "verified_discord";
-export type QuestProofMode = "instant" | "manual_review" | "auto_check";
+// "social_verified" is confirmed by Facebook/Instagram webhooks; see docs/adr/0003.
+export type QuestProofMode =
+  | "instant"
+  | "manual_review"
+  | "auto_check"
+  | "social_verified";
+
+export type SocialPlatform = "facebook" | "instagram";
+export type EngagementKind = "comment" | "tagged_repost";
 export type QuestProofType = "text" | "url";
 
 export interface AutoCheckConfig {
@@ -34,6 +43,12 @@ export interface DailyQuest {
   category: string;
   icon: string;
   max_completions: number | null;
+  social_platform?: SocialPlatform | null;
+  target_post_id?: string | null;
+  target_post_url?: string | null;
+  engagement_kind?: EngagementKind | null;
+  /** False when a social_verified quest needs the member to link an account first. */
+  social_link_ready?: boolean;
   status: QuestStatus;
   starts_at: string | null;
   ends_at: string | null;
@@ -153,6 +168,9 @@ export interface QuestDashboard {
   occurrence_date: string;
   quests: DailyQuest[];
   bonus_quests: DailyQuest[];
+  engagement_quests: DailyQuest[];
+  /** Raffle Tickets held in giveaways that are still open. */
+  ticket_count: number;
   account: PointAccount | null;
   streak: MemberStreak | null;
   milestones: StreakMilestone[];
@@ -179,4 +197,8 @@ export interface QuestFormData {
   starts_at?: string | null;
   ends_at?: string | null;
   sort_order: number;
+  social_platform?: SocialPlatform | null;
+  target_post_id?: string | null;
+  target_post_url?: string | null;
+  engagement_kind?: EngagementKind | null;
 }

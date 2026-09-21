@@ -625,3 +625,165 @@ html[data-native="true"] body:has(input:focus, textarea:focus, select:focus) .na
 .native-menu-login:active {
   background: #8edc00;
 }
+
+/* ============================================================================
+   ORDER TICKET
+   The quests and giveaways surfaces. Lime and near-black remain the brand, but
+   demoted from wash to signal: the personality comes from card stock, condensed
+   type and the perforation, not from neon on black.
+   ============================================================================ */
+
+:root {
+  /* Card stock, warmed slightly off pure black so a stub reads as paper. */
+  --ticket-stock: #14170F;
+  --ticket-stock-raised: #1B1F16;
+  --ticket-stock-sunken: #0D0F0A;
+  --ticket-edge: rgba(162, 254, 0, 0.16);
+  --ticket-edge-strong: rgba(162, 254, 0, 0.42);
+  --ticket-rule: rgba(255, 255, 255, 0.09);
+
+  --ticket-ink: #F2F5EC;
+  --ticket-ink-soft: #A7AE9B;
+  --ticket-ink-faint: #6B7263;
+
+  /* Lime appears on earned value and nothing else. */
+  --ticket-value: #A2FE00;
+  --ticket-value-dim: rgba(162, 254, 0, 0.1);
+  --ticket-void: #F87171;
+
+  --ticket-radius: 10px;
+  --ticket-notch: 11px;
+  /* Fixed, so the counterfoil never resizes when the webfont swaps in. */
+  --ticket-counterfoil: 76px;
+}
+
+.ticket-display {
+  font-family: var(--font-display), "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+.ticket-body {
+  font-family: var(--font-body), "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+.ticket-data {
+  font-family: var(--font-data), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Two label registers, so hierarchy comes from typeface rather than from
+   tracking every small thing into oblivion.
+
+   The eyebrow marks a section and nothing else — used sparingly, and at
+   restrained tracking so it stays readable at 10px. */
+.ticket-eyebrow {
+  font-family: var(--font-data), "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ticket-ink-faint);
+}
+
+/* The workhorse label: condensed, sentence case, compact enough to sit under a
+   number without being longer than it. */
+.ticket-label {
+  font-family: var(--font-display), "Barlow Condensed", ui-sans-serif, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--ticket-ink-faint);
+}
+
+/* ---- The stub itself -------------------------------------------------------
+   A stub is one card split by a perforation into a face (what to do) and a
+   counterfoil (what it pays). The notches are punched out of both edges with
+   radial gradients so the tear line reads as physical.                        */
+
+.ticket-stub {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr var(--ticket-counterfoil);
+  background: var(--ticket-stock);
+  border: 1px solid var(--ticket-rule);
+  border-radius: var(--ticket-radius);
+  isolation: isolate;
+  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.ticket-stub[data-state="earned"] {
+  border-color: var(--ticket-edge-strong);
+  background: linear-gradient(180deg, var(--ticket-stock-raised), var(--ticket-stock));
+}
+.ticket-stub[data-state="locked"] { opacity: 0.55; }
+.ticket-stub[data-state="void"] { border-color: rgba(248, 113, 113, 0.35); }
+
+@media (hover: hover) {
+  .ticket-stub[data-actionable="true"]:hover {
+    border-color: var(--ticket-edge);
+    background: var(--ticket-stock-raised);
+  }
+}
+
+/* The counterfoil: the torn-off half carrying the value. */
+.ticket-counterfoil {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 14px 8px;
+  text-align: center;
+  background: #0A0C07;
+  box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.5);
+  border-radius: 0 var(--ticket-radius) var(--ticket-radius) 0;
+}
+
+/* The perforation. Notches are punched from the card's own background so the
+   cut-out reads as a hole rather than a painted circle. */
+.ticket-perforation {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  background-image: linear-gradient(
+    to bottom,
+    var(--ticket-rule) 0 6px,
+    transparent 6px 12px
+  );
+  background-size: 1px 12px;
+}
+.ticket-perforation::before,
+.ticket-perforation::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--ticket-notch) / -2);
+  width: var(--ticket-notch);
+  height: var(--ticket-notch);
+  border-radius: 50%;
+  background: var(--color-bg-base);
+}
+.ticket-perforation::before { top: calc(var(--ticket-notch) / -2); }
+.ticket-perforation::after { bottom: calc(var(--ticket-notch) / -2); }
+
+/* Reduced motion: the tear still happens, it just does not fly. */
+@media (prefers-reduced-motion: reduce) {
+  .ticket-stub,
+  .ticket-stub * {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
+
+/* Admin form controls. A native select paints its own arrow hard against the
+   border, so we suppress it and draw one with room to breathe. */
+.admin-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23A7AE9B' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 11px 7px;
+  padding-right: 34px;
+}
+.admin-select::-ms-expand { display: none; }

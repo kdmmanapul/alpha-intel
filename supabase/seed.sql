@@ -160,11 +160,18 @@ VALUES ('f0f0f0f0-0000-4000-8000-0000000000ad', 'authenticated', 'authenticated'
 ON CONFLICT (id) DO NOTHING;
 
 -- Daily Quests: one Instant, one Reviewed, plus a Bonus (one-shot) quest.
-INSERT INTO public.daily_quests (id, title, description, instructions, action_url, points, quest_type, eligibility, proof_mode, proof_type, proof_label, status, starts_at, ends_at, sort_order)
+-- Raids. Proof mode follows what a member can actually produce on a phone:
+--   * a repost is a post, so it has a copyable link  -> auto_check on the link
+--   * a comment has no shareable permalink in the Instagram or Facebook mobile
+--     apps, so it cannot be link-verified at all     -> honour, pending the Meta
+--     webhook, which is the only thing that can confirm a comment. See ADR 0003.
+INSERT INTO public.daily_quests (id, title, description, instructions, action_url, points, quest_type, eligibility, proof_mode, proof_type, proof_label, auto_check_config, category, icon, status, starts_at, ends_at, sort_order)
 VALUES
-  ('a1a1a1a1-0001-4000-8000-000000000001', 'Check today''s market brief', 'Read the daily Alpha Intel brief.', 'Open the latest article and skim the highlights.', NULL, 10, 'daily', 'verified_discord', 'instant', NULL, NULL, 'published', NULL, NULL, 0),
-  ('a1a1a1a1-0002-4000-8000-000000000002', 'Share the daily post', 'Repost today''s update and drop the link.', 'Share on your feed, paste the public URL as proof.', 'https://www.facebook.com/', 25, 'daily', 'verified_discord', 'manual_review', 'url', 'Public post URL', 'published', NULL, NULL, 1),
-  ('a1a1a1a1-0003-4000-8000-000000000003', 'Join the community voice call', 'One-time bonus for attending a live session.', 'Attend any scheduled call this month.', NULL, 50, 'one_time', 'verified_discord', 'instant', NULL, NULL, 'published', now() - interval '7 days', now() + interval '30 days', 2)
+  ('a1a1a1a1-0001-4000-8000-000000000001', 'Like today''s Instagram post', 'Tap like on our latest post.', 'Open the post, hit like, then come back and claim.', 'https://www.instagram.com/', 5, 'daily', 'verified_discord', 'instant', NULL, NULL, '{}'::jsonb, 'Instagram', '❤️', 'published', NULL, NULL, 0),
+  ('a1a1a1a1-0002-4000-8000-000000000002', 'Comment on today''s Instagram post', 'Leave a real comment on our latest post.', 'Instagram has no link to a comment, so this one runs on trust — we spot-check.', 'https://www.instagram.com/', 15, 'daily', 'verified_discord', 'instant', NULL, NULL, '{}'::jsonb, 'Instagram', '💬', 'published', NULL, NULL, 1),
+  ('a1a1a1a1-0003-4000-8000-000000000003', 'Comment on our Facebook post', 'Add a comment to today''s Facebook post.', 'Same as Instagram — no comment link on mobile, so we spot-check.', 'https://www.facebook.com/', 15, 'daily', 'verified_discord', 'instant', NULL, NULL, '{}'::jsonb, 'Facebook', '💬', 'published', NULL, NULL, 2),
+  ('a1a1a1a1-0004-4000-8000-000000000004', 'Repost our X post', 'Repost today''s update on X.', 'Repost, open your repost, then Share → Copy link and paste it here.', 'https://x.com/', 25, 'daily', 'verified_discord', 'auto_check', 'url', 'Link to your repost', '{"hosts": ["x.com", "twitter.com"]}'::jsonb, 'X', '🔁', 'published', NULL, NULL, 3),
+  ('a1a1a1a1-0005-4000-8000-000000000005', 'Repost and tag us on Instagram', 'Share our post to your feed and tag @alphaintel in the caption.', 'A repost is a post, so it has a link: open yours, Share → Copy link, paste it here.', 'https://www.instagram.com/', 50, 'one_time', 'verified_discord', 'auto_check', 'url', 'Link to your repost', '{"hosts": ["instagram.com"]}'::jsonb, 'Instagram', '📣', 'published', now() - interval '7 days', now() + interval '30 days', 4)
 ON CONFLICT (id) DO NOTHING;
 
 -- A redeemable reward with limited stock.

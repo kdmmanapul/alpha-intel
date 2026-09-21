@@ -16,7 +16,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   ]);
   if (!current) return NextResponse.json({ error: "Quest not found" }, { status: 404 });
   const data = parsed.data;
-  const collectsProof = data.proof_mode !== "instant";
+  // Socially verified quests collect no member proof: the platform confirms
+  // the action instead, so proof_type/label stay null alongside instant.
+  const isSocial = data.proof_mode === "social_verified";
+  const collectsProof = !["instant", "social_verified"].includes(data.proof_mode);
   const lockedChange = current.points !== data.points || current.quest_type !== data.quest_type || current.eligibility !== data.eligibility
     || current.proof_mode !== data.proof_mode || current.proof_type !== (collectsProof ? data.proof_type ?? null : null)
     || current.proof_label !== (collectsProof ? data.proof_label ?? null : null)
@@ -34,6 +37,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     auto_check_config: data.proof_mode === "auto_check" ? data.auto_check_config : {},
     category: data.category, icon: data.icon, max_completions: data.max_completions ?? null,
     status: data.status, starts_at: data.quest_type === "one_time" ? data.starts_at : null,
+    social_platform: isSocial ? data.social_platform ?? null : null,
+    target_post_id: isSocial ? data.target_post_id ?? null : null,
+    target_post_url: isSocial ? data.target_post_url || null : null,
+    engagement_kind: isSocial ? data.engagement_kind ?? null : null,
     ends_at: data.quest_type === "one_time" ? data.ends_at : null, sort_order: data.sort_order, updated_at: new Date().toISOString(),
   }).eq("id", id).select().single();
   if (error) {

@@ -45,9 +45,9 @@ export const questFormSchema = z
     instructions: z.string().trim().max(3000).default(""),
     action_url: optionalUrl,
     points: z.coerce.number().int().min(1).max(100000),
-    quest_type: z.enum(["daily", "one_time"]),
+    quest_type: z.enum(["daily", "one_time", "engagement"]),
     eligibility: z.enum(["signed_in", "verified_discord"]),
-    proof_mode: z.enum(["instant", "manual_review", "auto_check"]),
+    proof_mode: z.enum(["instant", "manual_review", "auto_check", "social_verified"]),
     proof_type: z.enum(["text", "url"]).nullable().optional(),
     proof_label: z.string().trim().max(120).nullable().optional(),
     auto_check_config: autoCheckConfigSchema.optional().default({
@@ -68,11 +68,16 @@ export const questFormSchema = z
     starts_at: z.string().datetime().nullable().optional(),
     ends_at: z.string().datetime().nullable().optional(),
     sort_order: z.coerce.number().int().min(0).max(10000),
+    social_platform: z.enum(["facebook", "instagram"]).nullable().optional(),
+    target_post_id: z.string().trim().max(200).nullable().optional(),
+    target_post_url: optionalUrl,
+    engagement_kind: z.enum(["comment", "tagged_repost"]).nullable().optional(),
   })
   .superRefine((data, context) => {
-    // Both reviewed and auto-checked quests collect a proof from the member.
+    // Reviewed and auto-checked quests collect a proof from the member. Socially
+    // verified ones never do — the platform confirms the action instead.
     if (
-      data.proof_mode !== "instant" &&
+      !["instant", "social_verified"].includes(data.proof_mode) &&
       (!data.proof_type || !data.proof_label)
     ) {
       context.addIssue({
@@ -90,6 +95,28 @@ export const questFormSchema = z
         message: "Auto-checked quests need at least one rule (allowed host, required text, or accepted answer)",
         path: ["auto_check_config"],
       });
+    }
+    if (data.proof_mode === "social_verified") {
+      if (!data.social_platform || !data.engagement_kind || !data.target_post_id) {
+        context.addIssue({
+          code: "custom",
+          message:
+            "Socially verified quests need a platform, an action and a target post",
+          path: ["target_post_id"],
+        });
+      }
+      // Only Instagram reports caption mentions, so a tagged repost cannot be
+      // verified on Facebook. See docs/adr/0003.
+      if (
+        data.engagement_kind === "tagged_repost" &&
+        data.social_platform !== "instagram"
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "Tagged reposts can only be verified on Instagram",
+          path: ["engagement_kind"],
+        });
+      }
     }
     if (
       data.quest_type === "one_time" &&

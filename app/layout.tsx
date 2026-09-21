@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import {
+  Geist,
+  Geist_Mono,
+  Space_Grotesk,
+  Barlow_Condensed,
+  Manrope,
+  IBM_Plex_Mono,
+} from "next/font/google";
 import "./globals.css";
 import LayoutWrapper from "./components/LayoutWrapper";
 import { ModalProvider } from "./components/modal/ModalProvider";
@@ -25,6 +32,28 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
   subsets: ["latin"],
   weight: ["400", "500", "700"],
+});
+
+// Order Ticket type system, used by the quests and giveaways surfaces.
+// Condensed display is the vernacular of real admission tickets, and it holds up
+// on a 375px phone where an expanded face would break.
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+const manrope = Manrope({
+  variable: "--font-body",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+// Tabular numerals so points, ticket counts and ranks stay aligned as they tick.
+const ibmPlexMono = IBM_Plex_Mono({
+  variable: "--font-data",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const viewport: Viewport = {
@@ -76,7 +105,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} antialiased`}>
+        className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${barlowCondensed.variable} ${manrope.variable} ${ibmPlexMono.variable} antialiased`}>
         <NativeRuntimeProvider>
           <QueryProvider>
             <AuthProvider>

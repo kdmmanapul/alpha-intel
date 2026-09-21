@@ -15,6 +15,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import TargetPostPicker from "@/app/components/admin/meta/TargetPostPicker";
 import type {
   DailyQuest,
   PointTransaction,
@@ -64,6 +65,10 @@ const emptyQuest: QuestFormData = {
   starts_at: null,
   ends_at: null,
   sort_order: 0,
+  social_platform: null,
+  target_post_id: null,
+  target_post_url: null,
+  engagement_kind: null,
 };
 const emptyReward = {
   title: "",
@@ -76,8 +81,9 @@ const emptyReward = {
   sort_order: 0,
 };
 const fieldClass =
-  "h-10 w-full rounded-md border border-white/10 bg-[#141614] px-3 text-sm text-white outline-none focus:border-[#A2FE00]/50 disabled:opacity-50";
-const areaClass = `${fieldClass} min-h-24 py-2`;
+  "ticket-body h-10 w-full rounded-[6px] border border-[var(--ticket-rule)] bg-[var(--ticket-stock-sunken)] px-3 text-[13px] text-[var(--ticket-ink)] outline-none transition-colors placeholder:text-[var(--ticket-ink-faint)] focus:border-[var(--ticket-edge-strong)] disabled:opacity-50";
+const selectClass = `${fieldClass} admin-select`;
+const areaClass = `${fieldClass} min-h-24 py-2.5 leading-relaxed`;
 
 async function fetchJson(url: string) {
   const response = await fetch(url, { cache: "no-store" });
@@ -226,6 +232,24 @@ export default function AdminDailyQuestsPage() {
                 answers: questForm.auto_check_config?.answers ?? [],
               }
             : { hosts: [], contains: "", answers: [] },
+        // Only a socially verified quest carries a Target Post; clearing these
+        // otherwise stops a stale post id following a quest that changed mode.
+        social_platform:
+          questForm.proof_mode === "social_verified"
+            ? questForm.social_platform
+            : null,
+        target_post_id:
+          questForm.proof_mode === "social_verified"
+            ? questForm.target_post_id
+            : null,
+        target_post_url:
+          questForm.proof_mode === "social_verified"
+            ? questForm.target_post_url || null
+            : null,
+        engagement_kind:
+          questForm.proof_mode === "social_verified"
+            ? questForm.engagement_kind
+            : null,
         starts_at:
           questForm.quest_type === "one_time" && questForm.starts_at
             ? new Date(questForm.starts_at).toISOString()
@@ -275,6 +299,10 @@ export default function AdminDailyQuestsPage() {
       starts_at: toLocalDateTimeInput(quest.starts_at),
       ends_at: toLocalDateTimeInput(quest.ends_at),
       sort_order: quest.sort_order,
+      social_platform: quest.social_platform ?? null,
+      target_post_id: quest.target_post_id ?? null,
+      target_post_url: quest.target_post_url ?? null,
+      engagement_kind: quest.engagement_kind ?? null,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -433,14 +461,14 @@ export default function AdminDailyQuestsPage() {
     (item) => filter === "all" || item.status === filter,
   );
   if (authLoading)
-    return <div className="min-h-screen animate-pulse bg-[#141614]" />;
+    return <div className="min-h-screen animate-pulse bg-[var(--color-bg-base)]" />;
   if (!isAdmin)
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#141614] px-5 text-center text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg-base)] px-5 text-center text-[var(--ticket-ink)]">
         <div>
-          <FiShield className="mx-auto mb-4 text-4xl text-[#6B7280]" />
-          <h1 className="text-2xl font-bold">Admin access required</h1>
-          <p className="mt-2 text-sm text-[#9CA3AF]">
+          <FiShield className="mx-auto mb-4 text-4xl text-[var(--ticket-ink-faint)]" />
+          <h1 className="ticket-display text-[26px] font-semibold">Admin access required</h1>
+          <p className="mt-2 text-sm text-[var(--ticket-ink-soft)]">
             Sign in with an administrator account to manage Daily Quest.
           </p>
         </div>
@@ -448,21 +476,21 @@ export default function AdminDailyQuestsPage() {
     );
 
   return (
-    <main className="min-h-screen bg-[#141614] px-4 py-7 text-white sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[var(--color-bg-base)] px-4 py-7 text-[var(--ticket-ink)] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1320px]">
-        <header className="mb-6 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-6 flex flex-col gap-4 border-b border-[var(--ticket-rule)] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[#A2FE00]">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[var(--ticket-value)]">
               Admin rewards
             </p>
-            <h1 className="text-3xl font-bold">Daily Quest</h1>
-            <p className="mt-2 text-sm text-[#9CA3AF]">
+            <h1 className="ticket-display text-[34px] font-bold">Daily Quest</h1>
+            <p className="mt-2 text-sm text-[var(--ticket-ink-soft)]">
               Operate quests, proof review, points, rewards, and fulfillment.
             </p>
           </div>
           <button
             onClick={() => void load()}
-            className="flex h-10 items-center justify-center gap-2 rounded-md border border-white/10 px-4 text-sm"
+            className="flex h-10 items-center justify-center gap-2 rounded-md border border-[var(--ticket-rule)] px-4 text-sm"
           >
             <FiRefreshCw /> Refresh
           </button>
@@ -475,52 +503,43 @@ export default function AdminDailyQuestsPage() {
             </button>
           </div>
         )}
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* One ledger strip rather than five cards in five arbitrary colours.
+            Colour here means "this needs you" — a non-zero queue — and nothing else. */}
+        <div className="mb-6 grid grid-cols-2 divide-x divide-y divide-[var(--ticket-rule)] overflow-hidden rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0">
           {[
-            {
-              label: "Quests",
-              value: quests.length,
-              icon: FiAward,
-              tone: "text-[#A2FE00]",
-            },
+            { label: "Quests", value: quests.length, actionable: false },
             {
               label: "Pending proof",
-              value: submissions.filter((x) => x.status === "pending_review")
-                .length,
-              icon: FiShield,
-              tone: "text-[#FBBF24]",
+              value: submissions.filter((x) => x.status === "pending_review").length,
+              actionable: true,
             },
-            {
-              label: "Rewards",
-              value: rewards.length,
-              icon: FiGift,
-              tone: "text-[#60A5FA]",
-            },
+            { label: "Rewards", value: rewards.length, actionable: false },
             {
               label: "Redemptions",
               value: redemptions.filter((x) => x.status === "pending").length,
-              icon: FiStar,
-              tone: "text-[#C084FC]",
+              actionable: true,
             },
-            {
-              label: "Point members",
-              value: members.length,
-              icon: FiUsers,
-              tone: "text-[#F472B6]",
-            },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-lg border border-white/10 bg-[#1A1C1A] p-4 transition-colors hover:border-[#A2FE00]/30"
-            >
-              <stat.icon className={`mb-3 ${stat.tone}`} />
-              <p className="text-2xl font-bold">{stat.value}</p>
-              <p className="mt-1 text-xs text-[#9CA3AF]">{stat.label}</p>
-            </div>
-          ))}
+            { label: "Point members", value: members.length, actionable: false },
+          ].map((stat) => {
+            const needsAttention = stat.actionable && stat.value > 0;
+            return (
+              <div key={stat.label} className="px-4 py-3.5">
+                <p
+                  className={`ticket-data text-[22px] font-semibold leading-none ${
+                    needsAttention
+                      ? "text-[#FBBF24]"
+                      : "text-[var(--ticket-ink)]"
+                  }`}
+                >
+                  {stat.value}
+                </p>
+                <p className="ticket-eyebrow mt-2 truncate">{stat.label}</p>
+              </div>
+            );
+          })}
         </div>
         <div className="mb-6 overflow-x-auto">
-          <div className="flex min-w-max gap-1 rounded-md border border-white/10 bg-black/20 p-1">
+          <div className="flex min-w-max gap-6 border-b border-[var(--ticket-rule)]">
             {(
               [
                 "quests",
@@ -536,10 +555,10 @@ export default function AdminDailyQuestsPage() {
                   setTab(item);
                   setFilter("all");
                 }}
-                className={`h-10 rounded px-4 text-sm font-medium capitalize transition-colors ${
+                className={`-mb-px h-10 border-b-2 px-0.5 text-[13px] font-medium capitalize transition-colors ${
                   tab === item
-                    ? "bg-[#A2FE00] text-[#090B09]"
-                    : "text-[#9CA3AF] hover:text-white"
+                    ? "border-[var(--ticket-value)] text-[var(--ticket-value)]"
+                    : "border-transparent text-[var(--ticket-ink-faint)] hover:text-[var(--ticket-ink)]"
                 }`}
               >
                 {item}
@@ -593,7 +612,7 @@ export default function AdminDailyQuestsPage() {
                 setSearch={setSearch}
                 filters={["all", "draft", "published", "archived"]}
               />
-              <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+              <div className="divide-y divide-[var(--ticket-rule)] overflow-hidden rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)]">
                 {visibleQuests.length ? (
                   visibleQuests.map((quest) => (
                     <div
@@ -604,16 +623,16 @@ export default function AdminDailyQuestsPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-semibold">{quest.title}</h2>
                           {quest.locked && (
-                            <FiShield className="text-xs text-[#6B7280]" />
+                            <FiShield className="text-xs text-[var(--ticket-ink-faint)]" />
                           )}
                         </div>
-                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                        <p className="mt-1 text-xs text-[var(--ticket-ink-soft)]">
                           {quest.points} points /{" "}
                           {quest.quest_type.replace("_", " ")} /{" "}
                           {quest.submission_count} submissions
                         </p>
                       </div>
-                      <span className="text-xs capitalize text-[#A2FE00]">
+                      <span className="text-xs capitalize text-[var(--ticket-value)]">
                         {quest.status}
                       </span>
                       <span className="text-xs text-[#FBBF24]">
@@ -621,7 +640,7 @@ export default function AdminDailyQuestsPage() {
                       </span>
                       <button
                         onClick={() => editQuest(quest)}
-                        className="text-[#9CA3AF]"
+                        className="text-[var(--ticket-ink-soft)]"
                         aria-label="Edit quest"
                       >
                         <FiEdit2 />
@@ -650,18 +669,18 @@ export default function AdminDailyQuestsPage() {
                 visibleReviews.map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+                    className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-5"
                   >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div>
                         <h2 className="font-semibold">{item.quest?.title}</h2>
-                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                        <p className="mt-1 text-xs text-[var(--ticket-ink-soft)]">
                           {item.member?.display_name ||
                             `Member ${item.user_id.slice(0, 8)}`}{" "}
                           / {item.occurrence_date}
                         </p>
                         {(item.member?.discord_name || item.member?.email) && (
-                          <p className="mt-1 text-xs text-[#6B7280]">
+                          <p className="mt-1 text-xs text-[var(--ticket-ink-faint)]">
                             {item.member.discord_name || item.member.email}
                           </p>
                         )}
@@ -670,7 +689,7 @@ export default function AdminDailyQuestsPage() {
                         {item.status.replace("_", " ")}
                       </span>
                     </div>
-                    <p className="break-all rounded-md bg-black/20 p-3 text-sm leading-6 text-[#D1D5DB]">
+                    <p className="break-all rounded-md bg-black/20 p-3 text-sm leading-6 text-[var(--ticket-ink-soft)]">
                       {item.proof_text || "Self-confirmed"}
                     </p>
                     {item.rejection_reason && (
@@ -683,7 +702,7 @@ export default function AdminDailyQuestsPage() {
                         <button
                           disabled={busy === item.id}
                           onClick={() => void review(item, "accepted")}
-                          className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-[#A2FE00]/10 text-sm font-semibold text-[#A2FE00]"
+                          className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-[var(--ticket-value-dim)] text-sm font-semibold text-[var(--ticket-value)]"
                         >
                           <FiCheck /> Approve
                         </button>
@@ -726,12 +745,12 @@ export default function AdminDailyQuestsPage() {
                   rewards.map((reward) => (
                     <article
                       key={reward.id}
-                      className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+                      className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-5"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h2 className="font-semibold">{reward.title}</h2>
-                          <p className="mt-1 text-xs text-[#9CA3AF]">
+                          <p className="mt-1 text-xs text-[var(--ticket-ink-soft)]">
                             {reward.point_cost} points /{" "}
                             {reward.stock_quantity === null
                               ? "unlimited"
@@ -740,15 +759,15 @@ export default function AdminDailyQuestsPage() {
                         </div>
                         <button
                           onClick={() => editReward(reward)}
-                          className="text-[#9CA3AF]"
+                          className="text-[var(--ticket-ink-soft)]"
                         >
                           <FiEdit2 />
                         </button>
                       </div>
-                      <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#D1D5DB]">
+                      <p className="mt-3 line-clamp-3 text-sm leading-6 text-[var(--ticket-ink-soft)]">
                         {reward.description}
                       </p>
-                      <span className="mt-4 inline-block text-xs capitalize text-[#A2FE00]">
+                      <span className="mt-4 inline-block text-xs capitalize text-[var(--ticket-value)]">
                         {reward.status}
                       </span>
                     </article>
@@ -777,7 +796,7 @@ export default function AdminDailyQuestsPage() {
               ]}
               hideSearch
             />
-            <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+            <div className="divide-y divide-[var(--ticket-rule)] overflow-hidden rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)]">
               {redemptions.filter(
                 (x) => filter === "all" || x.status === filter,
               ).length ? (
@@ -790,19 +809,19 @@ export default function AdminDailyQuestsPage() {
                     >
                       <div>
                         <h2 className="font-semibold">{item.reward?.title}</h2>
-                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                        <p className="mt-1 text-xs text-[var(--ticket-ink-soft)]">
                           {item.member?.display_name ||
                             `Member ${item.user_id.slice(0, 8)}`}{" "}
                           / {item.point_cost} points /{" "}
                           {new Date(item.requested_at).toLocaleString()}
                         </p>
                         {(item.member?.discord_name || item.member?.email) && (
-                          <p className="mt-1 text-xs text-[#6B7280]">
+                          <p className="mt-1 text-xs text-[var(--ticket-ink-faint)]">
                             {item.member.discord_name || item.member.email}
                           </p>
                         )}
                         {item.member_note && (
-                          <p className="mt-2 text-xs text-[#D1D5DB]">
+                          <p className="mt-2 text-xs text-[var(--ticket-ink-soft)]">
                             {item.member_note}
                           </p>
                         )}
@@ -865,11 +884,11 @@ export default function AdminDailyQuestsPage() {
             <section>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-lg font-bold">Member balances</h2>
-                <span className="text-xs text-[#9CA3AF]">
+                <span className="text-xs text-[var(--ticket-ink-soft)]">
                   Manual changes require a reason
                 </span>
               </div>
-              <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+              <div className="divide-y divide-[var(--ticket-rule)] overflow-hidden rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)]">
                 {members.length ? (
                   members.map((member, index) => (
                     <div
@@ -881,19 +900,19 @@ export default function AdminDailyQuestsPage() {
                           {member.profile?.display_name ||
                             `Member ${member.user_id.slice(0, 8)}`}
                         </p>
-                        <p className="mt-1 text-xs text-[#9CA3AF]">
+                        <p className="mt-1 text-xs text-[var(--ticket-ink-soft)]">
                           {member.profile?.email || member.user_id}
                         </p>
                       </div>
                       <div>
-                        <p className="font-bold text-[#A2FE00]">
+                        <p className="font-bold text-[var(--ticket-value)]">
                           {member.balance}
                         </p>
-                        <p className="text-[11px] text-[#6B7280]">balance</p>
+                        <p className="text-[11px] text-[var(--ticket-ink-faint)]">balance</p>
                       </div>
                       <div>
                         <p className="font-bold">{member.lifetime_earned}</p>
-                        <p className="text-[11px] text-[#6B7280]">
+                        <p className="text-[11px] text-[var(--ticket-ink-faint)]">
                           lifetime / #{index + 1}
                         </p>
                       </div>
@@ -901,7 +920,7 @@ export default function AdminDailyQuestsPage() {
                         <p className="font-bold">
                           {member.streak?.current_streak ?? 0}
                         </p>
-                        <p className="text-[11px] text-[#6B7280]">
+                        <p className="text-[11px] text-[var(--ticket-ink-faint)]">
                           streak / best {member.streak?.longest_streak ?? 0}
                         </p>
                       </div>
@@ -912,7 +931,7 @@ export default function AdminDailyQuestsPage() {
                           setAdjustAmount(0);
                           setAdjustReason("");
                         }}
-                        className="h-9 rounded-md border border-white/10 px-3 text-xs"
+                        className="h-9 rounded-md border border-[var(--ticket-rule)] px-3 text-xs"
                       >
                         Adjust
                       </button>
@@ -925,7 +944,7 @@ export default function AdminDailyQuestsPage() {
             </section>
             <section>
               <h2 className="mb-4 text-lg font-bold">Recent ledger</h2>
-              <div className="divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1A1C1A]">
+              <div className="divide-y divide-[var(--ticket-rule)] overflow-hidden rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)]">
                 {transactions.slice(0, 40).map((item) => (
                   <div
                     key={item.id}
@@ -935,7 +954,7 @@ export default function AdminDailyQuestsPage() {
                       <p className="truncate text-sm">
                         {item.reason || item.transaction_type}
                       </p>
-                      <p className="mt-1 text-[11px] text-[#6B7280]">
+                      <p className="mt-1 text-[11px] text-[var(--ticket-ink-faint)]">
                         {item.user_id?.slice(0, 8) ||
                           item.user_reference_hash?.slice(0, 8) ||
                           "deleted"}{" "}
@@ -943,7 +962,7 @@ export default function AdminDailyQuestsPage() {
                       </p>
                     </div>
                     <span
-                      className={`font-bold ${item.amount > 0 ? "text-[#A2FE00]" : "text-[#F87171]"}`}
+                      className={`font-bold ${item.amount > 0 ? "text-[var(--ticket-value)]" : "text-[#F87171]"}`}
                     >
                       {item.amount > 0 ? "+" : ""}
                       {item.amount}
@@ -960,7 +979,7 @@ export default function AdminDailyQuestsPage() {
           title="Reject quest proof"
           onClose={() => !busy && setRejectTarget(null)}
         >
-          <p className="text-sm text-[#9CA3AF]">
+          <p className="text-sm text-[var(--ticket-ink-soft)]">
             Give the member a clear reason so they can correct and resubmit
             their proof.
           </p>
@@ -990,7 +1009,7 @@ export default function AdminDailyQuestsPage() {
           }
           onClose={() => !busy && setRedemptionTarget(null)}
         >
-          <p className="text-sm text-[#9CA3AF]">
+          <p className="text-sm text-[var(--ticket-ink-soft)]">
             {redemptionTarget.item.reward?.title} for{" "}
             {redemptionTarget.item.member?.display_name ||
               `Member ${redemptionTarget.item.user_id.slice(0, 8)}`}
@@ -1013,7 +1032,7 @@ export default function AdminDailyQuestsPage() {
               (redemptionTarget.status === "rejected" && !redemptionNote.trim())
             }
             onClick={() => void processRedemption()}
-            className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+            className="h-10 w-full rounded-md bg-[var(--ticket-value)] font-semibold text-[#090B09] disabled:opacity-50"
           >
             {busy === redemptionTarget.item.id
               ? "Saving..."
@@ -1026,7 +1045,7 @@ export default function AdminDailyQuestsPage() {
           title="Adjust member points"
           onClose={() => !busy && setAdjustTarget(null)}
         >
-          <p className="text-sm text-[#9CA3AF]">
+          <p className="text-sm text-[var(--ticket-ink-soft)]">
             Current balance: {adjustTarget.balance}. Use a negative amount to
             deduct points.
           </p>
@@ -1056,7 +1075,7 @@ export default function AdminDailyQuestsPage() {
               !adjustReason.trim()
             }
             onClick={() => void adjust()}
-            className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+            className="h-10 w-full rounded-md bg-[var(--ticket-value)] font-semibold text-[#090B09] disabled:opacity-50"
           >
             {busy === adjustTarget.user_id ? "Applying..." : "Apply adjustment"}
           </button>
@@ -1095,7 +1114,7 @@ export default function AdminDailyQuestsPage() {
             </Field>
           </div>
           {milestoneId && (
-            <label className="flex items-center gap-2 text-sm text-[#D1D5DB]">
+            <label className="flex items-center gap-2 text-sm text-[var(--ticket-ink-soft)]">
               <input
                 type="checkbox"
                 checked={milestoneActive}
@@ -1108,7 +1127,7 @@ export default function AdminDailyQuestsPage() {
           <button
             disabled={milestoneDays < 1 || milestonePoints < 1}
             onClick={() => void saveMilestone()}
-            className="h-10 w-full rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+            className="h-10 w-full rounded-md bg-[var(--ticket-value)] font-semibold text-[#090B09] disabled:opacity-50"
           >
             {milestoneId ? "Update milestone" : "Save milestone"}
           </button>
@@ -1147,7 +1166,7 @@ function QuestEditor({
     <div className="space-y-5">
       <form
         onSubmit={onSubmit}
-        className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+        className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-5"
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold">
@@ -1157,7 +1176,7 @@ function QuestEditor({
             <button
               type="button"
               onClick={onCancel}
-              className="text-xs text-[#9CA3AF]"
+              className="text-xs text-[var(--ticket-ink-soft)]"
             >
               Cancel
             </button>
@@ -1226,10 +1245,11 @@ function QuestEditor({
                     e.target.value as QuestFormData["quest_type"],
                   )
                 }
-                className={fieldClass}
+                className={selectClass}
               >
                 <option value="daily">Daily</option>
                 <option value="one_time">One-time</option>
+                <option value="engagement">Engagement (per post)</option>
               </select>
             </Field>
             <Field label="Eligibility">
@@ -1242,7 +1262,7 @@ function QuestEditor({
                     e.target.value as QuestFormData["eligibility"],
                   )
                 }
-                className={fieldClass}
+                className={selectClass}
               >
                 <option value="verified_discord">Verified Discord</option>
                 <option value="signed_in">Signed in</option>
@@ -1258,11 +1278,12 @@ function QuestEditor({
                     e.target.value as QuestFormData["proof_mode"],
                   )
                 }
-                className={fieldClass}
+                className={selectClass}
               >
                 <option value="manual_review">Manual review</option>
                 <option value="auto_check">Auto check</option>
                 <option value="instant">Instant</option>
+                <option value="social_verified">Social verified</option>
               </select>
             </Field>
             <Field label="Status">
@@ -1271,7 +1292,7 @@ function QuestEditor({
                 onChange={(e) =>
                   field("status", e.target.value as QuestFormData["status"])
                 }
-                className={fieldClass}
+                className={selectClass}
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
@@ -1279,8 +1300,8 @@ function QuestEditor({
               </select>
             </Field>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <Field label="Category (optional)">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Field label="Category" hint="Optional">
               <input
                 value={form.category ?? ""}
                 onChange={(e) => field("category", e.target.value)}
@@ -1288,7 +1309,7 @@ function QuestEditor({
                 className={fieldClass}
               />
             </Field>
-            <Field label="Icon (emoji)">
+            <Field label="Icon" hint="A single emoji">
               <input
                 value={form.icon ?? ""}
                 onChange={(e) => field("icon", e.target.value)}
@@ -1296,7 +1317,7 @@ function QuestEditor({
                 className={fieldClass}
               />
             </Field>
-            <Field label="Max completions (blank = unlimited)">
+            <Field label="Max completions" hint="Blank = unlimited">
               <input
                 type="number"
                 min={1}
@@ -1321,7 +1342,7 @@ function QuestEditor({
                   onChange={(e) =>
                     field("proof_type", e.target.value as "text" | "url")
                   }
-                  className={fieldClass}
+                  className={selectClass}
                 >
                   <option value="url">URL</option>
                   <option value="text">Text</option>
@@ -1337,13 +1358,81 @@ function QuestEditor({
               </Field>
             </div>
           )}
+          {form.proof_mode === "social_verified" && (
+            <div className="col-span-full grid gap-3 rounded-md border border-[var(--ticket-edge)] bg-[var(--ticket-value)]/[0.03] p-4 md:grid-cols-2">
+              <p className="col-span-full text-xs leading-5 text-[var(--ticket-ink-soft)]">
+                Facebook and Instagram confirm these themselves — members earn
+                without submitting anything. Set the quest type to Engagement so it
+                reopens each time you point it at a new post.
+                <strong className="mt-1.5 block text-[var(--ticket-value)]">
+                  Only our own posts can be verified.
+                </strong>
+                For a partner&apos;s or KOL&apos;s post use Manual review or Auto
+                check instead — a verified quest aimed at someone else&apos;s post
+                will never credit anyone.
+              </p>
+              <Field label="Platform">
+                <select
+                  disabled={locked}
+                  value={form.social_platform ?? ""}
+                  onChange={(e) => {
+                    const platform = (e.target.value ||
+                      null) as QuestFormData["social_platform"];
+                    field("social_platform", platform);
+                    // Switching platform invalidates the post and, on Facebook,
+                    // the tagged-repost action Meta will not report.
+                    field("target_post_id", null);
+                    field("target_post_url", null);
+                    if (platform === "facebook" && form.engagement_kind === "tagged_repost") {
+                      field("engagement_kind", "comment");
+                    }
+                  }}
+                  className={selectClass}
+                >
+                  <option value="">Choose…</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="facebook">Facebook</option>
+                </select>
+              </Field>
+              <Field label="Action">
+                <select
+                  disabled={locked}
+                  value={form.engagement_kind ?? ""}
+                  onChange={(e) =>
+                    field(
+                      "engagement_kind",
+                      (e.target.value || null) as QuestFormData["engagement_kind"],
+                    )
+                  }
+                  className={selectClass}
+                >
+                  <option value="">Choose…</option>
+                  <option value="comment">Comment on the post</option>
+                  {form.social_platform === "instagram" && (
+                    <option value="tagged_repost">Repost and tag us</option>
+                  )}
+                </select>
+              </Field>
+              <div className="col-span-full">
+                <p className="mb-1.5 text-xs font-medium text-[var(--ticket-ink-soft)]">Target post</p>
+                <TargetPostPicker
+                  platform={form.social_platform ?? null}
+                  value={form.target_post_id ?? null}
+                  onSelect={(post) => {
+                    field("target_post_id", post.id);
+                    field("target_post_url", post.url);
+                  }}
+                />
+              </div>
+            </div>
+          )}
           {form.proof_mode === "auto_check" && (
-            <div className="space-y-3 rounded-md border border-[#A2FE00]/20 bg-[#A2FE00]/[0.03] p-3">
-              <p className="text-xs leading-5 text-[#9CA3AF]">
+            <div className="space-y-3 rounded-md border border-[var(--ticket-edge)] bg-[var(--ticket-value)]/[0.03] p-3">
+              <p className="text-xs leading-5 text-[var(--ticket-ink-soft)]">
                 Submissions are verified automatically and points awarded instantly
                 when every rule you set passes. Leave a rule blank to skip it.
               </p>
-              <Field label="Allowed link hosts (comma-separated)">
+              <Field label="Allowed link hosts" hint="Comma-separated">
                 <input
                   disabled={locked}
                   value={(form.auto_check_config?.hosts ?? []).join(", ")}
@@ -1360,7 +1449,7 @@ function QuestEditor({
                   className={fieldClass}
                 />
               </Field>
-              <Field label="Proof must contain (case-insensitive)">
+              <Field label="Proof must contain" hint="Case-insensitive">
                 <input
                   disabled={locked}
                   value={form.auto_check_config?.contains ?? ""}
@@ -1374,7 +1463,7 @@ function QuestEditor({
                   className={fieldClass}
                 />
               </Field>
-              <Field label="Accepted answers (comma-separated, exact)">
+              <Field label="Accepted answers" hint="Comma-separated, matched exactly">
                 <input
                   disabled={locked}
                   value={(form.auto_check_config?.answers ?? []).join(", ")}
@@ -1419,19 +1508,19 @@ function QuestEditor({
           )}
           <button
             disabled={busy}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:opacity-50"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[var(--ticket-value)] font-semibold text-[#090B09] disabled:opacity-50"
           >
             <FiPlus />
             {busy ? "Saving..." : editing ? "Update quest" : "Create quest"}
           </button>
         </div>
       </form>
-      <section className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5">
+      <section className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-bold">Streak bonuses</h2>
           <button
             onClick={() => onMilestone(null)}
-            className="text-xs font-semibold text-[#A2FE00]"
+            className="text-xs font-semibold text-[var(--ticket-value)]"
           >
             Add milestone
           </button>
@@ -1444,8 +1533,8 @@ function QuestEditor({
               title="Edit milestone"
               className={
                 item.is_active
-                  ? "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#D1D5DB] hover:bg-white/10"
-                  : "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[#6B7280] line-through hover:bg-white/10"
+                  ? "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[var(--ticket-ink-soft)] hover:bg-white/10"
+                  : "rounded bg-white/5 px-2.5 py-1.5 text-xs text-[var(--ticket-ink-faint)] line-through hover:bg-white/10"
               }
             >
               {item.days} days: +{item.bonus_points}
@@ -1479,7 +1568,7 @@ function RewardEditor({
   return (
     <form
       onSubmit={onSubmit}
-      className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5"
+      className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-5"
     >
       <div className="mb-5 flex items-center justify-between">
         <h2 className="text-lg font-bold">
@@ -1489,7 +1578,7 @@ function RewardEditor({
           <button
             type="button"
             onClick={onCancel}
-            className="text-xs text-[#9CA3AF]"
+            className="text-xs text-[var(--ticket-ink-soft)]"
           >
             Cancel
           </button>
@@ -1549,7 +1638,7 @@ function RewardEditor({
               onChange={(e) =>
                 field("status", e.target.value as typeof form.status)
               }
-              className={fieldClass}
+              className={selectClass}
             >
               <option value="draft">Draft</option>
               <option value="published">Published</option>
@@ -1575,7 +1664,7 @@ function RewardEditor({
         </Field>
         <button
           disabled={busy}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#A2FE00] font-semibold text-[#090B09]"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[var(--ticket-value)] font-semibold text-[#090B09]"
         >
           <FiGift />
           {editing ? "Update reward" : "Create reward"}
@@ -1586,16 +1675,41 @@ function RewardEditor({
 }
 function Field({
   label,
+  hint,
   children,
 }: {
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs text-[#D1D5DB]">{label}</span>
+    <label className="flex min-w-0 flex-col">
+      <span className="ticket-body mb-1.5 truncate text-[12px] font-medium leading-4 text-[var(--ticket-ink-soft)]">
+        {label}
+      </span>
       {children}
+      {hint ? (
+        <span className="ticket-body mt-1 text-[11px] leading-4 text-[var(--ticket-ink-faint)]">
+          {hint}
+        </span>
+      ) : null}
     </label>
+  );
+}
+
+/** A titled run of fields. The eyebrow belongs here, not on every input. */
+function FormGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="border-t border-[var(--ticket-rule)] pt-4 first:border-t-0 first:pt-0">
+      <h3 className="ticket-eyebrow mb-3">{title}</h3>
+      <div className="space-y-3">{children}</div>
+    </section>
   );
 }
 function AdminDialog({
@@ -1617,7 +1731,7 @@ function AdminDialog({
         if (event.currentTarget === event.target) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#1A1C1A] p-5 shadow-2xl">
+      <div className="w-full max-w-md rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="admin-dialog-title" className="text-lg font-bold">
             {title}
@@ -1625,7 +1739,7 @@ function AdminDialog({
           <button
             type="button"
             onClick={onClose}
-            className="flex size-9 items-center justify-center rounded-md text-[#9CA3AF] hover:bg-white/5"
+            className="flex size-9 items-center justify-center rounded-md text-[var(--ticket-ink-soft)] hover:bg-white/5"
             aria-label="Close dialog"
           >
             <FiX />
@@ -1653,15 +1767,15 @@ function Toolbar({
 }) {
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex max-w-full gap-1 overflow-x-auto rounded-md border border-white/10 bg-black/20 p-1">
+      <div className="flex max-w-full gap-1 overflow-x-auto rounded-md border border-[var(--ticket-rule)] bg-[var(--ticket-stock-sunken)] p-1">
         {filters.map((item) => (
           <button
             key={item}
             onClick={() => setFilter(item)}
             className={`h-8 shrink-0 rounded px-2.5 text-xs capitalize transition-colors ${
               filter === item
-                ? "bg-[#A2FE00]/15 text-[#A2FE00]"
-                : "text-[#9CA3AF] hover:text-white"
+                ? "bg-[var(--ticket-value)]/15 text-[var(--ticket-value)]"
+                : "text-[var(--ticket-ink-soft)] hover:text-[var(--ticket-ink)]"
             }`}
           >
             {item.replace("_", " ")}
@@ -1669,8 +1783,8 @@ function Toolbar({
         ))}
       </div>
       {!hideSearch && (
-        <label className="flex h-9 items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3">
-          <FiSearch className="text-[#6B7280]" />
+        <label className="flex h-9 items-center gap-2 rounded-md border border-[var(--ticket-rule)] bg-white/5 px-3">
+          <FiSearch className="text-[var(--ticket-ink-faint)]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -1700,7 +1814,7 @@ function Action({
       className={`h-8 rounded-md border px-3 text-xs font-semibold transition-colors disabled:opacity-40 ${
         danger
           ? "border-red-400/30 text-red-300 hover:bg-red-400/10"
-          : "border-[#A2FE00]/30 text-[#A2FE00] hover:bg-[#A2FE00]/10"
+          : "border-[var(--ticket-edge-strong)] text-[var(--ticket-value)] hover:bg-[var(--ticket-value-dim)]"
       }`}
     >
       {label}
@@ -1709,7 +1823,7 @@ function Action({
 }
 function Empty() {
   return (
-    <div className="flex min-h-40 items-center justify-center p-5 text-sm text-[#9CA3AF]">
+    <div className="flex min-h-40 items-center justify-center p-5 text-sm text-[var(--ticket-ink-soft)]">
       Nothing in this view.
     </div>
   );

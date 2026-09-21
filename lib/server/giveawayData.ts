@@ -32,7 +32,11 @@ export function pickPublicGiveaway(row: Record<string, unknown>) {
 }
 
 export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string, userId?: string | null, includePrivate = false) {
-  let query = admin.from("giveaways").select("*, prizes:giveaway_prizes(*), tasks:giveaway_tasks(*)");
+  let query = admin
+    .from("giveaways")
+    .select(
+      "*, prizes:giveaway_prizes(*), tasks:giveaway_tasks(*), bonus_actions:giveaway_bonus_actions(*)",
+    );
   // Look up by id only when the value is a real UUID; every other value is a
   // slug (which may or may not contain a hyphen, e.g. "testgiveawaya").
   query = isGiveawayUuid(idOrSlug) ? query.eq("id", idOrSlug) : query.eq("slug", idOrSlug);
@@ -67,6 +71,16 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
   });
   const currentEntry =
     (entryResult.data as GiveawayDetail["current_entry"]) ?? null;
+
+  // Raffle Tickets the member holds here, and which Bonus Actions produced them,
+  // so the page can show what is already banked and what is still open.
+  const { data: ticketRows } = currentEntry
+    ? await admin
+        .from("giveaway_tickets")
+        .select("id, source, bonus_action_id")
+        .eq("entry_id", currentEntry.id)
+    : { data: null };
+  const myTickets = ticketRows ?? [];
   const isWinner = Boolean(
     currentEntry &&
       (winnersResult.data ?? []).some(
@@ -84,6 +98,11 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
     phase: getGiveawayPhase(data as Giveaway),
     prizes: (data.prizes ?? []).sort((a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order),
     tasks: (data.tasks ?? []).sort((a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order),
+    bonus_actions: (data.bonus_actions ?? []).sort((a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order),
+    my_ticket_count: myTickets.length,
+    my_bonus_action_ids: myTickets
+      .map((ticket: { bonus_action_id: string | null }) => ticket.bonus_action_id)
+      .filter((id: string | null): id is string => Boolean(id)),
     winners: winners as unknown as GiveawayDetail["winners"],
     entry_count: entryCount ?? 0,
     total_entry_count: includePrivate ? totalEntryCount ?? 0 : undefined,

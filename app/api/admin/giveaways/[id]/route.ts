@@ -3,7 +3,7 @@ import { getGiveawayRequestContext, isGiveawayAdmin } from "@/lib/server/giveawa
 import { getGiveawayDetail } from "@/lib/server/giveawayData";
 import { resolveGiveawaySlug } from "@/lib/types/giveaway";
 import { giveawayFormSchema } from "@/lib/validations/giveaway";
-import { buildGiveawayPrizeRows, buildGiveawayTaskRows } from "@/lib/server/giveawayPayloads";
+import { buildGiveawayBonusActionRows, buildGiveawayPrizeRows, buildGiveawayTaskRows } from "@/lib/server/giveawayPayloads";
 import { z } from "zod";
 
 interface RouteParams { params: Promise<{ id: string }> }
@@ -29,9 +29,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   ]);
   if (currentResult.error || !currentResult.data) return NextResponse.json({ error: "Giveaway not found" }, { status: 404 });
   const locked = (count ?? 0) > 0;
-  const { prizes, tasks, ...body } = parsed.data;
+  const { prizes, tasks, bonus_actions, ...body } = parsed.data;
   const prizeRows = buildGiveawayPrizeRows(prizes, id);
   const taskRows = buildGiveawayTaskRows(tasks, id);
+  const bonusRows = buildGiveawayBonusActionRows(bonus_actions ?? [], id);
   const update = locked
     ? { title: body.title, description: body.description, rules: body.rules, eligibility_copy: body.eligibility_copy, claim_instructions: body.claim_instructions, cover_image_url: body.cover_image_url, cover_image_path: body.cover_image_path, updated_at: new Date().toISOString() }
     : {
@@ -50,6 +51,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       admin.from("giveaway_prizes").select("id").eq("giveaway_id", id),
       admin.from("giveaway_tasks").select("id").eq("giveaway_id", id),
     ]);
+    const { data: currentBonusActions, error: currentBonusError } = await admin
+      .from("giveaway_bonus_actions").select("id").eq("giveaway_id", id);
+    if (currentBonusError) return NextResponse.json({ error: `Unable to load bonus actions: ${currentBonusError.message}` }, { status: 500 });
     if (currentPrizesError) return NextResponse.json({ error: `Unable to load prizes: ${currentPrizesError.message}` }, { status: 500 });
     if (currentTasksError) return NextResponse.json({ error: `Unable to load tasks: ${currentTasksError.message}` }, { status: 500 });
 
@@ -60,6 +64,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }
     if (taskRows.some((row) => row.id && !currentTaskIds.has(row.id))) {
       return NextResponse.json({ error: "One or more tasks do not belong to this giveaway" }, { status: 400 });
+    }
+    const currentBonusIds = new Set((currentBonusActions ?? []).map((item) => item.id));
+    if (bonusRows.some((row) => row.id && !currentBonusIds.has(row.id))) {
+      return NextResponse.json({ error: "One or more bonus actions do not belong to this giveaway" }, { status: 400 });
     }
 
     for (const row of prizeRows.filter((item) => item.id)) {
@@ -90,6 +98,18 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: `Unable to save tasks: ${newTaskResult.error.message}` }, { status: 500 });
     }
 
+    // Bonus Actions sit inside the same Entry Lock as tasks: once anyone has
+    // entered, the set a member was promised can no longer change.
+    for (const row of bonusRows.filter((item) => item.id)) {
+      const result = await admin.from("giveaway_bonus_actions").update(row.payload).eq("id", row.id!).eq("giveaway_id", id);
+      if (result.error) return NextResponse.json({ error: `Unable to update bonus actions: ${result.error.message}` }, { status: 500 });
+    }
+    const newBonusRows = bonusRows.filter((item) => !item.id);
+    if (newBonusRows.length) {
+      const result = await admin.from("giveaway_bonus_actions").insert(newBonusRows.map((row) => row.payload));
+      if (result.error) return NextResponse.json({ error: `Unable to save bonus actions: ${result.error.message}` }, { status: 500 });
+    }
+
     const retainedPrizeIds = new Set(prizeRows.flatMap((row) => row.id ? [row.id] : []));
     const retainedTaskIds = new Set(taskRows.flatMap((row) => row.id ? [row.id] : []));
     const removedPrizeIds = (currentPrizes ?? []).map((item) => item.id).filter((childId) => !retainedPrizeIds.has(childId));
@@ -102,6 +122,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (removedTaskIds.length) {
       const result = await admin.from("giveaway_tasks").delete().in("id", removedTaskIds).eq("giveaway_id", id);
       if (result.error) return NextResponse.json({ error: `Unable to remove deleted tasks: ${result.error.message}` }, { status: 500 });
+    }
+    const retainedBonusIds = new Set(bonusRows.flatMap((row) => row.id ? [row.id] : []));
+    const removedBonusIds = (currentBonusActions ?? []).map((item) => item.id).filter((childId) => !retainedBonusIds.has(childId));
+    if (removedBonusIds.length) {
+      const result = await admin.from("giveaway_bonus_actions").delete().in("id", removedBonusIds).eq("giveaway_id", id);
+      if (result.error) return NextResponse.json({ error: `Unable to remove deleted bonus actions: ${result.error.message}` }, { status: 500 });
     }
   }
   return NextResponse.json({ ...data, is_locked: locked });

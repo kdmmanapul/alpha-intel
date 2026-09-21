@@ -34,9 +34,12 @@ test("account recovery writes immutable requested and outcome events", () => {
 
 test("guest Daily Quest actions open authentication without hiding tabs", () => {
   const quests = read("app/daily-quests/page.tsx");
-  assert.match(quests, /onSignIn=\{openLogin\}/);
+  // openLogin reaches the quest cards either directly or via the shared card
+  // props object; what matters is that a guest action opens authentication.
+  assert.match(quests, /onSignIn(=\{|:\s*)openLogin/);
   assert.match(quests, /next=\{`\/daily-quests\?tab=\$\{tab\}`\}/);
-  assert.match(quests, /const tabs:/);
+  // Tabs are declared at module scope, so they cannot be gated behind a session.
+  assert.match(quests, /^const TABS:/m);
 });
 
 test("production authentication origins are validated before builds", () => {

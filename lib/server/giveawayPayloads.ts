@@ -51,3 +51,39 @@ export function buildGiveawayTaskRows(tasks: TaskInput[], giveawayId: string) {
     },
   }));
 }
+
+interface BonusActionInput {
+  id?: string;
+  title: string;
+  social_platform: "facebook" | "instagram";
+  target_post_id: string;
+  target_post_url?: string | null;
+  engagement_kind: "comment" | "tagged_repost";
+  sort_order: number;
+}
+
+export function buildGiveawayBonusActionRows(
+  actions: BonusActionInput[],
+  giveawayId: string,
+) {
+  return actions.map(({
+    id,
+    title,
+    social_platform,
+    target_post_id,
+    target_post_url,
+    engagement_kind,
+    sort_order,
+  }) => ({
+    id,
+    payload: {
+      giveaway_id: giveawayId,
+      title,
+      social_platform,
+      target_post_id,
+      target_post_url: target_post_url || null,
+      engagement_kind,
+      sort_order,
+    },
+  }));
+}

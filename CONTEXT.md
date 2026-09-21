@@ -36,6 +36,27 @@ _Avoid_: streak reward
 A member's claim on a catalog reward, spending points and consuming stock; its in-app status is the sole channel for progress updates.
 _Avoid_: purchase, order
 
+**Engagement Quest**:
+A quest completable once per Target Post, rather than once per calendar day or once ever. A member earns it again only when an admin binds the quest to a new post.
+_Avoid_: social quest, post quest
+
+**Target Post**:
+The single Facebook post or Instagram media an Engagement Quest is bound to. Swapping it reopens the quest for every member.
+
+**Social Link**:
+The proven association between a member and one of their Facebook or Instagram accounts, established once and relied on for every later verification. Facebook and Instagram are linked separately.
+_Avoid_: connected account, social profile
+
+**Link Code**:
+A short-lived, single-use code a member posts as a comment to prove they control the Facebook or Instagram account they are linking.
+
+**Verified Action**:
+An engagement the platform itself confirms — a comment, or a repost that mentions the brand in its caption. Awarded automatically, with no member visit and no admin judgement.
+_Avoid_: auto-checked (that names the older pasted-proof rule matching)
+
+**Honor Action**:
+An engagement no platform will confirm — notably a like. Awarded on the member's word alone, and priced low because of it.
+
 ### Giveaways
 
 **Giveaway**:
@@ -43,11 +64,18 @@ A time-boxed prize campaign members enter by completing its tasks; published at 
 _Avoid_: raffle, contest
 
 **Entry**:
-A member's single participation in a giveaway, gated on Discord verification and completion of every task; one per member per giveaway.
-_Avoid_: submission (that's quests), ticket
+A member's single qualifying participation in a giveaway, gated on Discord verification and completion of every required task; one per member per giveaway, and worth one Raffle Ticket.
+_Avoid_: submission (that's quests)
+
+**Raffle Ticket**:
+One chance in a giveaway's draw. An Entry earns one; each Bonus Action a member completes earns another. Only Verified Actions mint tickets — never Honor Actions.
+_Avoid_: entry (that names the qualifying participation, not the chance it carries)
+
+**Bonus Action**:
+An optional engagement a giveaway lists beyond its required tasks; completing one mints an extra Raffle Ticket. An admin sets each member's ceiling by choosing how many to list.
 
 **Draw**:
-The seeded, auditable selection of winners from eligible entries after a giveaway ends; its seed and entrant snapshot are recorded for fairness review.
+The seeded, auditable selection of winners from eligible Raffle Tickets after a giveaway ends; its seed and ticket snapshot are recorded for fairness review.
 
 **Winner**:
 An entrant selected by a draw for a specific prize slot; learns of the win in-app only, via the giveaway page.

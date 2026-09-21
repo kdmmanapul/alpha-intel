@@ -51,6 +51,8 @@ export async function GET() {
   let submissions: Array<Record<string, unknown>> = [];
   let account = null;
   let streak = null;
+  let socialLinks: Array<{ platform: string }> = [];
+  let ticketCount = 0;
   if (user) {
     const submissionQuery = open.length
       ? admin
@@ -74,6 +76,13 @@ export async function GET() {
         .select("*")
         .eq("user_id", user.id)
         .maybeSingle(),
+      admin.from("social_links").select("platform").eq("user_id", user.id),
+      // Raffle Tickets the member holds in giveaways that are still open.
+      admin
+        .from("giveaway_tickets")
+        .select("id, giveaway:giveaways!inner(status), entry:giveaway_entries!inner(user_id)")
+        .eq("entry.user_id", user.id)
+        .eq("giveaway.status", "published"),
     ]);
     const queryError = result.find((item) => item.error)?.error;
     if (queryError)
@@ -81,10 +90,20 @@ export async function GET() {
     submissions = result[0].data ?? [];
     account = result[1].data;
     streak = result[2].data;
+    socialLinks = result[3].data ?? [];
+    ticketCount = result[4].data?.length ?? 0;
   }
+  const linkedPlatforms = new Set((socialLinks ?? []).map((link) => link.platform));
+
   const withSubmission = open.map((quest) => {
+    // An Engagement Quest is earned once per Target Post, so the post is its
+    // occurrence. Daily quests reset per Manila day; bonus quests never reset.
     const occurrenceKey =
-      quest.quest_type === "daily" ? occurrenceDate : "one_time";
+      quest.quest_type === "engagement"
+        ? (quest.target_post_id ?? "")
+        : quest.quest_type === "daily"
+          ? occurrenceDate
+          : "one_time";
     // auto_check_config holds the correct answers / rules — never expose it to
     // members, or they could read the answer straight from the API response.
     const { auto_check_config: _hidden, ...safeQuest } = quest;
@@ -93,6 +112,11 @@ export async function GET() {
       ...safeQuest,
       completion_count: completionCount,
       remaining: remainingCompletions(quest.max_completions, completionCount),
+      // A socially verified quest cannot credit anyone until they have proved
+      // which Facebook or Instagram account is theirs.
+      social_link_ready:
+        quest.proof_mode !== "social_verified" ||
+        (quest.social_platform ? linkedPlatforms.has(quest.social_platform) : false),
       submission:
         submissions.find(
           (item) =>
@@ -107,9 +131,13 @@ export async function GET() {
     bonus_quests: withSubmission.filter(
       (quest) => quest.quest_type === "one_time",
     ),
+    engagement_quests: withSubmission.filter(
+      (quest) => quest.quest_type === "engagement",
+    ),
     account,
     streak: getEffectiveStreak(streak, occurrenceDate),
     milestones: milestones ?? [],
+    ticket_count: ticketCount,
     completed_today: daily.filter(
       (quest) => quest.submission?.status === "accepted",
     ).length,

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getGiveawayRequestContext, isGiveawayAdmin } from "@/lib/server/giveawayAuth";
 import { generateGiveawaySlug } from "@/lib/types/giveaway";
 import { giveawayFormSchema } from "@/lib/validations/giveaway";
-import { buildGiveawayPrizeRows, buildGiveawayTaskRows } from "@/lib/server/giveawayPayloads";
+import { buildGiveawayPrizeRows, buildGiveawayBonusActionRows, buildGiveawayTaskRows } from "@/lib/server/giveawayPayloads";
 import { describeWriteError } from "@/lib/server/dbErrors";
 
 export async function GET() {
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   let slug = body.slug || generateGiveawaySlug(body.title);
   const { count } = await admin.from("giveaways").select("id", { count: "exact", head: true }).eq("slug", slug);
   if (count) slug = `${slug}-${Date.now().toString(36)}`;
-  const { prizes, tasks, ...giveaway } = body;
+  const { prizes, tasks, bonus_actions, ...giveaway } = body;
   const { data, error } = await admin.from("giveaways").insert({ ...giveaway, slug, created_by: user.id }).select().single();
   if (error || !data) {
     const described = describeWriteError(error, "giveaway");
@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
   }
   const prizePayloads = buildGiveawayPrizeRows(prizes, data.id).map((row) => row.payload);
   const taskPayloads = buildGiveawayTaskRows(tasks, data.id).map((row) => row.payload);
+  const bonusActionPayloads = buildGiveawayBonusActionRows(bonus_actions ?? [], data.id).map((row) => row.payload);
 
   const prizeResult = await admin.from("giveaway_prizes").insert(prizePayloads);
   if (prizeResult.error) {
@@ -52,6 +53,14 @@ export async function POST(request: NextRequest) {
   if (taskResult.error) {
     await admin.from("giveaways").delete().eq("id", data.id);
     return NextResponse.json({ error: `Unable to save tasks: ${taskResult.error.message}` }, { status: 500 });
+  }
+
+  if (bonusActionPayloads.length) {
+    const bonusResult = await admin.from("giveaway_bonus_actions").insert(bonusActionPayloads);
+    if (bonusResult.error) {
+      await admin.from("giveaways").delete().eq("id", data.id);
+      return NextResponse.json({ error: `Unable to save bonus actions: ${bonusResult.error.message}` }, { status: 500 });
+    }
   }
   return NextResponse.json(data, { status: 201 });
 }

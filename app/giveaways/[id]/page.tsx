@@ -3,96 +3,342 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiArrowLeft, FiCheck, FiExternalLink, FiGift, FiLock, FiLogIn, FiSend, FiShield, FiUsers, FiX } from "react-icons/fi";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FiArrowLeft, FiGift, FiUsers } from "react-icons/fi";
 import GiveawayCountdown from "@/app/components/giveaways/GiveawayCountdown";
 import GiveawayStatusBadge from "@/app/components/giveaways/GiveawayStatusBadge";
+import BonusActionList from "@/app/components/giveaways/BonusActionList";
+import GiveawayEntryPanel from "@/app/components/giveaways/GiveawayEntryPanel";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import LoginModalContent from "@/app/components/modal/LoginModal";
-import type { GiveawayDetail, GiveawayTaskSubmission } from "@/lib/types/giveaway";
-
-const entryTone: Record<string, string> = { eligible: "#A2FE00", pending_review: "#FBBF24", rejected: "#F87171", withdrawn: "#9CA3AF" };
+import SocialLinkSheet from "@/app/components/quests/SocialLinkSheet";
+import TicketStackProvider, {
+  useTicketStack,
+} from "@/app/components/quests/ticket/TicketStackProvider";
+import TickingNumber from "@/app/components/quests/ticket/TickingNumber";
+import { useSocialLinks } from "@/lib/hooks/useSocialLinks";
+import type { GiveawayDetail, SocialPlatform } from "@/lib/types/giveaway";
 
 export default function GiveawayDetailPage() {
+  return (
+    <TicketStackProvider>
+      <GiveawayDetailView />
+    </TicketStackProvider>
+  );
+}
+
+function GiveawayDetailView() {
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading, hasVerifiedDiscordRole } = useAuthContext();
   const { openModal, closeModal } = useModal();
+  const { tearTicket, registerTarget } = useTicketStack();
+
   const [giveaway, setGiveaway] = useState<GiveawayDetail | null>(null);
   const [proofs, setProofs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
+  const ticketBadgeRef = useRef<HTMLSpanElement | null>(null);
+  const lastTicketCount = useRef<number | null>(null);
+  const linksQuery = useSocialLinks(user?.id ?? null, Boolean(user));
+
   const load = useCallback(async () => {
-    setLoading(true);
     const response = await fetch(`/api/giveaways/${id}`, { cache: "no-store" });
     if (response.ok) {
       const body: GiveawayDetail = await response.json();
       setGiveaway(body);
-      const existing = Object.fromEntries((body.current_entry?.submissions ?? []).map((item) => [item.task_id, item.proof_text ?? ""]));
-      setProofs(existing);
-    } else setGiveaway(null);
+      setProofs(
+        Object.fromEntries(
+          (body.current_entry?.submissions ?? []).map((item) => [
+            item.task_id,
+            item.proof_text ?? "",
+          ]),
+        ),
+      );
+    } else {
+      setGiveaway(null);
+    }
     setLoading(false);
   }, [id]);
+
   useEffect(() => {
-    // Initial route hydration.
     void load();
   }, [load]);
 
-  const winner = useMemo(() => giveaway?.winners.find((item) => item.entry_id === giveaway.current_entry?.id), [giveaway]);
-  const canSubmit = giveaway?.phase === "active" && hasVerifiedDiscordRole && (!giveaway.current_entry || ["rejected", "withdrawn"].includes(giveaway.current_entry.status));
+  useEffect(() => {
+    registerTarget(ticketBadgeRef.current);
+    return () => registerTarget(null);
+  }, [registerTarget, giveaway]);
+
+  // Tickets are minted server-side the moment Meta confirms an engagement, so the
+  // page watches for them rather than waiting for the member to do anything.
+  useEffect(() => {
+    if (!giveaway?.current_entry || giveaway.phase !== "active") return;
+    const timer = window.setInterval(() => void load(), 15_000);
+    return () => window.clearInterval(timer);
+  }, [giveaway?.current_entry, giveaway?.phase, load]);
+
+  useEffect(() => {
+    const count = giveaway?.my_ticket_count ?? 0;
+    const previous = lastTicketCount.current;
+    lastTicketCount.current = count;
+    // A ticket that arrived while the member was watching earns the tear.
+    if (previous !== null && count > previous) {
+      tearTicket(ticketBadgeRef.current?.getBoundingClientRect() ?? null);
+    }
+  }, [giveaway?.my_ticket_count, tearTicket]);
+
+  const winner = useMemo(
+    () => giveaway?.winners.find((item) => item.entry_id === giveaway.current_entry?.id),
+    [giveaway],
+  );
+
+  const openLinkSheet = useCallback(
+    (platform: SocialPlatform) => {
+      openModal({
+        component: (
+          <SocialLinkSheet platform={platform} userId={user?.id ?? null} onDone={closeModal} />
+        ),
+        maxWidth: "440px",
+      });
+    },
+    [closeModal, openModal, user?.id],
+  );
 
   const submitEntry = async () => {
     if (!giveaway) return;
-    setBusy(true); setMessage(null);
-    const response = await fetch(`/api/giveaways/${giveaway.id}/entry`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ submissions: giveaway.tasks.map((task) => ({ task_id: task.id, proof_text: proofs[task.id] || null })) }) });
+    setBusy(true);
+    setMessage(null);
+    const response = await fetch(`/api/giveaways/${giveaway.id}/entry`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        submissions: giveaway.tasks.map((task) => ({
+          task_id: task.id,
+          proof_text: proofs[task.id] || null,
+        })),
+      }),
+    });
     const body = await response.json();
-    setMessage({ type: response.ok ? "success" : "error", text: response.ok ? "Your entry has been submitted." : body.error || "Could not submit entry" });
+    setMessage({
+      type: response.ok ? "success" : "error",
+      text: response.ok ? "You're entered. Your first ticket is in." : body.error || "Could not enter",
+    });
     if (response.ok) await load();
     setBusy(false);
   };
 
   const withdraw = async () => {
-    if (!giveaway || !window.confirm("Withdraw your entry? You can re-enter while the giveaway remains open.")) return;
+    if (!giveaway) return;
+    if (!window.confirm("Withdraw your entry? You can re-enter while this stays open.")) return;
     setBusy(true);
     const response = await fetch(`/api/giveaways/${giveaway.id}/entry`, { method: "DELETE" });
     const body = await response.json();
-    setMessage({ type: response.ok ? "success" : "error", text: response.ok ? "Your entry was withdrawn." : body.error || "Could not withdraw entry" });
+    setMessage({
+      type: response.ok ? "success" : "error",
+      text: response.ok ? "Entry withdrawn." : body.error || "Could not withdraw",
+    });
     if (response.ok) await load();
     setBusy(false);
   };
 
-  if (loading || authLoading) return <div className="min-h-screen bg-[#141614] p-8"><div className="mx-auto h-[520px] max-w-[1100px] animate-pulse rounded-lg bg-white/5" /></div>;
-  if (!giveaway) return <div className="flex min-h-[70vh] flex-col items-center justify-center bg-[#141614] text-white"><h1 className="text-2xl font-bold">Giveaway not found</h1><Link href="/giveaways" className="mt-4 text-[#A2FE00]">Back to giveaways</Link></div>;
+  if (loading || authLoading) {
+    return (
+      <div className="min-h-screen bg-[var(--color-bg-base)] p-8">
+        <div className="mx-auto h-[520px] max-w-[1100px] animate-pulse rounded-[var(--ticket-radius)] bg-[var(--ticket-stock)]" />
+      </div>
+    );
+  }
+
+  if (!giveaway) {
+    return (
+      <div className="flex min-h-[70vh] flex-col items-center justify-center bg-[var(--color-bg-base)] text-[var(--ticket-ink)]">
+        <h1 className="ticket-display text-[28px] font-semibold">Giveaway not found</h1>
+        <Link href="/giveaways" className="ticket-data mt-4 text-[12px] uppercase tracking-[0.12em] text-[var(--ticket-value)]">
+          Back to giveaways
+        </Link>
+      </div>
+    );
+  }
+
+  const linkedPlatforms = (linksQuery.data?.links ?? []).map((link) => link.platform);
 
   return (
-    <main className="min-h-screen bg-[#141614] px-5 py-6 lg:px-8 lg:py-8">
+    <main className="min-h-screen bg-[var(--color-bg-base)] px-4 py-6 text-[var(--ticket-ink)] lg:px-8 lg:py-8">
       <div className="mx-auto max-w-[1160px]">
-        <Link href="/giveaways" className="mb-5 inline-flex items-center gap-2 text-sm text-[#9CA3AF] hover:text-white"><FiArrowLeft /> All giveaways</Link>
-        <section className="relative mb-7 overflow-hidden rounded-lg border border-white/10 bg-[#101210]">
-          <div className="relative min-h-[360px] lg:min-h-[440px]"><Image src={giveaway.cover_image_url || "/images/announcement-bg.png"} alt="" fill priority className="object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-[#101210] via-[#101210]/60 to-transparent" /></div>
-          <div className="absolute inset-x-0 bottom-0 p-6 lg:p-9"><div className="mb-4 flex flex-wrap gap-2"><GiveawayStatusBadge value={giveaway.phase} />{giveaway.current_entry && <span className="rounded-md border px-2.5 py-1 text-xs font-semibold capitalize" style={{ color: entryTone[giveaway.current_entry.status], borderColor: `${entryTone[giveaway.current_entry.status]}55`, background: `${entryTone[giveaway.current_entry.status]}18` }}>Entry: {giveaway.current_entry.status.replace("_", " ")}</span>}</div><h1 className="max-w-4xl text-3xl font-bold leading-tight text-white lg:text-5xl" style={{ fontFamily: "var(--font-space-grotesk)" }}>{giveaway.title}</h1><p className="mt-4 max-w-3xl text-sm leading-7 text-[#D1D5DB] lg:text-base">{giveaway.description}</p><div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#D1D5DB]"><span className="flex items-center gap-2"><FiUsers className="text-[#A2FE00]" /> {giveaway.entry_count} entries</span><span>{giveaway.phase === "active" ? <GiveawayCountdown target={giveaway.ends_at} /> : giveaway.phase === "upcoming" ? <GiveawayCountdown target={giveaway.starts_at} prefix="Opens in " /> : `Ended ${new Date(giveaway.ends_at).toLocaleString()}`}</span></div></div>
+        <Link
+          href="/giveaways"
+          className="ticket-data mb-5 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-[var(--ticket-ink-faint)] transition-colors hover:text-[var(--ticket-ink)]"
+        >
+          <FiArrowLeft aria-hidden="true" /> All giveaways
+        </Link>
+
+        <section className="relative mb-6 overflow-hidden rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock-sunken)]">
+          <div className="relative min-h-[320px] lg:min-h-[420px]">
+            <Image
+              src={giveaway.cover_image_url || "/images/announcement-bg.png"}
+              alt=""
+              fill
+              priority
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[var(--ticket-stock-sunken)] via-[var(--ticket-stock-sunken)]/70 to-transparent" />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 p-5 lg:p-8">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <GiveawayStatusBadge value={giveaway.phase} />
+              {giveaway.current_entry ? (
+                <span
+                  ref={ticketBadgeRef}
+                  className="ticket-data inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--ticket-edge-strong)] bg-[#0D0F0A]/80 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ticket-value)]"
+                >
+                  <TickingNumber value={giveaway.my_ticket_count ?? 0} />
+                  {(giveaway.my_ticket_count ?? 0) === 1 ? "ticket" : "tickets"}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="ticket-display max-w-4xl text-[34px] font-bold leading-[0.98] tracking-[-0.01em] lg:text-[54px]">
+              {giveaway.title}
+            </h1>
+            <p className="ticket-body mt-3 max-w-3xl text-[14px] leading-relaxed text-[var(--ticket-ink-soft)]">
+              {giveaway.description}
+            </p>
+            <div className="ticket-data mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-[var(--ticket-ink-soft)]">
+              <span className="flex items-center gap-2">
+                <FiUsers className="text-[var(--ticket-value)]" aria-hidden="true" />
+                {giveaway.entry_count} entered
+              </span>
+              <span>
+                {giveaway.phase === "active" ? (
+                  <GiveawayCountdown target={giveaway.ends_at} />
+                ) : giveaway.phase === "upcoming" ? (
+                  <GiveawayCountdown target={giveaway.starts_at} prefix="Opens in " />
+                ) : (
+                  `Ended ${new Date(giveaway.ends_at).toLocaleString()}`
+                )}
+              </span>
+            </div>
+          </div>
         </section>
 
-        {winner && <section className="mb-6 rounded-lg border border-[#A2FE00]/30 bg-[#A2FE00]/5 p-5 lg:p-6"><div className="flex items-start gap-3"><FiGift className="mt-1 text-2xl text-[#A2FE00]" /><div><p className="text-xs font-bold uppercase tracking-wider text-[#A2FE00]">You are a winner</p><h2 className="mt-1 text-xl font-bold text-white">{winner.prize?.title}</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[#D1D5DB]">{giveaway.claim_instructions || "An Alpha Intel administrator will contact you using your profile details."}</p><p className="mt-3 text-sm text-[#9CA3AF]">Claim status: <span className="capitalize text-white">{winner.status}</span></p></div></div></section>}
-        {message && <div className="mb-6 rounded-md border px-4 py-3 text-sm" style={{ borderColor: message.type === "success" ? "rgba(162,254,0,.3)" : "rgba(248,113,113,.3)", background: message.type === "success" ? "rgba(162,254,0,.06)" : "rgba(248,113,113,.06)", color: message.type === "success" ? "#A2FE00" : "#FCA5A5" }}>{message.text}</div>}
+        {winner && (
+          <section className="mb-5 rounded-[var(--ticket-radius)] border border-[var(--ticket-edge-strong)] bg-[var(--ticket-value-dim)] p-5">
+            <div className="flex items-start gap-3">
+              <FiGift className="mt-1 text-[22px] text-[var(--ticket-value)]" aria-hidden="true" />
+              <div>
+                <p className="ticket-eyebrow !text-[var(--ticket-value)]">You won</p>
+                <h2 className="ticket-display mt-1 text-[22px] font-semibold">
+                  {winner.prize?.title}
+                </h2>
+                <p className="ticket-body mt-2.5 whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ticket-ink-soft)]">
+                  {giveaway.claim_instructions ||
+                    "An Alpha Intel admin will reach you using your profile details."}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-          <div className="space-y-6">
-            <section className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5 lg:p-6"><h2 className="mb-5 flex items-center gap-2 text-xl font-bold text-white"><FiGift className="text-[#A2FE00]" /> Prizes</h2><div className="space-y-3">{giveaway.prizes.map((prize) => <div key={prize.id} className="flex items-start justify-between gap-4 border-b border-white/10 pb-4 last:border-0 last:pb-0"><div><h3 className="font-semibold text-white">{prize.title}</h3>{prize.description && <p className="mt-1 text-sm leading-6 text-[#9CA3AF]">{prize.description}</p>}</div><span className="shrink-0 rounded bg-white/5 px-2 py-1 text-xs text-[#D1D5DB]">{prize.quantity} winner{prize.quantity === 1 ? "" : "s"}</span></div>)}</div></section>
-            <section className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5 lg:p-6"><h2 className="mb-4 text-xl font-bold text-white">Rules</h2><p className="whitespace-pre-wrap text-sm leading-7 text-[#D1D5DB]">{giveaway.rules || "Complete every required task and maintain verified member status through the draw."}</p></section>
-            {giveaway.winners.length > 0 && <section className="rounded-lg border border-white/10 bg-[#1A1C1A] p-5 lg:p-6"><h2 className="mb-4 text-xl font-bold text-white">Winners</h2><div className="divide-y divide-white/10">{giveaway.winners.map((item) => <div key={item.id} className="flex items-center justify-between gap-4 py-3"><div><p className="font-medium text-white">{item.masked_name}</p><p className="text-xs text-[#9CA3AF]">{item.prize?.title}</p></div><span className="text-xs capitalize text-[#A2FE00]">{item.status}</span></div>)}</div></section>}
+        {message && (
+          <div
+            className={`ticket-body mb-5 rounded-[6px] border px-4 py-3 text-[13px] ${
+              message.type === "success"
+                ? "border-[var(--ticket-edge-strong)] bg-[var(--ticket-value-dim)] text-[var(--ticket-value)]"
+                : "border-[rgba(248,113,113,0.3)] bg-[rgba(248,113,113,0.06)] text-[var(--ticket-void)]"
+            }`}
+          >
+            {message.text}
+          </div>
+        )}
+
+        <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+          <div className="flex flex-col gap-5">
+            <BonusActionList
+              actions={giveaway.bonus_actions ?? []}
+              earnedIds={giveaway.my_bonus_action_ids ?? []}
+              hasEntry={giveaway.current_entry?.status === "eligible"}
+              linkedPlatforms={linkedPlatforms}
+              onLinkAccount={openLinkSheet}
+            />
+
+            <section className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-4 sm:p-5">
+              <h2 className="ticket-display mb-4 text-[21px] font-semibold">Prizes</h2>
+              <ul className="flex flex-col">
+                {giveaway.prizes.map((prize) => (
+                  <li
+                    key={prize.id}
+                    className="flex items-start justify-between gap-4 border-b border-[var(--ticket-rule)] py-3 first:pt-0 last:border-0 last:pb-0"
+                  >
+                    <div>
+                      <h3 className="ticket-body text-[14px] font-medium text-[var(--ticket-ink)]">
+                        {prize.title}
+                      </h3>
+                      {prize.description && (
+                        <p className="ticket-body mt-1 text-[12px] leading-relaxed text-[var(--ticket-ink-soft)]">
+                          {prize.description}
+                        </p>
+                      )}
+                    </div>
+                    <span className="ticket-data shrink-0 text-[11px] uppercase tracking-[0.1em] text-[var(--ticket-ink-faint)]">
+                      {prize.quantity} winner{prize.quantity === 1 ? "" : "s"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-4 sm:p-5">
+              <h2 className="ticket-display mb-3 text-[21px] font-semibold">Rules</h2>
+              <p className="ticket-body whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ticket-ink-soft)]">
+                {giveaway.rules ||
+                  "Clear every required task and keep your verified member status through the draw."}
+              </p>
+            </section>
+
+            {giveaway.winners.length > 0 && (
+              <section className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-4 sm:p-5">
+                <h2 className="ticket-display mb-3 text-[21px] font-semibold">Winners</h2>
+                <ul className="divide-y divide-[var(--ticket-rule)]">
+                  {giveaway.winners.map((item) => (
+                    <li key={item.id} className="flex items-center justify-between gap-4 py-2.5">
+                      <div>
+                        <p className="ticket-body text-[14px] font-medium text-[var(--ticket-ink)]">
+                          {item.masked_name}
+                        </p>
+                        <p className="ticket-data text-[11px] text-[var(--ticket-ink-faint)]">
+                          {item.prize?.title}
+                        </p>
+                      </div>
+                      <span className="ticket-data text-[11px] uppercase tracking-[0.1em] text-[var(--ticket-value)]">
+                        {item.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
-          <aside className="h-fit rounded-lg border border-white/10 bg-[#1A1C1A] p-5 lg:sticky lg:top-5">
-            <h2 className="text-xl font-bold text-white">Enter giveaway</h2>
-            {!user ? <div className="mt-5"><div className="mb-4 flex items-start gap-3 rounded-md bg-white/5 p-3 text-sm text-[#D1D5DB]"><FiLogIn className="mt-0.5 shrink-0 text-[#A2FE00]" /> Sign in to check your member eligibility and complete the entry tasks.</div><button onClick={() => openModal({ component: <LoginModalContent onClose={closeModal} />, maxWidth: "440px" })} className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#A2FE00] font-semibold text-[#090B09]">Sign in to enter</button></div>
-            : !hasVerifiedDiscordRole ? <div className="mt-5"><div className="mb-4 flex items-start gap-3 rounded-md border border-amber-400/20 bg-amber-400/5 p-3 text-sm leading-6 text-amber-100"><FiLock className="mt-1 shrink-0 text-amber-300" /> This giveaway is reserved for members with the verified Discord role.</div><Link href="/profile" className="flex h-11 items-center justify-center rounded-md border border-[#A2FE00]/40 text-sm font-semibold text-[#A2FE00]">Review Discord profile</Link></div>
-            : giveaway.phase !== "active" ? <div className="mt-5 rounded-md bg-white/5 p-4 text-sm leading-6 text-[#9CA3AF]">Entries are {giveaway.phase === "upcoming" ? "not open yet" : "closed"}.</div>
-            : giveaway.current_entry && !["rejected", "withdrawn"].includes(giveaway.current_entry.status) ? <div className="mt-5"><div className="rounded-md border p-4" style={{ borderColor: `${entryTone[giveaway.current_entry.status]}44`, background: `${entryTone[giveaway.current_entry.status]}0D` }}><p className="font-semibold capitalize" style={{ color: entryTone[giveaway.current_entry.status] }}>{giveaway.current_entry.status.replace("_", " ")}</p><p className="mt-2 text-sm leading-6 text-[#D1D5DB]">{giveaway.current_entry.status === "eligible" ? "Your entry is approved for the draw." : "Your proof is waiting for an administrator to review it."}</p></div><button disabled={busy} onClick={() => void withdraw()} className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-md border border-red-400/30 text-sm text-red-300"><FiX /> Withdraw entry</button></div>
-            : <div className="mt-5 space-y-4">{giveaway.eligibility_copy && <p className="rounded-md bg-white/5 p-3 text-xs leading-5 text-[#D1D5DB]">{giveaway.eligibility_copy}</p>}{giveaway.current_entry?.status === "rejected" && <div className="rounded-md border border-red-400/20 bg-red-400/5 p-3 text-sm leading-6 text-red-200"><strong>Changes requested:</strong> {giveaway.current_entry.rejection_reason || "Review the task feedback below and resubmit."}</div>}{giveaway.tasks.map((task, index) => { const submission = giveaway.current_entry?.submissions?.find((item: GiveawayTaskSubmission) => item.task_id === task.id); return <div key={task.id} className="border-b border-white/10 pb-4 last:border-0"><div className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#A2FE00]/10 text-xs font-bold text-[#A2FE00]">{index + 1}</span><div className="min-w-0 flex-1"><h3 className="text-sm font-semibold text-white">{task.title}</h3>{task.instructions && <p className="mt-1 text-xs leading-5 text-[#9CA3AF]">{task.instructions}</p>}{task.action_url && <a href={task.action_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#60A5FA]">Open task <FiExternalLink /></a>}{task.proof_label ? <div className="mt-3"><label className="mb-1.5 block text-xs text-[#D1D5DB]">{task.proof_label}</label><input value={proofs[task.id] || ""} onChange={(event) => setProofs((current) => ({ ...current, [task.id]: event.target.value }))} className="h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 text-sm text-white outline-none focus:border-[#A2FE00]/50" /></div> : <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/[.03] p-3 text-xs text-[#D1D5DB]"><input type="checkbox" checked={proofs[task.id] === "__confirmed__"} onChange={(event) => setProofs((current) => ({ ...current, [task.id]: event.target.checked ? "__confirmed__" : "" }))} className="h-4 w-4 accent-[#A2FE00]" /> I completed this task</label>}{submission?.status === "rejected" && <p className="mt-2 text-xs text-red-300">{submission.rejection_reason}</p>}<p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#6B7280]">{task.requires_review ? <><FiShield /> Proof reviewed by admin</> : <><FiCheck /> Self-confirmed task</>}</p></div></div></div>; })}<button disabled={!canSubmit || busy} onClick={() => void submitEntry()} className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#A2FE00] font-semibold text-[#090B09] disabled:cursor-not-allowed disabled:opacity-50"><FiSend /> {busy ? "Submitting..." : giveaway.current_entry?.status === "rejected" ? "Resubmit entry" : "Submit entry"}</button><p className="text-center text-[11px] leading-5 text-[#6B7280]">One entry per verified account. Your membership is checked again before the draw.</p></div>}
-          </aside>
+          <GiveawayEntryPanel
+            giveaway={giveaway}
+            signedIn={Boolean(user)}
+            verified={hasVerifiedDiscordRole}
+            proofs={proofs}
+            busy={busy}
+            onProofChange={(taskId, value) =>
+              setProofs((current) => ({ ...current, [taskId]: value }))
+            }
+            onSubmit={() => void submitEntry()}
+            onWithdraw={() => void withdraw()}
+            onSignIn={() =>
+              openModal({
+                component: <LoginModalContent onClose={closeModal} />,
+                maxWidth: "440px",
+              })
+            }
+          />
         </div>
       </div>
     </main>

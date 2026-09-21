@@ -128,7 +128,9 @@ export function isQuestOpen(
   now = new Date(),
 ) {
   if (quest.status !== "published") return false;
-  if (quest.quest_type === "daily") return true;
+  // Engagement Quests are bounded by their Target Post, not by a schedule: an
+  // admin opens and closes them by choosing which post the quest points at.
+  if (quest.quest_type === "daily" || quest.quest_type === "engagement") return true;
   return Boolean(
     quest.starts_at &&
     quest.ends_at &&

@@ -15,12 +15,16 @@ import LoginModalContent from "@/app/components/modal/LoginModal";
 import HistoryLedger from "@/app/components/quests/HistoryLedger";
 import LeaderboardTable from "@/app/components/quests/LeaderboardTable";
 import QuestCard from "@/app/components/quests/QuestCard";
+import QuestDialog from "@/app/components/quests/QuestDialog";
 import QuestEmptyState from "@/app/components/quests/QuestEmptyState";
 import QuestProgressCard from "@/app/components/quests/QuestProgressCard";
+import QuestSection from "@/app/components/quests/QuestSection";
 import QuestStatsHeader from "@/app/components/quests/QuestStatsHeader";
 import QuestTabBar from "@/app/components/quests/QuestTabBar";
 import RedemptionList from "@/app/components/quests/RedemptionList";
 import RewardCard from "@/app/components/quests/RewardCard";
+import SocialLinkSheet from "@/app/components/quests/SocialLinkSheet";
+import TicketStackProvider from "@/app/components/quests/ticket/TicketStackProvider";
 import {
   useCancelRedemption,
   useQuestDashboard,
@@ -38,16 +42,24 @@ import type {
 } from "@/lib/types/dailyQuest";
 
 type Tab = "today" | "bonus" | "history" | "rewards" | "leaderboard";
-const tabs: Array<{ id: Tab; label: string; icon: typeof FiCalendar }> = [
+
+const TABS: Array<{ id: Tab; label: string; icon: typeof FiCalendar }> = [
   { id: "today", label: "Today", icon: FiCalendar },
   { id: "bonus", label: "Bonus", icon: FiStar },
   { id: "history", label: "History", icon: FiList },
   { id: "rewards", label: "Rewards", icon: FiGift },
-  { id: "leaderboard", label: "Leaderboard", icon: FiUsers },
+  { id: "leaderboard", label: "Ranks", icon: FiUsers },
 ];
 
-
 export default function DailyQuestsPage() {
+  return (
+    <TicketStackProvider>
+      <QuestLedger />
+    </TicketStackProvider>
+  );
+}
+
+function QuestLedger() {
   const { user, hasVerifiedDiscordRole } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const [tab, setTab] = useState<Tab>("today");
@@ -56,9 +68,7 @@ export default function DailyQuestsPage() {
   const [redeemTarget, setRedeemTarget] = useState<QuestReward | null>(null);
   const [redeemNote, setRedeemNote] = useState("");
   const [redeemKey, setRedeemKey] = useState("");
-  const [cancelTarget, setCancelTarget] = useState<RewardRedemption | null>(
-    null,
-  );
+  const [cancelTarget, setCancelTarget] = useState<RewardRedemption | null>(null);
 
   const openLogin = useCallback(() => {
     openModal({
@@ -69,51 +79,57 @@ export default function DailyQuestsPage() {
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("tab") as Tab | null;
-    if (requested && tabs.some((item) => item.id === requested)) setTab(requested);
+    if (requested && TABS.some((item) => item.id === requested)) setTab(requested);
   }, []);
 
   const userId = user?.id ?? null;
   const dashboardQuery = useQuestDashboard(userId);
   const historyQuery = useQuestHistory(userId, tab === "history");
   const rewardsQuery = useQuestRewards(userId, tab === "rewards");
-  const leaderboardQuery = useQuestLeaderboard(
-    userId,
-    period,
-    tab === "leaderboard",
-  );
+  const leaderboardQuery = useQuestLeaderboard(userId, period, tab === "leaderboard");
   const submitQuest = useSubmitQuest();
   const redeemReward = useRedeemReward();
   const cancelRedemptionMutation = useCancelRedemption();
 
   const dashboard = dashboardQuery.data ?? null;
   const loading = dashboardQuery.isPending;
-  const history = historyQuery.data ?? {
-    submissions: [],
-    transactions: [],
-    redemptions: [],
-  };
+  const history = historyQuery.data ?? { submissions: [], transactions: [], redemptions: [] };
   const rewards = rewardsQuery.data?.rewards ?? [];
   const redemptions = rewardsQuery.data?.redemptions ?? [];
-  const leaders = leaderboardQuery.data?.entries ?? [];
-  const ownRank = leaderboardQuery.data?.own_rank ?? null;
+  const balance = dashboard?.account?.balance ?? 0;
+  const currentStreak = dashboard?.streak?.current_streak ?? 0;
+
   const queryError =
     [dashboardQuery, historyQuery, rewardsQuery, leaderboardQuery]
       .map((query) => query.error?.message)
       .find(Boolean) ?? "";
   const shownError = error || queryError;
 
+  const openLinkSheet = useCallback(
+    (quest: DailyQuest) => {
+      if (!quest.social_platform) return;
+      openModal({
+        component: (
+          <SocialLinkSheet
+            platform={quest.social_platform}
+            userId={userId}
+            onDone={closeModal}
+          />
+        ),
+        maxWidth: "440px",
+      });
+    },
+    [closeModal, openModal, userId],
+  );
+
   const complete = async (quest: DailyQuest, proof: string) => {
     try {
-      await submitQuest.mutateAsync({
-        questId: quest.id,
-        proof: proof || null,
-      });
+      await submitQuest.mutateAsync({ questId: quest.id, proof: proof || null });
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Unable to submit quest",
-      );
+      setError(cause instanceof Error ? cause.message : "Unable to submit quest");
     }
   };
+
   const openRedemption = (reward: QuestReward) => {
     if (!user) {
       setError("Sign in to redeem rewards");
@@ -123,6 +139,7 @@ export default function DailyQuestsPage() {
     setRedeemNote("");
     setRedeemKey(crypto.randomUUID());
   };
+
   const redeem = async () => {
     if (!redeemTarget) return;
     try {
@@ -133,70 +150,77 @@ export default function DailyQuestsPage() {
       });
       setRedeemTarget(null);
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Unable to redeem reward",
-      );
+      setError(cause instanceof Error ? cause.message : "Unable to redeem reward");
     }
   };
+
   const cancelRedemption = async () => {
     if (!cancelTarget) return;
     try {
-      await cancelRedemptionMutation.mutateAsync({
-        redemptionId: cancelTarget.id,
-      });
+      await cancelRedemptionMutation.mutateAsync({ redemptionId: cancelTarget.id });
       setCancelTarget(null);
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Unable to cancel redemption",
-      );
+      setError(cause instanceof Error ? cause.message : "Unable to cancel redemption");
     }
   };
+
   const redeeming = redeemReward.isPending;
   const cancelling = cancelRedemptionMutation.isPending;
   const progress = dashboard?.total_today
     ? Math.round((dashboard.completed_today / dashboard.total_today) * 100)
     : 0;
 
+  const cardProps = {
+    signedIn: Boolean(user),
+    verified: hasVerifiedDiscordRole,
+    onComplete: complete,
+    onSignIn: openLogin,
+    onLinkAccount: openLinkSheet,
+  };
+
   return (
-    <main className="min-h-screen bg-[#141614] px-5 py-8 text-white lg:px-8 lg:py-10">
+    <main className="min-h-screen bg-[var(--color-bg-base)] px-4 py-7 text-[var(--ticket-ink)] lg:px-8 lg:py-10">
       <div className="mx-auto max-w-[1240px]">
-        <header className="mb-8 border-b border-white/10 pb-7">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[#A2FE00]">
-            Activity rewards
-          </p>
-          <h1 className="font-space-grotesk text-3xl font-bold lg:text-4xl">
-            Daily Quest
+        <header className="mb-7">
+          <p className="ticket-eyebrow mb-2">Earn · spend · enter</p>
+          <h1 className="ticket-display text-[38px] font-bold leading-[0.95] tracking-[-0.01em] lg:text-[52px]">
+            Quest ledger
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#9CA3AF]">
-            Complete community missions, build your streak, and exchange earned
-            points for rewards.
+          <p className="ticket-body mt-2.5 max-w-xl text-[14px] leading-relaxed text-[var(--ticket-ink-soft)]">
+            Every action is a stub. Earn points, keep your streak alive, and turn
+            engagement into raffle tickets.
           </p>
         </header>
+
         {shownError && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-md border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm text-red-200">
+          <div className="ticket-body mb-5 flex items-center justify-between gap-3 rounded-[6px] border border-[rgba(248,113,113,0.3)] bg-[rgba(248,113,113,0.06)] px-4 py-3 text-[13px] text-[var(--ticket-void)]">
             <span>{shownError}</span>
-            <button onClick={() => setError("")} aria-label="Dismiss">
-              <FiX />
+            <button type="button" onClick={() => setError("")} aria-label="Dismiss error">
+              <FiX aria-hidden="true" />
             </button>
           </div>
         )}
+
         <QuestStatsHeader
-          balance={dashboard?.account?.balance ?? 0}
+          balance={balance}
           lifetime={dashboard?.account?.lifetime_earned ?? 0}
-          streak={dashboard?.streak?.current_streak ?? 0}
+          streak={currentStreak}
           longestStreak={dashboard?.streak?.longest_streak ?? 0}
           completedToday={dashboard?.completed_today ?? 0}
           totalToday={dashboard?.total_today ?? 0}
+          ticketCount={dashboard?.ticket_count ?? 0}
         />
+
         <div className="mb-6">
-          <QuestTabBar tabs={tabs} active={tab} onChange={setTab} />
+          <QuestTabBar tabs={TABS} active={tab} onChange={setTab} />
         </div>
+
         {loading ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-2">
             {[1, 2, 3, 4].map((item) => (
               <div
                 key={item}
-                className="h-56 animate-pulse rounded-lg bg-white/5"
+                className="h-40 animate-pulse rounded-[var(--ticket-radius)] bg-[var(--ticket-stock)]"
               />
             ))}
           </div>
@@ -204,56 +228,51 @@ export default function DailyQuestsPage() {
           <>
             <QuestProgressCard
               progress={progress}
-              currentStreak={dashboard?.streak?.current_streak ?? 0}
+              currentStreak={currentStreak}
               milestones={dashboard?.milestones ?? []}
             />
-            <div className="grid gap-4 lg:grid-cols-2">
+
+            {dashboard?.engagement_quests?.length ? (
+              <QuestSection label="Social · verified automatically" count={dashboard.engagement_quests.length}>
+                {dashboard.engagement_quests.map((quest) => (
+                  <QuestCard key={quest.id} quest={quest} {...cardProps} />
+                ))}
+              </QuestSection>
+            ) : null}
+
+            <QuestSection label="Today" count={dashboard?.quests.length}>
               {dashboard?.quests.length ? (
                 dashboard.quests.map((quest) => (
-                  <QuestCard
-                    key={quest.id}
-                    quest={quest}
-                    signedIn={Boolean(user)}
-                    verified={hasVerifiedDiscordRole}
-                    onComplete={complete}
-                    onSignIn={openLogin}
-                  />
+                  <QuestCard key={quest.id} quest={quest} {...cardProps} />
                 ))
               ) : (
                 <QuestEmptyState
-                  title="No daily quests are active"
-                  detail="New quests appear here every day — check back soon."
+                  title="Nothing issued today"
+                  detail="New quests are printed here every day — check back soon."
                   icon={FiCalendar}
                 />
               )}
-            </div>
+            </QuestSection>
           </>
         ) : tab === "bonus" ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <QuestSection label="Bonus · once only" count={dashboard?.bonus_quests.length}>
             {dashboard?.bonus_quests.length ? (
               dashboard.bonus_quests.map((quest) => (
-                <QuestCard
-                  key={quest.id}
-                  quest={quest}
-                  signedIn={Boolean(user)}
-                  verified={hasVerifiedDiscordRole}
-                  onComplete={complete}
-                  onSignIn={openLogin}
-                />
+                <QuestCard key={quest.id} quest={quest} {...cardProps} />
               ))
             ) : (
               <QuestEmptyState
-                title="No bonus quests are active"
-                detail="One-shot bonus quests will appear here."
+                title="No bonus quests open"
+                detail="One-shot quests worth bigger payouts land here."
                 icon={FiStar}
               />
             )}
-          </div>
+          </QuestSection>
         ) : tab === "history" ? (
           !user ? (
             <QuestEmptyState
-              title="Sign in to view your activity history"
-              detail="Your submissions and point ledger live here."
+              title="Sign in to see your ledger"
+              detail="Your submissions and every point movement live here."
               icon={FiList}
             />
           ) : (
@@ -264,128 +283,95 @@ export default function DailyQuestsPage() {
           )
         ) : tab === "rewards" ? (
           <>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {rewards.length ? (
                 rewards.map((reward) => (
                   <RewardCard
                     key={reward.id}
                     reward={reward}
                     signedIn={Boolean(user)}
-                    balance={dashboard?.account?.balance ?? 0}
+                    balance={balance}
                     onRedeem={openRedemption}
                   />
                 ))
               ) : (
                 <QuestEmptyState
-                  title="No rewards are available"
-                  detail="Published rewards will appear here — keep earning points."
+                  title="The catalogue is empty"
+                  detail="Rewards appear here as they're published — keep earning."
                   icon={FiGift}
                 />
               )}
             </div>
             {user && redemptions.length > 0 && (
-              <RedemptionList
-                redemptions={redemptions}
-                onCancel={setCancelTarget}
-              />
+              <RedemptionList redemptions={redemptions} onCancel={setCancelTarget} />
             )}
           </>
         ) : (
           <LeaderboardTable
-            entries={leaders}
-            ownRank={ownRank}
+            entries={leaderboardQuery.data?.entries ?? []}
+            ownRank={leaderboardQuery.data?.own_rank ?? null}
             ownScore={leaderboardQuery.data?.own_score ?? 0}
             signedIn={Boolean(user)}
             period={period}
             onPeriodChange={setPeriod}
           />
         )}
+
         {redeemTarget && (
-          <Dialog
+          <QuestDialog
             title={`Redeem ${redeemTarget.title}`}
             onClose={() => !redeeming && setRedeemTarget(null)}
           >
-            <p className="text-sm leading-6 text-[#D1D5DB]">
-              This reserves{" "}
-              <strong className="text-white">
-                {redeemTarget.point_cost} points
-              </strong>{" "}
-              immediately while an admin processes your request.
+            <p className="ticket-body text-[13px] leading-relaxed text-[var(--ticket-ink-soft)]">
+              This holds{" "}
+              <span className="ticket-data font-semibold text-[var(--ticket-value)]">
+                {redeemTarget.point_cost.toLocaleString()} points
+              </span>{" "}
+              straight away while an admin processes it.
             </p>
             <label className="mt-4 block">
-              <span className="mb-1.5 block text-xs text-[#9CA3AF]">
-                Fulfillment note (optional)
-              </span>
+              <span className="ticket-eyebrow mb-1.5 block">Note for the team (optional)</span>
               <textarea
                 value={redeemNote}
                 onChange={(event) => setRedeemNote(event.target.value)}
                 maxLength={1000}
-                className="min-h-24 w-full rounded-md border border-white/10 bg-black/20 p-3 text-sm text-white outline-none focus:border-[#A2FE00]/50"
+                className="ticket-body min-h-24 w-full rounded-[6px] border border-[var(--ticket-rule)] bg-[var(--ticket-stock-sunken)] p-3 text-[14px] text-[var(--ticket-ink)] outline-none focus:border-[var(--ticket-edge-strong)]"
               />
             </label>
             <button
+              type="button"
               disabled={redeeming}
               onClick={() => void redeem()}
-              className="mt-4 h-10 w-full rounded-md bg-[#A2FE00] text-sm font-semibold text-[#090B09] disabled:opacity-50"
+              className="ticket-display mt-4 h-11 w-full rounded-[6px] bg-[var(--ticket-value)] text-[15px] font-semibold uppercase tracking-[0.08em] text-[#0D0F0A] disabled:opacity-40"
             >
-              {redeeming
-                ? "Reserving..."
-                : `Reserve ${redeemTarget.point_cost} points`}
+              {redeeming ? "Holding…" : `Hold ${redeemTarget.point_cost.toLocaleString()} points`}
             </button>
-          </Dialog>
+          </QuestDialog>
         )}
+
         {cancelTarget && (
-          <Dialog
-            title="Cancel redemption?"
+          <QuestDialog
+            title="Cancel this redemption?"
             onClose={() => !cancelling && setCancelTarget(null)}
           >
-            <p className="text-sm leading-6 text-[#D1D5DB]">
-              The request will be cancelled and {cancelTarget.point_cost}{" "}
-              reserved points will be refunded.
+            <p className="ticket-body text-[13px] leading-relaxed text-[var(--ticket-ink-soft)]">
+              The request is withdrawn and{" "}
+              <span className="ticket-data font-semibold text-[var(--ticket-ink)]">
+                {cancelTarget.point_cost.toLocaleString()}
+              </span>{" "}
+              held points go back to your balance.
             </p>
             <button
+              type="button"
               disabled={cancelling}
               onClick={() => void cancelRedemption()}
-              className="mt-4 h-10 w-full rounded-md bg-red-400/15 text-sm font-semibold text-red-300 disabled:opacity-50"
+              className="ticket-display mt-4 h-11 w-full rounded-[6px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.08)] text-[15px] font-semibold uppercase tracking-[0.08em] text-[var(--ticket-void)] disabled:opacity-40"
             >
-              {cancelling ? "Cancelling..." : "Cancel and refund"}
+              {cancelling ? "Cancelling…" : "Cancel and refund"}
             </button>
-          </Dialog>
+          </QuestDialog>
         )}
       </div>
     </main>
-  );
-}
-
-function Dialog({
-  title,
-  children,
-  onClose,
-}: {
-  title: string;
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-    >
-      <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#1A1C1A] p-5 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <button
-            onClick={onClose}
-            aria-label="Close dialog"
-            className="flex h-8 w-8 items-center justify-center rounded text-[#9CA3AF] hover:bg-white/5"
-          >
-            <FiX />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
   );
 }

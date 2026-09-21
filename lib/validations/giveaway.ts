@@ -40,6 +40,28 @@ export const giveawayTaskSchema = z.object({
   path: ["proof_label"],
 });
 
+export const giveawayBonusActionSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    title: z.string().trim().min(1, "Bonus action title is required").max(120),
+    social_platform: z.enum(["facebook", "instagram"]),
+    target_post_id: z.string().trim().min(1, "Pick a target post").max(200),
+    target_post_url: optionalUrl,
+    engagement_kind: z.enum(["comment", "tagged_repost"]),
+    sort_order: z.coerce.number().int().min(0),
+  })
+  // Only Instagram reports caption mentions, so a tagged repost cannot be
+  // verified on Facebook. See docs/adr/0003.
+  .refine(
+    (action) =>
+      action.engagement_kind !== "tagged_repost" ||
+      action.social_platform === "instagram",
+    {
+      message: "Tagged reposts can only be verified on Instagram",
+      path: ["engagement_kind"],
+    },
+  );
+
 export const giveawayFormSchema = z.object({
   title: z.string().trim().min(3).max(160),
   slug: z.string().trim().regex(/^[a-z0-9-]+$/).optional(),
@@ -54,6 +76,9 @@ export const giveawayFormSchema = z.object({
   ends_at: z.string().datetime(),
   prizes: z.array(giveawayPrizeSchema).min(1, "Add at least one prize").max(20),
   tasks: z.array(giveawayTaskSchema).min(1, "Add at least one task").max(30),
+  // Bonus Actions freeze with the tasks at Entry Lock, so every one a giveaway
+  // will ever offer has to be listed before the first entry arrives.
+  bonus_actions: z.array(giveawayBonusActionSchema).max(20).default([]),
 }).refine((data) => new Date(data.ends_at) > new Date(data.starts_at), {
   message: "End date must be after the start date",
   path: ["ends_at"],
