@@ -1,10 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent, TouchEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Link from 'next/link';
 import type { Article } from '@/lib/types/article';
-import ArticleImagePlaceholder from '../ArticleImagePlaceholder';
+import { ANIMATION_EASING } from '@/lib/constants/styles';
+import { neighbourIndexes, swipeDirection, wrapIndex } from '@/lib/utils/carousel';
+import FeaturedArticleSlide from './featured/FeaturedArticleSlide';
+import CarouselControls from './featured/CarouselControls';
 
 interface FeaturedArticlesModalProps {
   isOpen: boolean;
@@ -30,6 +33,12 @@ export function dismissFeaturedModalForToday(): void {
   localStorage.setItem(STORAGE_KEY, today);
 }
 
+function preloadImage(url: string | null): void {
+  if (!url) return;
+  const image = new window.Image();
+  image.src = url;
+}
+
 export default function FeaturedArticlesModal({
   isOpen,
   onClose,
@@ -38,92 +47,124 @@ export default function FeaturedArticlesModal({
 }: FeaturedArticlesModalProps) {
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [dontShowAgain, setDontShowAgain] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setCarouselIndex(0);
-    }
-  }, [isOpen]);
+  const total = articles.length;
+  const index = wrapIndex(carouselIndex, total);
+  const currentArticle = articles[index];
 
-  // Preload all article images when modal opens
-  useEffect(() => {
-    if (isOpen && articles.length > 0) {
-      articles.forEach((article) => {
-        if (article.image_url) {
-          const img = new window.Image();
-          img.src = article.image_url;
-        }
-      });
-    }
-  }, [isOpen, articles]);
+  const goToPrevious = useCallback(() => {
+    setCarouselIndex((prev) => wrapIndex(prev - 1, total));
+  }, [total]);
 
-  const goToPrevious = () => {
-    setCarouselIndex(prev => prev > 0 ? prev - 1 : articles.length - 1);
-  };
+  const goToNext = useCallback(() => {
+    setCarouselIndex((prev) => wrapIndex(prev + 1, total));
+  }, [total]);
 
-  const goToNext = () => {
-    setCarouselIndex(prev => prev < articles.length - 1 ? prev + 1 : 0);
-  };
+  const goTo = useCallback((target: number) => {
+    setCarouselIndex(wrapIndex(target, total));
+  }, [total]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (dontShowAgain) {
       onDontShowToday();
     }
+    setCarouselIndex(0);
     onClose();
+  }, [dontShowAgain, onDontShowToday, onClose]);
+
+  // Only the slides either side of the current one are fetched ahead of time.
+  useEffect(() => {
+    if (!isOpen) return;
+    neighbourIndexes(index, total).forEach((i) => preloadImage(articles[i]?.image_url ?? null));
+  }, [isOpen, index, total, articles]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        handleClose();
+      } else if (total > 1 && event.key === 'ArrowLeft') {
+        goToPrevious();
+      } else if (total > 1 && event.key === 'ArrowRight') {
+        goToNext();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, total, goToPrevious, goToNext, handleClose]);
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    swipedRef.current = false;
   };
 
-  const handleCheckboxChange = () => {
-    setDontShowAgain(!dontShowAgain);
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || total < 2) return;
+
+    const touch = event.changedTouches[0];
+    const direction = swipeDirection(touch.clientX - start.x, touch.clientY - start.y);
+    if (!direction) return;
+
+    swipedRef.current = true;
+    if (direction === 'next') {
+      goToNext();
+    } else {
+      goToPrevious();
+    }
   };
 
-  if (articles.length === 0) return null;
+  // A swipe that ends over the link must not also open the article.
+  const handleSlideOpen = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (swipedRef.current) {
+      event.preventDefault();
+      swipedRef.current = false;
+      return;
+    }
+    handleClose();
+  };
+
+  if (total === 0) return null;
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
           <motion.div
-            className="fixed inset-0 z-[9998]"
+            className="fixed inset-0 z-[9998] bg-black/80 backdrop-blur-[12px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            style={{
-              backgroundColor: 'rgba(0, 0, 0, 0.8)',
-              backdropFilter: 'blur(12px)',
-            }}
             onClick={handleClose}
           />
 
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none">
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="featured-articles-title"
               className="w-full max-w-4xl pointer-events-auto"
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-              onClick={(e) => e.stopPropagation()}
+              transition={{ duration: 0.3, ease: ANIMATION_EASING }}
+              onClick={(event) => event.stopPropagation()}
             >
-              <div
-                className="rounded-2xl overflow-hidden relative"
-                style={{
-                  background: 'linear-gradient(145deg, rgba(32, 34, 32, 0.98) 0%, rgba(20, 22, 20, 0.98) 100%)',
-                  border: '1px solid rgba(162, 254, 0, 0.2)',
-                  boxShadow: '0px 25px 80px rgba(0, 0, 0, 0.6), 0px 0px 40px rgba(162, 254, 0, 0.1)',
-                }}
-              >
-                {/* Header */}
+              <div className="relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-[#A2FE00]/20 bg-[linear-gradient(145deg,rgba(32,34,32,0.98)_0%,rgba(20,22,20,0.98)_100%)] shadow-[0px_25px_80px_rgba(0,0,0,0.6),0px_0px_40px_rgba(162,254,0,0.1)]">
                 <div className="flex items-center justify-between p-5 border-b border-white/10">
-                  <h2
-                    className="text-2xl font-bold text-white"
-                    style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                  >
+                  <h2 id="featured-articles-title" className="text-2xl font-bold text-white font-space-grotesk">
                     Featured Articles
                   </h2>
                   <button
+                    type="button"
                     onClick={handleClose}
-                    className="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-white transition-colors"
-                    style={{ background: 'rgba(255, 255, 255, 0.06)' }}
+                    aria-label="Close"
+                    className="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 bg-white/[0.06] hover:text-white transition-colors"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <line x1="18" y1="6" x2="6" y2="18" />
@@ -132,185 +173,53 @@ export default function FeaturedArticlesModal({
                   </button>
                 </div>
 
-                {/* Full Article Preview */}
                 <div className="p-6">
-                  {articles[carouselIndex] && (
-                    <Link
-                      href={`/article/${articles[carouselIndex].id}`}
-                      onClick={handleClose}
-                      className="block"
-                    >
-                      <div className="flex flex-col md:flex-row gap-6">
-                        {/* Image */}
-                        <div className="relative w-full md:w-1/2 h-[280px] rounded-xl overflow-hidden flex-shrink-0">
-                          {articles[carouselIndex].image_url ? (
-                            <img
-                              src={articles[carouselIndex].image_url}
-                              alt={articles[carouselIndex].title}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <ArticleImagePlaceholder />
-                          )}
-                        </div>
-
-                        {/* Content */}
-                        <div className="flex flex-col justify-center flex-1">
-                          {articles[carouselIndex].category && (
-                            <span
-                              className="inline-block px-3 py-1 rounded-full text-xs font-medium mb-3 w-fit"
-                              style={{
-                                backgroundColor: 'rgba(162, 254, 0, 0.15)',
-                                color: '#A2FE00',
-                                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                              }}
-                            >
-                              {articles[carouselIndex].category}
-                            </span>
-                          )}
-
-                          <h3
-                            className="text-white text-2xl font-bold mb-3 line-clamp-3"
-                            style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                          >
-                            {articles[carouselIndex].title}
-                          </h3>
-
-                          {articles[carouselIndex].excerpt && (
-                            <p
-                              className="text-[#9CA3AF] text-sm mb-4 line-clamp-4"
-                              style={{
-                                fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                                lineHeight: '1.6',
-                              }}
-                            >
-                              {articles[carouselIndex].excerpt}
-                            </p>
-                          )}
-
-                          <div className="flex items-center gap-4 text-sm text-gray-500">
-                            {articles[carouselIndex].author_name && (
-                              <div className="flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#A2FE00] to-[#008B01] flex items-center justify-center">
-                                  <span className="text-black text-xs font-bold">
-                                    {articles[carouselIndex].author_name.charAt(0).toUpperCase()}
-                                  </span>
-                                </div>
-                                <span
-                                  className="text-[#BED8C2]"
-                                  style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                                >
-                                  {articles[carouselIndex].author_name}
-                                </span>
-                              </div>
-                            )}
-                            <span
-                              className="text-gray-500"
-                              style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                            >
-                              {new Date(articles[carouselIndex].created_at).toLocaleDateString('en-US', {
-                                year: 'numeric',
-                                month: 'long',
-                                day: 'numeric',
-                              })}
-                            </span>
-                          </div>
-
-                          <div
-                            className="mt-4 inline-flex items-center gap-2 text-[#A2FE00] text-sm font-medium hover:underline"
-                            style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                          >
-                            Read Full Article
-                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M5 12h14M12 5l7 7-7 7" />
-                            </svg>
-                          </div>
-                        </div>
-                      </div>
-                    </Link>
-                  )}
-
-                  {/* Navigation - only show if multiple articles */}
-                  {articles.length > 1 && (
-                    <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/10">
-                      <button
-                        onClick={(e) => { e.preventDefault(); goToPrevious(); }}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition-colors"
-                        style={{
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        }}
+                  <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={currentArticle.id}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
                       >
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M15 18l-6-6 6-6" />
-                        </svg>
-                        Previous
-                      </button>
+                        <FeaturedArticleSlide article={currentArticle} onOpen={handleSlideOpen} />
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
 
-                      <div className="flex items-center gap-2">
-                        {articles.map((_, index) => (
-                          <button
-                            key={index}
-                            onClick={(e) => { e.preventDefault(); setCarouselIndex(index); }}
-                            className="transition-all"
-                            style={{
-                              width: index === carouselIndex ? '24px' : '8px',
-                              height: '8px',
-                              borderRadius: '4px',
-                              backgroundColor: index === carouselIndex ? '#A2FE00' : 'rgba(156, 163, 175, 0.4)',
-                            }}
-                          />
-                        ))}
-                      </div>
-
-                      <button
-                        onClick={(e) => { e.preventDefault(); goToNext(); }}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition-colors"
-                        style={{
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                        }}
-                      >
-                        Next
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M9 18l6-6-6-6" />
-                        </svg>
-                      </button>
-                    </div>
+                  {total > 1 && (
+                    <CarouselControls
+                      index={index}
+                      total={total}
+                      onPrevious={goToPrevious}
+                      onNext={goToNext}
+                      onSelect={goTo}
+                    />
                   )}
                 </div>
 
-                {/* Footer with checkbox */}
-                <div className="flex items-center justify-between p-5 border-t border-white/10">
+                <div className="flex items-center justify-between gap-4 p-5 border-t border-white/10 font-space-grotesk">
                   <label className="flex items-center gap-3 cursor-pointer">
-                    <div
-                      className="w-5 h-5 rounded flex items-center justify-center transition-colors"
-                      style={{
-                        backgroundColor: dontShowAgain ? '#A2FE00' : 'transparent',
-                        border: dontShowAgain ? 'none' : '2px solid rgba(255, 255, 255, 0.3)',
-                      }}
-                      onClick={handleCheckboxChange}
-                    >
+                    <input
+                      type="checkbox"
+                      checked={dontShowAgain}
+                      onChange={(event) => setDontShowAgain(event.target.checked)}
+                      className="peer sr-only"
+                    />
+                    <span className="w-5 h-5 rounded flex items-center justify-center border-2 border-white/30 transition-colors peer-checked:border-0 peer-checked:bg-[#A2FE00] peer-focus-visible:ring-2 peer-focus-visible:ring-[#A2FE00]/60">
                       {dontShowAgain && (
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="3">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       )}
-                    </div>
-                    <span
-                      className="text-[#9CA3AF] text-sm"
-                      style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif' }}
-                    >
-                      Don&apos;t show again today
                     </span>
+                    <span className="text-[#9CA3AF] text-sm">Don&apos;t show again today</span>
                   </label>
                   <button
+                    type="button"
                     onClick={handleClose}
-                    className="px-5 py-2 rounded-lg text-black text-sm font-medium transition-opacity hover:opacity-90"
-                    style={{
-                      background: 'linear-gradient(90deg, #008B01 0%, #9BF401 100%)',
-                      fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
-                    }}
+                    className="px-5 py-2 rounded-lg text-black text-sm font-medium transition-opacity hover:opacity-90 bg-[linear-gradient(90deg,#008B01_0%,#9BF401_100%)]"
                   >
                     Continue Browsing
                   </button>
