@@ -53,7 +53,8 @@ export async function GET(request: NextRequest) {
     const identity = identities.get(row.user_id);
     return {
       rank: index + 1,
-      user_id: row.user_id,
+      // No user_id: this response is public and cacheable, and member UUIDs
+      // are not needed to render the board.
       score: Number(row.score),
       // Discord/full name only — never the email fallback that
       // display_name carries; this response is publicly cacheable.

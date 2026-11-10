@@ -77,6 +77,8 @@ export interface GiveawayWinner {
   status: GiveawayWinnerStatus;
   status_note: string | null;
   selected_at: string;
+  /** Server-computed: this winner row belongs to the requesting member. */
+  is_mine?: boolean;
   prize?: GiveawayPrize;
   entry?: GiveawayEntry;
 }

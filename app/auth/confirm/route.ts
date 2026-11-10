@@ -3,14 +3,10 @@ import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSafeRedirectPath, getTrustedOrigin } from "@/lib/server/redirects";
 
-const ALLOWED_TYPES = new Set<EmailOtpType>([
-  "email",
-  "signup",
-  "recovery",
-  "invite",
-  "magiclink",
-  "email_change",
-]);
+// Only the email flows this app actually sends (see supabase/templates).
+// Accepting magiclink/invite/email_change would let a crafted link sign a
+// visitor into an attacker-controlled account (login CSRF).
+const ALLOWED_TYPES = new Set<EmailOtpType>(["email", "signup", "recovery"]);
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
@@ -56,12 +52,25 @@ export async function GET(request: NextRequest) {
     },
   });
 
-  const { error } = await supabase.auth.verifyOtp({
+  // Who is signed in on this browser before the link is used.
+  const {
+    data: { user: existingUser },
+  } = await supabase.auth.getUser();
+  sessionCookies = [];
+
+  const { data: verified, error } = await supabase.auth.verifyOtp({
     token_hash: tokenHash,
     type: requestedType,
   });
 
   if (error) return redirectError(error.code || "invalid_verification_link");
+
+  // Never silently swap a signed-in visitor into a different account. The new
+  // session's cookies only reach the browser via this response, so dropping
+  // them here keeps the existing session intact.
+  if (existingUser && verified.user && verified.user.id !== existingUser.id) {
+    return redirectError("already_signed_in");
+  }
 
   const params = new URLSearchParams();
   if (flow === "recovery" || requestedType === "recovery") {

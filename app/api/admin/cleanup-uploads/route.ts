@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+/** Paths the course upload route generates: `{videos|thumbnails}/{ms}-{safe name}`. */
+const SAFE_COURSE_UPLOAD_PATH = /^(videos|thumbnails)\/\d+-[A-Za-z0-9._-]+$/;
+
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
 
@@ -44,8 +47,15 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  // Only course uploads are tracked here. Never trust the row's bucket/path
+  // blindly: a forged row must not be able to make this delete article,
+  // property, or partner images.
   const filesByBucket: Record<string, string[]> = {};
   for (const upload of expiredUploads) {
+    if (upload.bucket !== "courses" || !SAFE_COURSE_UPLOAD_PATH.test(upload.file_path)) {
+      console.warn("[Cleanup] Skipping untrusted pending upload row", upload.id);
+      continue;
+    }
     if (!filesByBucket[upload.bucket]) {
       filesByBucket[upload.bucket] = [];
     }

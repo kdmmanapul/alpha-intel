@@ -46,6 +46,19 @@ export async function POST(request: NextRequest) {
       { error: parsed.error.issues[0]?.message },
       { status: 400 },
     );
+  const { data: target } = await admin
+    .from("quest_submissions")
+    .select("user_id")
+    .eq("id", parsed.data.submission_id)
+    .maybeSingle();
+  if (!target)
+    return NextResponse.json({ error: "Submission not found" }, { status: 404 });
+  // Points are money-like: an admin must not approve their own proof.
+  if (target.user_id === user.id)
+    return NextResponse.json(
+      { error: "You cannot review your own submission. Ask another admin." },
+      { status: 403 },
+    );
   if (parsed.data.status === "accepted") {
     // Enforce the completion cap at approval time for reviewed quests.
     const { data: submission } = await admin

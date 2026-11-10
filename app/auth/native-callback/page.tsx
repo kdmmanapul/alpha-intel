@@ -10,6 +10,18 @@ export default function NativeCallbackPage() {
     const params = new URLSearchParams(window.location.search);
     const next = isSafeLocalPath(params.get("next"));
     params.set("next", next);
+
+    // Reaching this page means the verified app link did not open the app.
+    // Email tokens (signup confirmation, password recovery) have no PKCE
+    // binding, so they must never be handed to the custom URL scheme, which
+    // any installed app can register. Finish those on HTTPS in the browser;
+    // the member then signs in to the app normally. OAuth `code`s are PKCE-
+    // bound to the app's verifier and are safe to forward.
+    if (params.has("token_hash")) {
+      window.location.replace(`/auth/confirm?${params.toString()}`);
+      return;
+    }
+
     const target = `${getNativeUrlScheme()}://auth/callback?${params.toString()}`;
     setAppUrl(target);
     window.location.replace(target);

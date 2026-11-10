@@ -50,6 +50,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       { error: "This quest is not currently available" },
       { status: 409 },
     );
+  // Socially verified quests are credited only by the Meta webhook (keyed by
+  // the Target Post). A manual submission here would be a second, unverified
+  // way to earn the same quest.
+  if (quest.proof_mode === "social_verified" || quest.quest_type === "engagement")
+    return NextResponse.json(
+      { error: "This quest completes automatically once your engagement is verified." },
+      { status: 409 },
+    );
   if (
     quest.eligibility === "verified_discord" &&
     !isQuestVerified(discordRoles)
@@ -149,8 +157,26 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       p_submission_id: result.data.id,
       p_reviewer: user.id,
     });
-    if (award.error)
+    if (award.error) {
+      // The database enforces max_completions under a row lock; losing that
+      // race is a normal "sold out", not a server error.
+      if (award.error.message?.includes("Quest is fully claimed")) {
+        await admin
+          .from("quest_submissions")
+          .update({
+            status: "rejected",
+            rejection_reason: "This quest was fully claimed before your submission was accepted.",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", result.data.id)
+          .eq("status", "pending_review");
+        return NextResponse.json(
+          { error: "This quest has been fully claimed." },
+          { status: 409 },
+        );
+      }
       return NextResponse.json({ error: award.error.message }, { status: 500 });
+    }
     return NextResponse.json(
       { submission: award.data },
       { status: existing ? 200 : 201 },

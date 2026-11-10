@@ -1,4 +1,5 @@
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
+import { getVerifiedDiscordUserId } from "@/lib/auth/discordIdentity";
 
 export const VERIFIED_DISCORD_ROLE_ID = "1393448464884699248";
 
@@ -35,14 +36,10 @@ export function isGiveawayVerified(discordRoles: string[]) {
 
 export function userSnapshot(user: NonNullable<Awaited<ReturnType<typeof getGiveawayRequestContext>>["user"]>) {
   const metadata = user.user_metadata ?? {};
-  const discordIdentity = user.identities?.find(
-    (identity) => identity.provider === "discord",
-  );
   return {
     display_name_snapshot: metadata.full_name || metadata.name || metadata.discord_name || user.email || "Member",
     discord_name_snapshot: metadata.discord_name || metadata.full_name || null,
-    discord_user_id_snapshot:
-      discordIdentity?.id || metadata.provider_id || null,
+    discord_user_id_snapshot: getVerifiedDiscordUserId(user),
     email_snapshot: user.email || null,
     contact_number_snapshot: metadata.contact_number || null,
     country_snapshot: metadata.country || null,

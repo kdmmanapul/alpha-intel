@@ -85,8 +85,12 @@ export interface LinkResult {
 
 /**
  * Redeem a Link Code seen in a comment, binding that social account to the member.
- * Consuming the code and creating the link is deliberately ordered so a code can
- * never be spent without a link being written.
+ *
+ * The code is claimed atomically *before* the link is written, and stays spent
+ * even when linking fails. Once a code has appeared in the public thread it
+ * must never be redeemable again: otherwise a stranger could comment the same
+ * code from their own account and bind it to the victim's member account.
+ * A member whose link fails simply requests a fresh code.
  */
 export async function consumeLinkCode(
   admin: AdminClient,
@@ -95,35 +99,62 @@ export async function consumeLinkCode(
   externalId: string,
   username: string | null,
 ): Promise<LinkResult> {
-  const { data: row } = await admin
+  const nowIso = new Date().toISOString();
+  const { data: claimed, error: claimError } = await admin
     .from("social_link_codes")
-    .select("code, user_id, platform, expires_at, consumed_at")
+    .update({ consumed_at: nowIso })
     .eq("code", code)
     .eq("platform", platform)
+    .is("consumed_at", null)
+    .gt("expires_at", nowIso)
+    .select("user_id")
     .maybeSingle();
+  if (claimError) throw new Error(`Could not redeem the link code: ${claimError.message}`);
 
-  if (!row || row.consumed_at) return { status: "unknown_code" };
-  if (new Date(row.expires_at).getTime() < Date.now()) return { status: "expired" };
+  if (!claimed) {
+    // Distinguish expired from unknown/used for logs only; neither links.
+    const { data: row } = await admin
+      .from("social_link_codes")
+      .select("expires_at, consumed_at")
+      .eq("code", code)
+      .eq("platform", platform)
+      .maybeSingle();
+    if (row && !row.consumed_at && new Date(row.expires_at).getTime() <= Date.now()) {
+      await retireLinkCode(admin, code, platform);
+      return { status: "expired" };
+    }
+    return { status: "unknown_code" };
+  }
 
   const { error: linkError } = await admin.from("social_links").insert({
-    user_id: row.user_id,
+    user_id: claimed.user_id,
     platform,
     external_id: externalId,
     username,
   });
 
   if (linkError) {
-    // Unique violation: this social account, or this member's slot, is already taken.
+    // Unique violation: this social account is already bound (now or before)
+    // to someone, or this member's slot is taken.
     if (linkError.code === "23505") return { status: "account_taken" };
     throw new Error(`Could not create the social link: ${linkError.message}`);
   }
 
+  return { status: "linked", userId: claimed.user_id };
+}
+
+/** Spend a Link Code without linking anything, so it can never be redeemed. */
+export async function retireLinkCode(
+  admin: AdminClient,
+  code: string,
+  platform: SocialPlatform,
+): Promise<void> {
   await admin
     .from("social_link_codes")
     .update({ consumed_at: new Date().toISOString() })
-    .eq("code", code);
-
-  return { status: "linked", userId: row.user_id };
+    .eq("code", code)
+    .eq("platform", platform)
+    .is("consumed_at", null);
 }
 
 /** Find the member behind a platform-scoped author id, if they have linked. */

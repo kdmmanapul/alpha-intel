@@ -20,14 +20,10 @@ function parseNativeCallback(value: string) {
   return url;
 }
 
-const EMAIL_OTP_TYPES = new Set<EmailOtpType>([
-  "email",
-  "signup",
-  "recovery",
-  "invite",
-  "magiclink",
-  "email_change",
-]);
+// Only the email flows this app sends. Any app or site can open our deep link,
+// so accepting magiclink/invite/email_change would let a crafted link sign the
+// device into an attacker's account.
+const EMAIL_OTP_TYPES = new Set<EmailOtpType>(["email", "signup", "recovery"]);
 
 export default function NativeAuthCoordinator() {
   const { isNative, ready } = useNativeRuntime();
@@ -68,11 +64,25 @@ export default function NativeAuthCoordinator() {
         const tokenHash = url.searchParams.get("token_hash");
         const requestedType = url.searchParams.get("type") as EmailOtpType | null;
         const code = url.searchParams.get("code");
+        const previousSession = (await supabase.auth.getSession()).data.session;
         let result = tokenHash && requestedType && EMAIL_OTP_TYPES.has(requestedType)
           ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: requestedType })
           : code
             ? await supabase.auth.exchangeCodeForSession(code)
             : null;
+
+        // A deep link must never silently swap the signed-in member into a
+        // different account. Put the previous session back and report it.
+        const verifiedUserId = result?.data?.session?.user.id;
+        if (previousSession && verifiedUserId && verifiedUserId !== previousSession.user.id) {
+          await supabase.auth.setSession({
+            access_token: previousSession.access_token,
+            refresh_token: previousSession.refresh_token,
+          });
+          router.replace(`${next}${next.includes("?") ? "&" : "?"}error=auth_callback_error&error_code=already_signed_in`);
+          processed.current.add(value);
+          return;
+        }
 
         if (result?.error && code && !tokenHash) {
           const existing = await supabase.auth.getSession();

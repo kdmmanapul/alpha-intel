@@ -157,7 +157,6 @@ export type LeaderboardPeriod = "weekly" | "monthly" | "all";
 
 export interface LeaderboardEntry {
   rank: number;
-  user_id: string;
   display_name: string;
   avatar_url: string | null;
   score: number;

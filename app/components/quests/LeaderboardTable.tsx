@@ -92,7 +92,7 @@ export default function LeaderboardTable({
           <ul className="divide-y divide-[var(--ticket-rule)]">
             {entries.map((entry) => (
               <li
-                key={entry.user_id}
+                key={entry.rank}
                 className={`grid grid-cols-[40px_32px_1fr_auto] items-center gap-3 px-4 py-3 ${
                   entry.is_current_user ? "bg-[var(--ticket-value-dim)]" : ""
                 }`}

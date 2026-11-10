@@ -3,6 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { UserRole } from "@/lib/types/roles";
 import { syncDiscordRolesForUser } from "@/lib/utils/discordSync";
+import { getVerifiedDiscordUserId } from "@/lib/auth/discordIdentity";
 import { getSafeRedirectPath, getTrustedOrigin } from "@/lib/server/redirects";
 
 export async function GET(request: NextRequest) {
@@ -98,12 +99,14 @@ export async function GET(request: NextRequest) {
   // Sync Discord roles using bot token (reliable, doesn't depend on provider_token)
   const isRecovery = flow === "recovery";
   const isSignupConfirmation = flow === "signup";
+  // Only the Discord identity Supabase verified is trusted (never user_metadata,
+  // which members can edit). This also covers email accounts that later linked
+  // Discord, whose app_metadata.provider stays "email".
+  const discordUserId = getVerifiedDiscordUserId(data.session.user);
+  // UI only (profile-completion prompt for brand-new Discord sign-ups).
   const isDiscordProvider = data.session.user.app_metadata?.provider === "discord";
-  const discordUserId =
-    data.session.user.user_metadata?.provider_id ||
-    data.session.user.identities?.find((i) => i.provider === "discord")?.id;
 
-  if (isDiscordProvider && discordUserId && !isRecovery) {
+  if (discordUserId && !isRecovery) {
     console.log(
       "[Auth Callback] Syncing Discord roles for user:",
       data.session.user.id,

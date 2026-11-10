@@ -3,6 +3,9 @@ import { getGiveawayPhase } from "@/lib/types/giveaway";
 
 type DatabaseClient = NonNullable<ReturnType<typeof import("@/lib/supabase/server").createServiceRoleClient>>;
 
+/** Winner statuses that still hold a prize slot. */
+const ACTIVE_WINNER_STATUSES = new Set(["selected", "notified", "claimed", "fulfilled"]);
+
 // A canonical v4-style UUID; anything else is treated as a slug.
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,11 +55,18 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
     userId ? admin.from("giveaway_entries").select("*, submissions:giveaway_task_submissions(*, task:giveaway_tasks(*))").eq("giveaway_id", data.id).eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
+  const currentEntry =
+    (entryResult.data as GiveawayDetail["current_entry"]) ?? null;
+
   // Public winners mirror the giveaway_winners column-level GRANT: no entry
   // linkage, no draw linkage, and no status_note (the admin audit note).
+  // `is_mine` is computed server-side so the member can find their own win
+  // without the entry id being exposed.
   const winners = ((winnersResult.data ?? []) as unknown as Array<Record<string, unknown>>).map((winner) => {
-    if (includePrivate) return winner;
+    const isMine = Boolean(currentEntry && winner.entry_id === currentEntry.id);
+    if (includePrivate) return { ...winner, is_mine: isMine };
     return {
+      is_mine: isMine,
       id: winner.id,
       giveaway_id: winner.giveaway_id,
       prize_id: winner.prize_id,
@@ -69,8 +79,6 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
       prize: winner.prize,
     };
   });
-  const currentEntry =
-    (entryResult.data as GiveawayDetail["current_entry"]) ?? null;
 
   // Raffle Tickets the member holds here, and which Bonus Actions produced them,
   // so the page can show what is already banked and what is still open.
@@ -81,10 +89,14 @@ export async function getGiveawayDetail(admin: DatabaseClient, idOrSlug: string,
         .eq("entry_id", currentEntry.id)
     : { data: null };
   const myTickets = ticketRows ?? [];
+  // Replaced, disqualified, and expired winners no longer hold the prize, so
+  // they must not keep receiving the private claim instructions.
   const isWinner = Boolean(
     currentEntry &&
       (winnersResult.data ?? []).some(
-        (winner) => winner.entry_id === currentEntry.id,
+        (winner) =>
+          winner.entry_id === currentEntry.id &&
+          ACTIVE_WINNER_STATUSES.has(winner.status),
       ),
   );
 
