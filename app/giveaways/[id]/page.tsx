@@ -9,6 +9,7 @@ import GiveawayCountdown from "@/app/components/giveaways/GiveawayCountdown";
 import GiveawayStatusBadge from "@/app/components/giveaways/GiveawayStatusBadge";
 import BonusActionList from "@/app/components/giveaways/BonusActionList";
 import GiveawayEntryPanel from "@/app/components/giveaways/GiveawayEntryPanel";
+import GiveawayOfficialRules from "@/app/components/giveaways/GiveawayOfficialRules";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useModal } from "@/app/components/modal/ModalProvider";
 import LoginModalContent from "@/app/components/modal/LoginModal";
@@ -295,13 +296,7 @@ function GiveawayDetailView() {
               </ul>
             </section>
 
-            <section className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-4 sm:p-5">
-              <h2 className="ticket-display mb-3 text-[21px] font-semibold">Rules</h2>
-              <p className="ticket-body whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ticket-ink-soft)]">
-                {giveaway.rules ||
-                  "Clear every required task and keep your verified member status through the draw."}
-              </p>
-            </section>
+            <GiveawayOfficialRules rules={giveaway.rules} />
 
             {giveaway.winners.length > 0 && (
               <section className="rounded-[var(--ticket-radius)] border border-[var(--ticket-rule)] bg-[var(--ticket-stock)] p-4 sm:p-5">

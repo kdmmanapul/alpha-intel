@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getNativeCallbackOrigin, getNativeUrlScheme, isSafeLocalPath } from "@/lib/native/runtime";
 import { useNativeRuntime } from "./NativeRuntimeProvider";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import { shouldPromptProfileCompletion } from "@/lib/auth/providers";
 
 function parseNativeCallback(value: string) {
   const url = new URL(value);
@@ -105,14 +106,12 @@ export default function NativeAuthCoordinator() {
         }
         await refreshSession();
 
-        const createdAt = new Date(session.user.created_at).getTime();
-        const isNewUser = Date.now() - createdAt < 10_000;
-        const metadata = session.user.user_metadata;
         const params = new URLSearchParams();
         if (isRecovery) params.set("recovery_session", "true");
         if (hasDiscord && !isRecovery) params.set("discord_login", "true");
         if (isSignupConfirmation) params.set("email_confirmed", "true");
-        if (hasDiscord && !isRecovery && isNewUser && metadata?.profile_completed !== true && metadata?.profile_skipped !== true) {
+        // Same rule as the web callback: brand-new Discord or Apple sign-ups.
+        if (shouldPromptProfileCompletion(session.user, { isRecovery })) {
           params.set("complete_profile", "true");
         }
         const separator = next.includes("?") ? "&" : "?";

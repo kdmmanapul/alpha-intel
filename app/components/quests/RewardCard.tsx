@@ -2,6 +2,7 @@
 
 import { FiGift } from "react-icons/fi";
 import type { QuestReward } from "@/lib/types/dailyQuest";
+import { hapticLight } from "@/lib/native/haptics";
 import TicketChip from "./ticket/TicketChip";
 
 /**
@@ -75,7 +76,10 @@ export default function RewardCard({
         <button
           type="button"
           disabled={disabled}
-          onClick={() => onRedeem(reward)}
+          onClick={() => {
+            hapticLight();
+            onRedeem(reward);
+          }}
           className="ticket-display mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--ticket-value)] text-[16px] font-semibold text-[#0D0F0A] transition-opacity disabled:opacity-35"
         >
           <FiGift aria-hidden="true" />

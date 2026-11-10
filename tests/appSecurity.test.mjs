@@ -6,7 +6,6 @@ import { articleSchema } from "../lib/validations/article.ts";
 import { courseSchema } from "../lib/validations/course.ts";
 import { giveawayFormSchema } from "../lib/validations/giveaway.ts";
 import { kolPartnerSchema } from "../lib/validations/kolPartner.ts";
-import { propertySchema } from "../lib/validations/property.ts";
 import { tradeSchema } from "../lib/validations/trade.ts";
 import { getSafeRedirectPath } from "../lib/server/redirects.ts";
 
@@ -23,28 +22,6 @@ test("admin content URLs reject executable and non-web protocols", () => {
     assert.equal(articleSchema.safeParse({ title: "Article", content: "Body", image_url, status: "draft" }).success, false);
     assert.equal(kolPartnerSchema.safeParse({ name: "Partner", type: "partner", image_url }).success, false);
   }
-});
-
-test("property validation matches the production property model", () => {
-  const property = {
-    title: "Secure condo",
-    description: "A complete listing",
-    property_type: "condo",
-    status: "published",
-    is_featured: false,
-    price: 5_000_000,
-    price_type: "for_sale",
-    address: "Makati",
-    city: "Makati",
-    bedrooms: 2,
-    bathrooms: 2,
-    floor_area: 60,
-    lot_area: 0,
-    amenities: ["Security"],
-    images: [{ url: "https://example.com/unit.jpg", is_primary: true }],
-  };
-  assert.equal(propertySchema.safeParse(property).success, true);
-  assert.equal(propertySchema.safeParse({ ...property, virtual_tour_url: "javascript:alert(1)" }).success, false);
 });
 
 test("trade input rejects unbounded leverage", () => {

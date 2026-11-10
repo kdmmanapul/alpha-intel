@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getQuestRequestContext, isQuestAdmin } from "@/lib/server/dailyQuest";
 import { questFormSchema } from "@/lib/validations/dailyQuest";
 import { describeWriteError } from "@/lib/server/dbErrors";
+import { socialQuestPointCapError } from "@/lib/constants/socialEngagement";
 
 interface RouteParams { params: Promise<{ id: string }> }
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
@@ -10,6 +11,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   if (!admin || !isQuestAdmin(role)) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const parsed = questFormSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+  // The schema enforces this too; checked again here so the write path itself
+  // can never store an over-cap social quest (App Store 3.2.2 / Meta rules).
+  // Archiving is exempt, so a legacy over-cap quest can still be retired.
+  const capError = socialQuestPointCapError(parsed.data);
+  if (capError) return NextResponse.json({ error: capError }, { status: 400 });
   const [{ data: current }, { count }] = await Promise.all([
     admin.from("daily_quests").select("*").eq("id", id).single(),
     admin.from("quest_submissions").select("id", { count: "exact", head: true }).eq("quest_id", id),

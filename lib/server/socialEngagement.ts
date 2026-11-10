@@ -64,22 +64,49 @@ async function resolveMember(
     : { userId: null, linkEstablished: false, note: `link code ${result.status}` };
 }
 
-/** Award every published Engagement Quest that points at this exact post and action. */
+/**
+ * How an event finds the quests and Bonus Actions it satisfies.
+ *
+ * - A comment names the exact post it was left on, so it matches only quests
+ *   and Bonus Actions bound to that Target Post.
+ * - A tagged repost cannot name one. Instagram's `mentions` webhook carries only
+ *   the member's own media id, and `mentioned_media` exposes that media's
+ *   caption, owner and counts — nothing that points back at the post of ours
+ *   that inspired it. So a verified mention matches every open repost-kind
+ *   quest and Bonus Action on that platform. The trade-off: with several open
+ *   at once, one mention credits all of them. That is bounded by the
+ *   per-Target-Post occurrence key (a member earns each binding once, however
+ *   many times they mention us), by the social point cap, and by the admin
+ *   form advising one open repost quest at a time.
+ *
+ * Returns null when the event can match nothing.
+ */
+function targetMatchFor(
+  event: SocialEngagementEvent,
+): { postId: string } | { anyPost: true } | null {
+  if (event.targetPostId) return { postId: event.targetPostId };
+  if (event.kind === "tagged_repost") return { anyPost: true };
+  return null;
+}
+
+/** Award every published Engagement Quest this action satisfies. */
 async function awardMatchingQuests(
   admin: AdminClient,
   userId: string,
   event: SocialEngagementEvent,
 ): Promise<string[]> {
-  if (!event.targetPostId) return [];
+  const match = targetMatchFor(event);
+  if (!match) return [];
 
-  const { data: quests } = await admin
+  let query = admin
     .from("daily_quests")
     .select("*")
     .eq("proof_mode", "social_verified")
     .eq("social_platform", event.platform)
-    .eq("target_post_id", event.targetPostId)
     .eq("engagement_kind", event.kind)
     .eq("status", "published");
+  if ("postId" in match) query = query.eq("target_post_id", match.postId);
+  const { data: quests } = await query;
 
   if (!quests?.length) return [];
 
@@ -95,9 +122,12 @@ async function awardMatchingQuests(
     if (!isQuestOpen(quest)) continue;
     if (quest.eligibility === "verified_discord" && !isQuestVerified(discordRoles)) continue;
 
-    // An Engagement Quest is earned once per Target Post, so the post id is the
-    // occurrence key. Swapping the quest's post reopens it for everyone.
-    const occurrenceKey = event.targetPostId;
+    // An Engagement Quest is earned once per Target Post, so the quest's post id
+    // is the occurrence key. Swapping the quest's post reopens it for everyone.
+    // Taken from the quest, not the event: a tagged repost carries no post id,
+    // and for a comment the two are equal by the query above.
+    const occurrenceKey: string | null = quest.target_post_id;
+    if (!occurrenceKey) continue;
 
     const { data: existing } = await admin
       .from("quest_submissions")
@@ -154,21 +184,24 @@ async function mintMatchingTickets(
   userId: string,
   event: SocialEngagementEvent,
 ): Promise<string[]> {
-  if (!event.targetPostId) return [];
+  const match = targetMatchFor(event);
+  if (!match) return [];
 
-  const { data: actions } = await admin
+  let query = admin
     .from("giveaway_bonus_actions")
     .select("id")
     .eq("social_platform", event.platform)
-    .eq("target_post_id", event.targetPostId)
     .eq("engagement_kind", event.kind);
+  if ("postId" in match) query = query.eq("target_post_id", match.postId);
+  const { data: actions } = await query;
 
   if (!actions?.length) return [];
 
   const minted: string[] = [];
   for (const action of actions) {
     // Rejections here are ordinary: the member may have no entry, or the
-    // giveaway may have closed. Only a real ticket counts.
+    // giveaway may have closed. Only a real ticket counts. The RPC holds at
+    // most one ticket per entry and Bonus Action, so replays mint nothing new.
     const { error } = await admin.rpc("mint_bonus_action_ticket", {
       p_bonus_action_id: action.id,
       p_user_id: userId,

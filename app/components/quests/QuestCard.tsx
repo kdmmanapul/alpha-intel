@@ -3,16 +3,13 @@
 import { useState } from "react";
 import { FiExternalLink, FiInstagram, FiFacebook, FiShield, FiLink } from "react-icons/fi";
 import type { DailyQuest } from "@/lib/types/dailyQuest";
+import { engagementActionLabel } from "@/lib/constants/socialEngagement";
 import TicketStub, { type StubState } from "./ticket/TicketStub";
 import TicketChip from "./ticket/TicketChip";
 import SwipeToComplete from "./ticket/SwipeToComplete";
 
 const PLATFORM_ICON = { facebook: FiFacebook, instagram: FiInstagram } as const;
 const PLATFORM_NAME = { facebook: "Facebook", instagram: "Instagram" } as const;
-const ENGAGEMENT_VERB = {
-  comment: "Comment on the post",
-  tagged_repost: "Repost it and tag us in your caption",
-} as const;
 
 function stubStateFor(quest: DailyQuest, blocked: boolean): StubState {
   if (blocked || quest.locked) return "locked";
@@ -170,11 +167,14 @@ export default function QuestCard({
             rel="noopener noreferrer"
             className="ticket-display flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--ticket-value)] text-[16px] font-semibold text-[#0D0F0A]"
           >
-            {quest.engagement_kind ? ENGAGEMENT_VERB[quest.engagement_kind] : "Open the post"}
+            {/* Worded as joining the conversation, never "share/repost to earn"
+                (App Store 3.2.2, Meta promotion rules). */}
+            {engagementActionLabel(quest.engagement_kind, quest.social_platform)}
             <FiExternalLink aria-hidden="true" />
           </a>
           <p className="ticket-body text-[12px] text-[var(--ticket-ink-faint)]">
-            No need to come back — we credit you the moment it lands.
+            Thanks for engaging with us — it&apos;s recognised automatically, no
+            need to come back.
           </p>
         </div>
       );

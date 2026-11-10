@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getQuestRequestContext, isQuestAdmin } from "@/lib/server/dailyQuest";
 import { questFormSchema } from "@/lib/validations/dailyQuest";
 import { describeWriteError } from "@/lib/server/dbErrors";
+import { socialQuestPointCapError } from "@/lib/constants/socialEngagement";
 
 export async function GET() {
   const { admin, role } = await getQuestRequestContext();
@@ -26,6 +27,10 @@ export async function POST(request: NextRequest) {
   const parsed = questFormSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
   const data = parsed.data;
+  // The schema enforces this too; checked again here so the write path itself
+  // can never store an over-cap social quest (App Store 3.2.2 / Meta rules).
+  const capError = socialQuestPointCapError(data);
+  if (capError) return NextResponse.json({ error: capError }, { status: 400 });
   // Socially verified quests collect no member proof: the platform confirms
   // the action instead, so proof_type/label stay null alongside instant.
   const isSocial = data.proof_mode === "social_verified";

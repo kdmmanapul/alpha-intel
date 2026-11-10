@@ -184,7 +184,7 @@ export default function ServicesPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
-              href="/contact"
+              href="/contact-us"
               className="inline-block px-6 py-3 rounded-[10px] font-semibold transition-all hover:opacity-90"
               style={{
                 background: 'linear-gradient(19deg, rgba(0, 139, 1, 1) 0%, rgba(155, 244, 1, 1) 100%)',

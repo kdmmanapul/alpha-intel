@@ -62,6 +62,16 @@ export const giveawayBonusActionSchema = z
     },
   );
 
+// App Store guideline 5.3 / Google Play: a public giveaway must show official
+// rules. Drafts may be saved without them; publishing requires them.
+export const GIVEAWAY_RULES_MIN_LENGTH = 50;
+export const GIVEAWAY_RULES_REQUIRED_MESSAGE = `Official rules are required to publish a giveaway (at least ${GIVEAWAY_RULES_MIN_LENGTH} characters). Add them, or save as a draft until they are ready.`;
+
+/** Why these rules cannot be published, or null when they can. */
+export function getGiveawayRulesProblem(rules: string | null | undefined): string | null {
+  return (rules ?? "").trim().length >= GIVEAWAY_RULES_MIN_LENGTH ? null : GIVEAWAY_RULES_REQUIRED_MESSAGE;
+}
+
 export const giveawayFormSchema = z.object({
   title: z.string().trim().min(3).max(160),
   slug: z.string().trim().regex(/^[a-z0-9-]+$/).optional(),
@@ -82,6 +92,9 @@ export const giveawayFormSchema = z.object({
 }).refine((data) => new Date(data.ends_at) > new Date(data.starts_at), {
   message: "End date must be after the start date",
   path: ["ends_at"],
+}).refine((data) => data.status !== "published" || getGiveawayRulesProblem(data.rules) === null, {
+  message: GIVEAWAY_RULES_REQUIRED_MESSAGE,
+  path: ["rules"],
 });
 
 export const giveawayEntrySchema = z.object({

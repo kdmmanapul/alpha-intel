@@ -11,7 +11,9 @@ const PLATFORM = {
 
 const VERB = {
   comment: "Comment on the post",
-  tagged_repost: "Repost it and tag us",
+  // "Engage with us" wording, never "share/repost for extra entries" (Meta
+  // promotion rules, App Store 3.2.2). See lib/constants/socialEngagement.ts.
+  tagged_repost: "Mention us in your own post",
 } as const;
 
 /**

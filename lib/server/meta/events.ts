@@ -13,7 +13,11 @@ export type EngagementKind = "comment" | "tagged_repost";
 export interface SocialEngagementEvent {
   platform: SocialPlatform;
   kind: EngagementKind;
-  /** The post or media of ours that was engaged with. */
+  /**
+   * The post or media of ours that was engaged with. Always null for a tagged
+   * repost: Meta never says which of our posts it reposts, so crediting matches
+   * it against every open repost-kind quest instead (see socialEngagement.ts).
+   */
   targetPostId: string | null;
   /** Platform-scoped id of whoever engaged. Instagram mentions arrive without one. */
   actorId: string | null;
@@ -118,6 +122,8 @@ function parseInstagramChange(change: WebhookChange): SocialEngagementEvent | nu
     return {
       platform: "instagram",
       kind: "tagged_repost",
+      // The payload is `{ media_id }` (plus `comment_id` for comment mentions)
+      // and names only the member's own media — no reference to ours exists.
       targetPostId: null,
       actorId: null,
       actorUsername: null,

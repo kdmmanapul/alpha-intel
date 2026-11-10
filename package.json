@@ -32,7 +32,9 @@
     "ios:open": "cap open ios",
     "ios:open:staging": "node scripts/sync-native-profile.mjs staging && cap open ios",
     "ios:open:production": "node scripts/sync-native-profile.mjs production && cap open ios",
-    "test:featured": "tsx --test tests/featuredCarousel.test.mjs"
+    "test:featured": "tsx --test tests/featuredCarousel.test.mjs",
+    "capacitor:sync:after": "node scripts/fix-spm-paths.mjs",
+    "capacitor:update:after": "node scripts/fix-spm-paths.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.0",

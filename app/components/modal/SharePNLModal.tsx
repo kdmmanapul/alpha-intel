@@ -7,6 +7,11 @@ import SharePNLCard, {
   type PnlCardTheme,
 } from "../trades/SharePNLCard";
 import type { Trade } from "@/lib/types/trade";
+import {
+  canUseNativeFileShare,
+  dataUrlToBase64,
+  shareFileNatively,
+} from "@/lib/native/shareFile";
 
 interface SharePNLModalProps {
   trade: Trade;
@@ -40,15 +45,43 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
     }
   }, [theme]);
 
+  // Inside the native app browser downloads and the Web Share API are not
+  // available, so the PNG is written to the app cache and handed to the OS
+  // share sheet (which also offers "Save Image" / "Save to Files").
+  const shareImageNatively = useCallback(
+    async (dataUrl: string, filename: string, message?: { title: string; text: string }) => {
+      try {
+        await shareFileNatively({
+          filename,
+          data: dataUrlToBase64(dataUrl),
+          base64: true,
+          title: message?.title,
+          text: message?.text,
+          dialogTitle: message?.title ?? "Save PNL card",
+        });
+      } catch (error) {
+        console.error("Failed to share image:", error);
+        alert("Unable to share the image. Please try again.");
+      }
+    },
+    [],
+  );
+
   const handleDownload = useCallback(async () => {
     const dataUrl = await generateImage();
     if (!dataUrl) return;
 
+    const filename = `${trade.token}_${trade.typeOfTrade}_${PNL_CARD_THEMES[theme].label}_PNL.png`;
+    if (canUseNativeFileShare()) {
+      await shareImageNatively(dataUrl, filename);
+      return;
+    }
+
     const link = document.createElement("a");
-    link.download = `${trade.token}_${trade.typeOfTrade}_${PNL_CARD_THEMES[theme].label}_PNL.png`;
+    link.download = filename;
     link.href = dataUrl;
     link.click();
-  }, [generateImage, trade.token, trade.typeOfTrade, theme]);
+  }, [generateImage, shareImageNatively, trade.token, trade.typeOfTrade, theme]);
 
   const handleCopyToClipboard = useCallback(async () => {
     const dataUrl = await generateImage();
@@ -71,6 +104,14 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
     const dataUrl = await generateImage();
     if (!dataUrl) return;
 
+    if (canUseNativeFileShare()) {
+      await shareImageNatively(dataUrl, `${trade.token}_PNL.png`, {
+        title: `${trade.token} Trade PNL`,
+        text: `Check out my ${trade.token} ${trade.typeOfTrade} trade!`,
+      });
+      return;
+    }
+
     try {
       const response = await fetch(dataUrl);
       const blob = await response.blob();
@@ -90,7 +131,7 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
         console.error("Failed to share:", error);
       }
     }
-  }, [generateImage, trade.token, trade.typeOfTrade, handleCopyToClipboard]);
+  }, [generateImage, shareImageNatively, trade.token, trade.typeOfTrade, handleCopyToClipboard]);
 
   return (
     <div className="flex flex-col items-center">

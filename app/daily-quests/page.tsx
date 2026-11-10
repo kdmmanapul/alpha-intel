@@ -19,6 +19,7 @@ import QuestDialog from "@/app/components/quests/QuestDialog";
 import QuestEmptyState from "@/app/components/quests/QuestEmptyState";
 import QuestProgressCard from "@/app/components/quests/QuestProgressCard";
 import QuestSection from "@/app/components/quests/QuestSection";
+import { ENGAGEMENT_SECTION_LABEL } from "@/lib/constants/socialEngagement";
 import QuestStatsHeader from "@/app/components/quests/QuestStatsHeader";
 import QuestTabBar from "@/app/components/quests/QuestTabBar";
 import RedemptionList from "@/app/components/quests/RedemptionList";
@@ -34,6 +35,7 @@ import {
   useRedeemReward,
   useSubmitQuest,
 } from "@/lib/hooks/useQuests";
+import { hapticSuccess } from "@/lib/native/haptics";
 import type {
   DailyQuest,
   LeaderboardPeriod,
@@ -125,6 +127,7 @@ function QuestLedger() {
   const complete = async (quest: DailyQuest, proof: string) => {
     try {
       await submitQuest.mutateAsync({ questId: quest.id, proof: proof || null });
+      hapticSuccess();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to submit quest");
     }
@@ -148,6 +151,7 @@ function QuestLedger() {
         note: redeemNote || null,
         requestKey: redeemKey,
       });
+      hapticSuccess();
       setRedeemTarget(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to redeem reward");
@@ -233,7 +237,7 @@ function QuestLedger() {
             />
 
             {dashboard?.engagement_quests?.length ? (
-              <QuestSection label="Social · verified automatically" count={dashboard.engagement_quests.length}>
+              <QuestSection label={ENGAGEMENT_SECTION_LABEL} count={dashboard.engagement_quests.length}>
                 {dashboard.engagement_quests.map((quest) => (
                   <QuestCard key={quest.id} quest={quest} {...cardProps} />
                 ))}

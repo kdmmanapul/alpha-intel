@@ -2,25 +2,33 @@
 
 import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
-import type { Provider, SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getNativeCallbackOrigin, getWebAuthOrigin, isSafeLocalPath } from "@/lib/native/runtime";
-
-const DISCORD_SCOPES = "identify email guilds.members.read";
+import { OAUTH_SCOPES, type OAuthProviderId } from "@/lib/auth/providers";
 
 interface OAuthOptions {
   supabase: SupabaseClient;
-  provider: Provider;
+  provider: OAuthProviderId;
   next?: string;
   linkIdentity?: boolean;
   scopes?: string;
 }
 
+/**
+ * Start a Discord or Apple OAuth sign-in (or identity link).
+ *
+ * Both providers share one redirect path: the web returns through
+ * `/auth/callback`, the app through `/auth/native-callback` (PKCE, finished by
+ * NativeAuthCoordinator). Apple answers Supabase with a form_post, but Supabase
+ * still hands us back an ordinary `?code=` redirect, so nothing downstream is
+ * provider-specific.
+ */
 export async function launchOAuth({
   supabase,
   provider,
   next = "/",
   linkIdentity = false,
-  scopes = provider === "discord" ? DISCORD_SCOPES : undefined,
+  scopes = OAUTH_SCOPES[provider],
 }: OAuthOptions) {
   const safeNext = isSafeLocalPath(next);
   const native = Capacitor.isNativePlatform();

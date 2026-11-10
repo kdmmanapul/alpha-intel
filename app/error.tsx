@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import * as Sentry from "@sentry/nextjs";
 import StatusScreen, { SecondaryButton } from "./components/StatusScreen";
 
 export default function ErrorBoundary({
@@ -13,6 +14,7 @@ export default function ErrorBoundary({
   useEffect(() => {
     // Server errors arrive with only a digest; the full stack is in the server logs.
     console.error("[app error]", error.digest ?? "", error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (

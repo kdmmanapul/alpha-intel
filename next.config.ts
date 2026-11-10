@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -24,7 +25,8 @@ if (process.env.NODE_ENV === "production") {
         "font-src 'self' data:",
         "img-src 'self' data: blob: https:",
         "media-src 'self' blob: https:",
-        "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://discord.com",
+        // Sentry ingest hosts (US and EU regions) for error reports.
+        "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://discord.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
         "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
@@ -64,4 +66,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry only uploads source maps when SENTRY_AUTH_TOKEN (plus SENTRY_ORG and
+// SENTRY_PROJECT) is set, e.g. in Render's build environment. Without it the
+// build is unchanged and runtime reporting depends only on the DSN.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});

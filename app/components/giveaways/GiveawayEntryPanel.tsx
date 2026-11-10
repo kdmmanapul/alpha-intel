@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FiCheck, FiExternalLink, FiLock, FiLogIn, FiSend, FiShield, FiX } from "react-icons/fi";
 import type { GiveawayDetail, GiveawayTaskSubmission } from "@/lib/types/giveaway";
+import { GiveawaySponsorNotice } from "./GiveawayOfficialRules";
 
 const ENTRY_COPY: Record<string, { label: string; detail: string }> = {
   eligible: { label: "You're in", detail: "Your entry is locked in for the draw." },
@@ -200,6 +201,8 @@ export default function GiveawayEntryPanel({
           </p>
         </div>
       )}
+
+      <GiveawaySponsorNotice className="mt-4 border-t border-[var(--ticket-rule)] pt-3" />
     </aside>
   );
 }

@@ -205,7 +205,8 @@ web3 = 30
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
-enable_signup = true
+# (`enabled` replaces the deprecated `enable_signup`.)
+enabled = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
@@ -250,7 +251,8 @@ otp_expiry = 3600
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
-enable_signup = false
+# (`enabled` replaces the deprecated `enable_signup`.)
+enabled = false
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
 # Template for sending OTP to users
@@ -313,12 +315,24 @@ max_frequency = "5s"
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
+#
+# Sign in with Apple (App Store guideline 4.8). Off for local dev until you have
+# the secrets: export both variables below (e.g. in supabase/.env, which is
+# gitignored), then flip `enabled` to true locally — never commit it enabled
+# without them. Production is configured in the Supabase dashboard instead.
+#   SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID  Apple Services ID (web/OAuth flow),
+#     optionally followed by the iOS bundle id, comma-separated.
+#   SUPABASE_AUTH_EXTERNAL_APPLE_SECRET     client-secret JWT signed with the
+#     Sign in with Apple .p8 key. Apple caps it at 6 months: regenerate it.
+# The app also hides the button until NEXT_PUBLIC_ENABLE_APPLE_SIGNIN=true.
 [auth.external.apple]
 enabled = false
-client_id = ""
+client_id = "env(SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID)"
 # DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
-# Overrides the default auth redirectUrl.
+# Overrides the default auth redirectUrl. Empty = the Supabase callback. Apple
+# only accepts HTTPS, non-localhost Return URLs, so testing Apple locally needs
+# an HTTPS tunnel to port 54321 set here and on the Services ID.
 redirect_uri = ""
 # Overrides the default auth provider URL. Used to support self-hosted gitlab, single-tenant Azure,
 # or any other third-party OIDC providers.

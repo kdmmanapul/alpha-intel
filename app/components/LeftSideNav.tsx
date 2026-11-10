@@ -41,8 +41,6 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const isCoursePublicActive = pathname === '/course' || (pathname.startsWith('/course/') && !pathname.includes('/manage') && !pathname.includes('/create') && !pathname.includes('/edit'));
   const isCourseAdminActive = pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || (pathname.startsWith('/course/') && pathname.includes('/edit'));
 
-  const isRealEstateAdminActive = pathname.startsWith('/admin/real-estate') || pathname.startsWith('/admin/agents');
-
   const isNetworkActive = pathname === '/network';
   const isNetworkAdminActive = pathname.startsWith('/admin/network');
   const isGiveawaysActive = pathname.startsWith('/giveaways');
@@ -856,46 +854,6 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                     lineHeight: "1.71em",
                   }}>
                   Courses
-                </span>
-              </Link>
-              <Link
-                href="/admin/real-estate"
-                onClick={handleLinkClick}
-                className="flex items-center px-[18px] relative group"
-                style={{
-                  height: "40px",
-                  backgroundColor: isRealEstateAdminActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
-                  backdropFilter: isRealEstateAdminActive ? "blur(23px)" : "none",
-                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-                }}>
-                <motion.div
-                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{
-                    height: isRealEstateAdminActive ? "60%" : 0,
-                    opacity: isRealEstateAdminActive ? 1 : 0,
-                  }}
-                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-                  style={{
-                    background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
-                    boxShadow: isRealEstateAdminActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
-                  }}
-                />
-                <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  style={{
-                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
-                  }}
-                />
-                <span
-                  className={`relative z-10 transition-colors duration-200 ${isRealEstateAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
-                  style={{
-                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                    fontWeight: 500,
-                    fontSize: "14px",
-                    lineHeight: "1.71em",
-                  }}>
-                  Properties
                 </span>
               </Link>
               <Link

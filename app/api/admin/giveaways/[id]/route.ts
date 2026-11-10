@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getGiveawayRequestContext, isGiveawayAdmin } from "@/lib/server/giveawayAuth";
 import { getGiveawayDetail } from "@/lib/server/giveawayData";
 import { resolveGiveawaySlug } from "@/lib/types/giveaway";
-import { giveawayFormSchema } from "@/lib/validations/giveaway";
+import { getGiveawayRulesProblem, giveawayFormSchema } from "@/lib/validations/giveaway";
 import { buildGiveawayBonusActionRows, buildGiveawayPrizeRows, buildGiveawayTaskRows } from "@/lib/server/giveawayPayloads";
 import { z } from "zod";
 
@@ -30,6 +30,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   if (currentResult.error || !currentResult.data) return NextResponse.json({ error: "Giveaway not found" }, { status: 404 });
   const locked = (count ?? 0) > 0;
   const { prizes, tasks, bonus_actions, ...body } = parsed.data;
+  // The schema only sees the requested status; a live giveaway keeps its
+  // status here, so its official rules must not be blanked by an edit either.
+  const resultingStatus = !locked && currentResult.data.status === "draft" ? body.status : currentResult.data.status;
+  const rulesProblem = resultingStatus === "published" ? getGiveawayRulesProblem(body.rules) : null;
+  if (rulesProblem) return NextResponse.json({ error: rulesProblem }, { status: 400 });
   const prizeRows = buildGiveawayPrizeRows(prizes, id);
   const taskRows = buildGiveawayTaskRows(tasks, id);
   const bonusRows = buildGiveawayBonusActionRows(bonus_actions ?? [], id);
@@ -139,10 +144,14 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   if (!admin || !isGiveawayAdmin(role)) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const parsed = z.object({ status: z.enum(["draft", "published", "cancelled", "archived"]) }).safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid lifecycle status" }, { status: 400 });
-  const { data: current } = await admin.from("giveaways").select("status").eq("id", id).single();
+  const { data: current } = await admin.from("giveaways").select("status, rules").eq("id", id).single();
   if (!current) return NextResponse.json({ error: "Giveaway not found" }, { status: 404 });
   if (current.status === "drawn" && parsed.data.status !== "archived") return NextResponse.json({ error: "Drawn giveaways can only be archived" }, { status: 409 });
   if (current.status === "archived") return NextResponse.json({ error: "Archived giveaways are read-only" }, { status: 409 });
+  if (parsed.data.status === "published") {
+    const rulesProblem = getGiveawayRulesProblem(current.rules);
+    if (rulesProblem) return NextResponse.json({ error: rulesProblem }, { status: 400 });
+  }
   const { data, error } = await admin.from("giveaways").update({ status: parsed.data.status, updated_at: new Date().toISOString() }).eq("id", id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json(data);

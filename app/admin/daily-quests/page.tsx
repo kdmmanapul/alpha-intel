@@ -16,6 +16,10 @@ import {
 } from "react-icons/fi";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import TargetPostPicker from "@/app/components/admin/meta/TargetPostPicker";
+import {
+  isSocialEngagementQuest,
+  SOCIAL_QUEST_MAX_POINTS,
+} from "@/lib/constants/socialEngagement";
 import type {
   DailyQuest,
   PointTransaction,
@@ -1162,6 +1166,13 @@ function QuestEditor({
     key: K,
     value: QuestFormData[K],
   ) => setForm({ ...form, [key]: value });
+  // Several keys in one update: calling `field` repeatedly in one handler
+  // spreads the same stale `form` each time, so only the last key would stick.
+  const fields = (patch: Partial<QuestFormData>) => setForm({ ...form, ...patch });
+  const isSocialQuest = isSocialEngagementQuest(form);
+  // Archiving is exempt from the cap so legacy over-cap quests can be retired.
+  const socialCapApplies = isSocialQuest && form.status !== "archived";
+  const overSocialCap = socialCapApplies && form.points > SOCIAL_QUEST_MAX_POINTS;
   return (
     <div className="space-y-5">
       <form
@@ -1216,11 +1227,22 @@ function QuestEditor({
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Points">
+            <Field
+              label="Points"
+              hint={
+                isSocialQuest
+                  ? overSocialCap
+                    ? `Over the ${SOCIAL_QUEST_MAX_POINTS}-point social cap`
+                    : `Social quests: max ${SOCIAL_QUEST_MAX_POINTS}`
+                  : undefined
+              }
+            >
               <input
                 disabled={locked}
                 type="number"
                 min="1"
+                max={socialCapApplies ? SOCIAL_QUEST_MAX_POINTS : undefined}
+                aria-invalid={overSocialCap || undefined}
                 value={form.points}
                 onChange={(e) => field("points", Number(e.target.value))}
                 className={fieldClass}
@@ -1300,6 +1322,34 @@ function QuestEditor({
               </select>
             </Field>
           </div>
+          {isSocialQuest && (
+            <div
+              className={`rounded-md border p-4 text-xs leading-5 ${
+                overSocialCap
+                  ? "border-[var(--ticket-void)] text-[var(--ticket-void)]"
+                  : "border-[var(--ticket-edge)] text-[var(--ticket-ink-soft)]"
+              }`}
+            >
+              <strong className="mb-1 block text-[var(--ticket-ink)]">
+                Social quest rules (App Store &amp; Meta)
+              </strong>
+              <ul className="list-disc space-y-0.5 pl-4">
+                <li>
+                  At most {SOCIAL_QUEST_MAX_POINTS} points — a thank-you, not a
+                  prize. The server rejects anything higher.
+                </li>
+                <li>
+                  Word it as engaging with us: &ldquo;Join the conversation on
+                  Instagram&rdquo;, &ldquo;Comment on our latest post&rdquo;.
+                </li>
+                <li>
+                  Never &ldquo;share / repost to earn&rdquo;, &ldquo;share to your
+                  Timeline to enter&rdquo; or &ldquo;share for extra entries&rdquo;.
+                </li>
+                <li>Never ask members to tag or invite friends.</li>
+              </ul>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Field label="Category" hint="Optional">
               <input
@@ -1378,14 +1428,16 @@ function QuestEditor({
                   onChange={(e) => {
                     const platform = (e.target.value ||
                       null) as QuestFormData["social_platform"];
-                    field("social_platform", platform);
                     // Switching platform invalidates the post and, on Facebook,
                     // the tagged-repost action Meta will not report.
-                    field("target_post_id", null);
-                    field("target_post_url", null);
-                    if (platform === "facebook" && form.engagement_kind === "tagged_repost") {
-                      field("engagement_kind", "comment");
-                    }
+                    fields({
+                      social_platform: platform,
+                      target_post_id: null,
+                      target_post_url: null,
+                      ...(platform === "facebook" && form.engagement_kind === "tagged_repost"
+                        ? { engagement_kind: "comment" as const }
+                        : {}),
+                    });
                   }}
                   className={selectClass}
                 >
@@ -1409,19 +1461,26 @@ function QuestEditor({
                   <option value="">Choose…</option>
                   <option value="comment">Comment on the post</option>
                   {form.social_platform === "instagram" && (
-                    <option value="tagged_repost">Repost and tag us</option>
+                    <option value="tagged_repost">Mention us in their own post</option>
                   )}
                 </select>
               </Field>
+              {form.engagement_kind === "tagged_repost" && (
+                <p className="col-span-full text-xs leading-5 text-[var(--ticket-ink-soft)]">
+                  Instagram tells us that a member mentioned @us, but not which of
+                  our posts inspired it. Any new post mentioning us credits every
+                  open &ldquo;mention&rdquo; quest once per target post — so keep
+                  one open at a time.
+                </p>
+              )}
               <div className="col-span-full">
                 <p className="mb-1.5 text-xs font-medium text-[var(--ticket-ink-soft)]">Target post</p>
                 <TargetPostPicker
                   platform={form.social_platform ?? null}
                   value={form.target_post_id ?? null}
-                  onSelect={(post) => {
-                    field("target_post_id", post.id);
-                    field("target_post_url", post.url);
-                  }}
+                  onSelect={(post) =>
+                    fields({ target_post_id: post.id, target_post_url: post.url })
+                  }
                 />
               </div>
             </div>

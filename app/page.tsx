@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import FeaturedCarousel from "./components/FeaturedCarousel";
 import FeaturedArticlesModal, {
   shouldShowFeaturedModal,
@@ -77,6 +78,21 @@ const fallbackTrendingArticles = [
   { id: 4, title: "SynFutures Luncurkan Kontrak Perpetual untu...", category: "Web3", image: null },
 ];
 
+/**
+ * Mirrors the `?search=` URL param (set by the header search) into the home
+ * page's article search. Isolated behind its own Suspense boundary so reading
+ * search params does not opt the rest of the page out of static rendering.
+ */
+function SearchParamSync({ onSearch }: { onSearch: (value: string) => void }) {
+  const searchParam = useSearchParams().get("search") ?? "";
+
+  useEffect(() => {
+    onSearch(searchParam);
+  }, [searchParam, onSearch]);
+
+  return null;
+}
+
 export default function Home() {
   const { isNative, ready: nativeRuntimeReady } = useNativeRuntime();
   const [activeCategory, setActiveCategory] = useState("all");
@@ -102,6 +118,20 @@ export default function Home() {
   useEffect(() => {
     setCurrentPage(1);
   }, [activeCategory, searchQuery, dateFilter, sortBy]);
+
+  // Typing in the on-page (mobile) search keeps the URL's `?search=` in step,
+  // so the header search, shared links and back navigation all agree.
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchQuery(value);
+    const params = new URLSearchParams(window.location.search);
+    if (value) {
+      params.set("search", value);
+    } else {
+      params.delete("search");
+    }
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -196,7 +226,10 @@ export default function Home() {
   return (
     <div className="min-h-screen lg:p-[30px] overflow-x-hidden" style={{ backgroundColor: "#141614" }}>
       <div className="container mx-auto max-w-full overflow-hidden">
-        <MobileSearchNav searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+        <Suspense fallback={null}>
+          <SearchParamSync onSearch={setSearchQuery} />
+        </Suspense>
+        <MobileSearchNav searchQuery={searchQuery} onSearchChange={handleSearchChange} />
 
         <CategoryFilterBar
           activeCategory={activeCategory}

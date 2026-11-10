@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { UserRole } from "@/lib/types/roles";
 import { syncDiscordRolesForUser } from "@/lib/utils/discordSync";
 import { getVerifiedDiscordUserId } from "@/lib/auth/discordIdentity";
+import { shouldPromptProfileCompletion } from "@/lib/auth/providers";
 import { getSafeRedirectPath, getTrustedOrigin } from "@/lib/server/redirects";
 
 export async function GET(request: NextRequest) {
@@ -101,10 +102,10 @@ export async function GET(request: NextRequest) {
   const isSignupConfirmation = flow === "signup";
   // Only the Discord identity Supabase verified is trusted (never user_metadata,
   // which members can edit). This also covers email accounts that later linked
-  // Discord, whose app_metadata.provider stays "email".
+  // Discord, whose app_metadata.provider stays "email". Sign in with Apple
+  // accounts have no Discord identity until they link one, so they are skipped
+  // here and hold no Discord roles.
   const discordUserId = getVerifiedDiscordUserId(data.session.user);
-  // UI only (profile-completion prompt for brand-new Discord sign-ups).
-  const isDiscordProvider = data.session.user.app_metadata?.provider === "discord";
 
   if (discordUserId && !isRecovery) {
     console.log(
@@ -120,24 +121,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Detect new user: Check if created_at is within last 10 seconds
-  const createdAt = new Date(data.session.user.created_at).getTime();
-  const now = Date.now();
-  const isNewUser = now - createdAt < 10000;
-  const hasCompletedProfile =
-    data.session.user.user_metadata?.profile_completed === true;
-  const hasSkippedProfile =
-    data.session.user.user_metadata?.profile_skipped === true;
-
-  // Only show profile completion for new OAuth users who haven't completed or skipped
-  const shouldCompleteProfile =
-    isDiscordProvider && !isRecovery && isNewUser && !hasCompletedProfile && !hasSkippedProfile;
-
-  console.log("[Auth Callback] New user check:", {
-    isNewUser,
-    hasCompletedProfile,
-    hasSkippedProfile,
-    shouldCompleteProfile,
+  // Brand-new Discord or Apple sign-ups skipped the register form, so offer the
+  // (skippable) profile-completion form once. Apple may hide the email behind a
+  // private relay and sends the name only on the first authorization; neither
+  // is needed here, because the form never asks for email or legal name.
+  const shouldCompleteProfile = shouldPromptProfileCompletion(data.session.user, {
+    isRecovery,
   });
 
   // Build redirect URL with appropriate params

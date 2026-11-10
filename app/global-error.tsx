@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import * as Sentry from "@sentry/nextjs";
 
 // Replaces the root layout when the layout itself throws, so it must render
 // its own <html>/<body> and cannot rely on fonts, providers, or globals.css.
@@ -13,6 +14,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error("[global error]", error.digest ?? "", error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (

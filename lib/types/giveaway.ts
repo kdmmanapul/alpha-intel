@@ -70,7 +70,8 @@ export interface GiveawayEntry {
 export interface GiveawayWinner {
   id: string;
   giveaway_id: string;
-  entry_id: string;
+  /** NULL once the winning member has deleted their account (the winner row is kept for audit). */
+  entry_id: string | null;
   prize_id: string;
   prize_position: number;
   masked_name: string;

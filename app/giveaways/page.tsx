@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FiGift, FiRefreshCw } from "react-icons/fi";
 import GiveawayCard from "@/app/components/giveaways/GiveawayCard";
+import { GIVEAWAY_SPONSOR_DISCLAIMER } from "@/app/components/giveaways/GiveawayOfficialRules";
 import type { GiveawayDetail } from "@/lib/types/giveaway";
 
 type ListGiveaway = GiveawayDetail & { current_entry_status?: string | null };
@@ -117,6 +119,15 @@ export default function GiveawaysPage() {
             </p>
           </div>
         )}
+
+        <p className="ticket-body mx-auto mt-10 max-w-3xl text-center text-[11px] leading-relaxed text-[var(--ticket-ink-faint)]">
+          {GIVEAWAY_SPONSOR_DISCLAIMER} Each giveaway is governed by the official rules on its page
+          and our{" "}
+          <Link href="/terms-of-use#giveaways" className="text-[var(--ticket-value)] hover:underline">
+            Terms of Use
+          </Link>
+          .
+        </p>
       </div>
     </main>
   );

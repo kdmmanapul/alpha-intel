@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { hapticSuccess } from "@/lib/native/haptics";
 
 interface Flight {
   id: number;
@@ -51,6 +52,8 @@ export default function TicketStackProvider({ children }: { children: ReactNode 
 
   const tearTicket = useCallback(
     (origin: DOMRect | null) => {
+      // The tear is felt on native even when the flight is skipped.
+      hapticSuccess();
       // With reduced motion the ticket still lands, it just does not fly there.
       if (reduceMotion || !origin || !targetRef.current) return;
 

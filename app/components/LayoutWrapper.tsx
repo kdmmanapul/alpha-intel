@@ -297,10 +297,12 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
     const shouldCompleteProfile = searchParams.get('complete_profile') === 'true';
 
     if (shouldCompleteProfile && user && !authLoading) {
-      const discordName = user.user_metadata?.full_name || "";
       const discordIdentity = user.identities?.find(
         (identity) => identity.provider === "discord"
       );
+      // Prefill only from a real Discord identity. For a Sign in with Apple
+      // account full_name is the member's Apple name, not a Discord username.
+      const discordName = discordIdentity ? user.user_metadata?.full_name || "" : "";
       const discordUserId = discordIdentity?.id || "";
 
       openModal({
@@ -322,7 +324,6 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
   // Pages where sidebar should not be shown
   const hideSidebarPages = [
-    '/contact',
     '/service-policy',
     '/meet-the-team',
     '/service-offer',

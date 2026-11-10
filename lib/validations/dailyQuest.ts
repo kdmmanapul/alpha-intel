@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { socialQuestPointCapError } from "../constants/socialEngagement";
 
 // new URL() throws on empty/malformed input, so guard it and fail validation
 // gracefully instead of throwing an uncaught error out of safeParse.
@@ -74,6 +75,12 @@ export const questFormSchema = z
     engagement_kind: z.enum(["comment", "tagged_repost"]).nullable().optional(),
   })
   .superRefine((data, context) => {
+    // Rewarding social actions is an App Store 3.2.2 / Meta promotion-rules risk,
+    // so social and per-post quests pay a capped thank-you, never a prize.
+    const capError = socialQuestPointCapError(data);
+    if (capError) {
+      context.addIssue({ code: "custom", message: capError, path: ["points"] });
+    }
     // Reviewed and auto-checked quests collect a proof from the member. Socially
     // verified ones never do — the platform confirms the action instead.
     if (

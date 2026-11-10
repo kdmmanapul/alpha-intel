@@ -107,7 +107,7 @@ export default function GiveawayBonusActions({
                 >
                   <option value="comment">Comment on the post</option>
                   {action.social_platform === "instagram" && (
-                    <option value="tagged_repost">Repost and tag us</option>
+                    <option value="tagged_repost">Mention us in their own post</option>
                   )}
                 </select>
                 <button
