@@ -3,7 +3,8 @@ import type { User } from "@supabase/supabase-js";
 import { accountRecoverySchema } from "@/lib/validations/accountRecovery";
 import { consumeAppRateLimit, getAppRequestContext } from "@/lib/server/appAccess";
 import { getTrustedOrigin } from "@/lib/server/redirects";
-import { isSuperAdmin } from "@/lib/types/roles";
+import { isAdmin, isSuperAdmin } from "@/lib/types/roles";
+import { getVerifiedDiscordUserId } from "@/lib/auth/discordIdentity";
 
 type AdminClient = NonNullable<Awaited<ReturnType<typeof getAppRequestContext>>["admin"]>;
 
@@ -61,7 +62,9 @@ export async function GET() {
             null,
           discord_name:
             user.user_metadata?.discord_name || user.user_metadata?.full_name || null,
-          discord_user_id: user.user_metadata?.discord_user_id || null,
+          // Shown as ownership evidence, so it must come from the identity
+          // Discord verified, never from member-editable user_metadata.
+          discord_user_id: getVerifiedDiscordUserId(user),
           role: roles.get(user.id) ?? "user",
         }))
         .sort((a, b) => b.created_at.localeCompare(a.created_at)),
@@ -111,6 +114,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Confirmed accounts require the separate identity-review process" },
       { status: 409 },
+    );
+  }
+
+  // Privileged accounts are never recoverable through this tool: reassigning
+  // an admin's email would hand over their admin access.
+  const { data: targetRole } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", target.id)
+    .maybeSingle();
+  if (isAdmin(targetRole?.role ?? null) || target.id === actor.id) {
+    return NextResponse.json(
+      { error: "Admin accounts (and your own) cannot be recovered with this tool" },
+      { status: 403 },
     );
   }
 

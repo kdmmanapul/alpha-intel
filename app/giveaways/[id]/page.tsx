@@ -91,7 +91,13 @@ function GiveawayDetailView() {
   }, [giveaway?.my_ticket_count, tearTicket]);
 
   const winner = useMemo(
-    () => giveaway?.winners.find((item) => item.entry_id === giveaway.current_entry?.id),
+    // Public winner rows omit entry_id; the server flags the member's own win.
+    () =>
+      giveaway?.winners.find(
+        (item) =>
+          item.is_mine &&
+          !["replaced", "disqualified", "expired"].includes(item.status),
+      ),
     [giveaway],
   );
 

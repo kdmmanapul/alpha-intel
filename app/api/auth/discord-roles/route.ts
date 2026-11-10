@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { syncDiscordRolesForUser } from "@/lib/utils/discordSync";
 import { consumeAppRateLimit, getAppRequestContext } from "@/lib/server/appAccess";
+import { getVerifiedDiscordUserId } from "@/lib/auth/discordIdentity";
 
 export async function POST() {
   const { supabase, admin, user } = await getAppRequestContext();
@@ -23,11 +24,7 @@ export async function POST() {
     );
   }
 
-  const discordIdentity = user.identities?.find(
-    (i) => i.provider === "discord"
-  );
-  const discordUserId =
-    discordIdentity?.id || user.user_metadata?.provider_id;
+  const discordUserId = getVerifiedDiscordUserId(user);
 
   if (!discordUserId) {
     return NextResponse.json(

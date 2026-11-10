@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getQuestRequestContext } from "@/lib/server/dailyQuest";
+import { getQuestRequestContext, redactRedemptionReward } from "@/lib/server/dailyQuest";
 
 export async function GET() {
   const { admin, user } = await getQuestRequestContext();
@@ -16,5 +16,8 @@ export async function GET() {
     user ? admin.from("reward_redemptions").select("*, reward:quest_rewards(*)").eq("user_id", user.id).order("requested_at", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ rewards: rewards ?? [], redemptions: redemptions ?? [] });
+  return NextResponse.json({
+    rewards: rewards ?? [],
+    redemptions: (redemptions ?? []).map(redactRedemptionReward),
+  });
 }

@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { getGiveawayRequestContext, isGiveawayAdmin } from "@/lib/server/giveawayAuth";
 
 interface RouteParams { params: Promise<{ id: string }> }
-const csvCell = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+// Entry snapshots come from member-editable profile fields. A leading = + - @
+// (or tab/CR) would run as a formula in Excel/Sheets, so prefix those with '.
+const csvCell = (value: unknown) => {
+  const text = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+};
 
 export async function GET(_request: Request, { params }: RouteParams) {
   const { id } = await params;

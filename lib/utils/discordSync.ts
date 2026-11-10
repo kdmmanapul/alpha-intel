@@ -12,6 +12,13 @@ const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
 async function fetchDiscordMemberRoles(
   discordUserId: string
 ): Promise<string[] | null> {
+  // Discord snowflakes are 17-20 digit integers; anything else must never be
+  // interpolated into the Discord API path.
+  if (!/^d{17,20}$/.test(discordUserId)) {
+    console.warn("[Discord Sync] Ignoring malformed Discord user id");
+    return null;
+  }
+
   if (!DISCORD_GUILD_ID) {
     console.warn("[Discord Sync] DISCORD_GUILD_ID not configured");
     return null;

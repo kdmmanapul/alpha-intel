@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getQuestRequestContext } from "@/lib/server/dailyQuest";
+import { getQuestRequestContext, redactRedemptionReward, stripQuestSecrets } from "@/lib/server/dailyQuest";
 
 export async function GET() {
   const { admin, user } = await getQuestRequestContext();
@@ -10,6 +10,12 @@ export async function GET() {
     admin.from("reward_redemptions").select("*, reward:quest_rewards(*)").eq("user_id", user.id).order("requested_at", { ascending: false }).limit(100),
   ]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ submissions: submissions ?? [], transactions: transactions ?? [], redemptions: redemptions ?? [] });
+  return NextResponse.json({
+    // Never send the auto-check answer key, or fulfilment instructions for
+    // redemptions that are not yet approved.
+    submissions: (submissions ?? []).map((item) => ({ ...item, quest: stripQuestSecrets(item.quest) })),
+    transactions: transactions ?? [],
+    redemptions: (redemptions ?? []).map(redactRedemptionReward),
+  });
 }
 

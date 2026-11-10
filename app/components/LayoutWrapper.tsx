@@ -171,6 +171,8 @@ function getAuthErrorMessage(errorCode: string): string {
       return "Please verify your email before logging in.";
     case "invalid_verification_link":
       return "This verification link is incomplete or invalid. Request a new email and try again.";
+    case "already_signed_in":
+      return "That link belongs to a different account. Sign out first if you want to use it.";
     default:
       return "An authentication error occurred. Please try again.";
   }

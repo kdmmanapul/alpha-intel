@@ -57,3 +57,24 @@ await assertRpcIsPrivate(
   },
   ["Redemption not found", "can no longer be refunded"],
 );
+
+// Points and raffle tickets are minted only by the server (service role).
+// Revoking from PUBLIC alone left these executable by anon/authenticated
+// through Supabase's default grants (fixed in 20261111090000).
+await assertRpcIsPrivate(
+  "award_quest_submission",
+  { p_submission_id: randomId, p_reviewer: randomId },
+  ["Submission not found", "Quest not found", "Quest is fully claimed"],
+);
+
+await assertRpcIsPrivate(
+  "mint_bonus_action_ticket",
+  { p_bonus_action_id: randomId, p_user_id: randomId },
+  ["not found", "not open", "no eligible entry"],
+);
+
+await assertRpcIsPrivate(
+  "adjust_member_points",
+  { p_user_id: randomId, p_amount: 1, p_reason: "audit", p_actor: randomId },
+  ["Admin access required", "Insufficient points"],
+);

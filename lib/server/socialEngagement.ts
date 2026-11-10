@@ -8,7 +8,7 @@ import type { createServiceRoleClient } from "@/lib/supabase/server";
 import type { SocialEngagementEvent } from "@/lib/server/meta/events";
 import { isQuestOpen, isQuestVerified, getManilaDate } from "@/lib/server/dailyQuest";
 import { isQuestFull } from "@/lib/server/questLimits";
-import { consumeLinkCode, findLinkCode, findLinkedUserId } from "@/lib/server/socialLink";
+import { consumeLinkCode, findLinkCode, findLinkedUserId, retireLinkCode } from "@/lib/server/socialLink";
 
 type AdminClient = NonNullable<ReturnType<typeof createServiceRoleClient>>;
 
@@ -40,10 +40,16 @@ async function resolveMember(
 ): Promise<{ userId: string | null; linkEstablished: boolean; note?: string }> {
   if (!event.actorId) return { userId: null, linkEstablished: false, note: "no author id" };
 
-  const linkedUserId = await findLinkedUserId(admin, event.platform, event.actorId);
-  if (linkedUserId) return { userId: linkedUserId, linkEstablished: false };
-
   const code = findLinkCode(event.text);
+
+  const linkedUserId = await findLinkedUserId(admin, event.platform, event.actorId);
+  if (linkedUserId) {
+    // An already-linked account posting a code cannot use it, but the code is
+    // now public in the thread: burn it so no stranger can redeem it next.
+    if (code) await retireLinkCode(admin, code, event.platform);
+    return { userId: linkedUserId, linkEstablished: false };
+  }
+
   if (!code) return { userId: null, linkEstablished: false, note: "author not linked" };
 
   const result = await consumeLinkCode(

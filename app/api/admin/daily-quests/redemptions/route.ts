@@ -49,6 +49,18 @@ export async function PATCH(request: NextRequest) {
       },
       { status: 400 },
     );
+  const { data: target } = await admin
+    .from("reward_redemptions")
+    .select("user_id")
+    .eq("id", body.id)
+    .maybeSingle();
+  if (!target)
+    return NextResponse.json({ error: "Redemption not found" }, { status: 404 });
+  if (target.user_id === user.id)
+    return NextResponse.json(
+      { error: "You cannot process your own redemption. Ask another admin." },
+      { status: 403 },
+    );
   if (parsed.data.status === "rejected") {
     const { data, error } = await admin.rpc("refund_reward_redemption", {
       p_redemption_id: body.id,
