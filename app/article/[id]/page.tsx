@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import DOMPurify from 'dompurify';
 import type { Article } from '@/lib/types/article';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
 
@@ -14,6 +15,12 @@ function formatContent(text: string): string {
     .split('\n\n')
     .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
     .join('');
+}
+
+function sanitizeContent(text: string): string {
+  return DOMPurify.sanitize(formatContent(text), {
+    USE_PROFILES: { html: true },
+  });
 }
 
 export default function ArticlePage() {
@@ -237,7 +244,7 @@ export default function ArticlePage() {
               fontSize: '16px',
               lineHeight: '1.8em',
             }}
-            dangerouslySetInnerHTML={{ __html: formatContent(article.content) }}
+            dangerouslySetInnerHTML={{ __html: sanitizeContent(article.content) }}
           />
 
           <style jsx global>{`

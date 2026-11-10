@@ -78,7 +78,7 @@ export default function Select({
     onChange?.(optionValue);
     register?.onChange?.({
       target: { value: optionValue, name: register.name },
-    } as any);
+    } as React.ChangeEvent<HTMLInputElement>);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,7 +92,7 @@ export default function Select({
       onChange?.(newValue);
       register?.onChange?.({
         target: { value: newValue, name: register.name },
-      } as any);
+      } as React.ChangeEvent<HTMLInputElement>);
     } else {
       // Clear selection when user starts typing
       if (selectedValue && newValue !== selectedValue) {
@@ -100,7 +100,7 @@ export default function Select({
         onChange?.("");
         register?.onChange?.({
           target: { value: "", name: register.name },
-        } as any);
+        } as React.ChangeEvent<HTMLInputElement>);
       }
     }
   };

@@ -1,5 +1,6 @@
 import type { Trade } from '@/lib/types/trade';
 import { format, parseISO } from 'date-fns';
+import { canUseNativeFileShare, shareFileNatively } from '@/lib/native/shareFile';
 
 function escapeCSVValue(value: string | number | null | undefined): string {
   if (value === null || value === undefined) {
@@ -82,8 +83,30 @@ export function downloadCSV(csvContent: string, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function exportTradesToCSV(trades: Trade[], filename?: string): void {
+/**
+ * Exports trades as CSV. On the web this triggers a browser download; inside the
+ * native app (where `<a download>` does nothing) it writes the file to the app
+ * cache and opens the OS share sheet so the user can save or send it.
+ */
+export async function exportTradesToCSV(trades: Trade[], filename?: string): Promise<void> {
   const csvContent = tradesToCSV(trades);
   const defaultFilename = `trades_export_${format(new Date(), 'yyyy-MM-dd_HH-mm-ss')}.csv`;
-  downloadCSV(csvContent, filename ?? defaultFilename);
+  const resolvedFilename = filename ?? defaultFilename;
+
+  if (canUseNativeFileShare()) {
+    try {
+      await shareFileNatively({
+        filename: resolvedFilename,
+        data: csvContent,
+        title: 'Trades export',
+        dialogTitle: 'Export trades',
+      });
+    } catch (error) {
+      console.error('Failed to export trades:', error);
+      alert('Unable to export trades. Please try again.');
+    }
+    return;
+  }
+
+  downloadCSV(csvContent, resolvedFilename);
 }

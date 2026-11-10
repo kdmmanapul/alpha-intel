@@ -21,7 +21,16 @@ export default function MobileSearchNav({
       }}
     >
       <div className="px-5 py-2.5 pb-5">
-        <div className="flex items-center gap-5 mb-5">
+        <form
+          role="search"
+          className="flex items-center gap-5 mb-5"
+          onSubmit={(e) => {
+            // Results filter as you type; submitting just dismisses the keyboard.
+            e.preventDefault();
+            const input = e.currentTarget.querySelector("input");
+            input?.blur();
+          }}
+        >
           <div
             className="flex-1 flex items-center h-[42px] rounded-[10px] px-[18px]"
             style={{
@@ -45,7 +54,9 @@ export default function MobileSearchNav({
             </svg>
             <input
               type="text"
-              placeholder="Search for something…"
+              placeholder="Search articles…"
+              aria-label="Search articles"
+              enterKeyHint="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               className="flex-1 bg-transparent outline-none text-white placeholder-[#9CA3AF] text-sm"
@@ -56,22 +67,7 @@ export default function MobileSearchNav({
               }}
             />
           </div>
-          <button className="w-[22px] h-[22px] flex items-center justify-center text-white hover:opacity-80 transition-opacity flex-shrink-0">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-          </button>
-        </div>
+        </form>
 
         <div className="flex items-stretch w-full">
           <Link

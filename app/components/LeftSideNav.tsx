@@ -30,7 +30,7 @@ function LockIcon({ className = "" }: { className?: string }) {
 
 export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const { openModal, closeModal } = useModal();
-  const { user, loading, signOut, isAdmin, hasCoursesAccess } = useAuthContext();
+  const { user, loading, signOut, isAdmin, isSuperAdmin, hasCoursesAccess } = useAuthContext();
   const pathname = usePathname();
 
   const isActive = (href: string) => {
@@ -41,11 +41,15 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
   const isCoursePublicActive = pathname === '/course' || (pathname.startsWith('/course/') && !pathname.includes('/manage') && !pathname.includes('/create') && !pathname.includes('/edit'));
   const isCourseAdminActive = pathname.startsWith('/course/manage') || pathname.startsWith('/course/create') || (pathname.startsWith('/course/') && pathname.includes('/edit'));
 
-  const isRealEstatePublicActive = pathname === '/real-estate' || (pathname.startsWith('/real-estate/') && !pathname.includes('/admin'));
-  const isRealEstateAdminActive = pathname.startsWith('/admin/real-estate') || pathname.startsWith('/admin/agents');
-
   const isNetworkActive = pathname === '/network';
   const isNetworkAdminActive = pathname.startsWith('/admin/network');
+  const isGiveawaysActive = pathname.startsWith('/giveaways');
+  const isGiveawaysAdminActive = pathname.startsWith('/admin/giveaways');
+  const isDailyQuestsActive = pathname.startsWith('/daily-quests');
+  const isDailyQuestsAdminActive = pathname.startsWith('/admin/daily-quests');
+  const isEventsActive = pathname === '/events';
+  const isEventsAdminActive = pathname.startsWith('/admin/events');
+  const isAccountRecoveryActive = pathname.startsWith('/admin/account-recovery');
   const isProfileActive = pathname === '/profile';
 
   const isTradesActive = pathname.startsWith('/trades');
@@ -69,7 +73,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
 
   return (
     <aside
-      className="flex-shrink-0 h-full overflow-y-auto"
+      className="flex h-full min-h-0 flex-shrink-0 flex-col overflow-hidden"
       style={{
         width: "256px",
         backgroundColor: "#090B09",
@@ -77,7 +81,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
       }}>
       {/* Mobile Close Button */}
       {onClose && (
-        <div className="lg:hidden flex justify-end p-4 border-b border-[#212922]">
+        <div className="sticky top-0 z-10 flex flex-shrink-0 justify-end border-b border-[#212922] bg-[#090B09] p-4 lg:hidden">
           <button
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center text-white hover:opacity-80 transition-opacity"
@@ -97,9 +101,9 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
           </button>
         </div>
       )}
-      <div className="flex flex-col h-full">
+      <div className="flex min-h-0 flex-1 flex-col">
         {/* User Section */}
-        <div className="pt-[30px] px-5 pb-0" style={{ width: "256px", minHeight: "194px" }}>
+        <div className="flex-shrink-0 px-5 pb-0 pt-[30px]" style={{ width: "256px", minHeight: "194px" }}>
           {!loading && user ? (
             <>
               {/* Logged In State */}
@@ -174,7 +178,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
               {/* Sign Out Button */}
               <button
                 onClick={() => {
-                  signOut();
+                  void signOut().then(() => window.location.replace("/"));
                   if (onClose) onClose();
                 }}
                 className="block w-[216px] rounded-[10px] text-center relative overflow-hidden flex items-center justify-center"
@@ -312,7 +316,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
         </div>
 
         {/* Separator */}
-        <div className="py-6" style={{ height: "49px" }}>
+        <div className="flex-shrink-0 py-6" style={{ height: "49px" }}>
           <div
             className="w-full"
             style={{
@@ -323,7 +327,7 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
         </div>
 
         {/* Navigation Section */}
-        <div className="flex-1 flex flex-col gap-1 pb-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pb-4 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
           {/* Browse Articles Link */}
           <Link
             href="/demo"
@@ -365,6 +369,83 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 lineHeight: "1.71em",
               }}>
               Browse Articles
+            </span>
+          </Link>
+
+          <Link
+            href="/giveaways"
+            onClick={handleLinkClick}
+            className="flex items-center px-[18px] relative group"
+            style={{
+              height: "40px",
+              flexShrink: 0,
+              backgroundColor: isGiveawaysActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+              backdropFilter: isGiveawaysActive ? "blur(23px)" : "none",
+              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+            }}>
+            <motion.div
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: isGiveawaysActive ? "60%" : 0, opacity: isGiveawaysActive ? 1 : 0 }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{
+                background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
+                boxShadow: isGiveawaysActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
+              }}
+            />
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+            <span
+              className={`relative z-10 transition-colors duration-200 ${isGiveawaysActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+              style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+              Giveaways
+            </span>
+          </Link>
+
+          <Link
+            href="/daily-quests"
+            onClick={handleLinkClick}
+            className="flex items-center px-[18px] relative group"
+            style={{
+              height: "40px",
+              flexShrink: 0,
+              backgroundColor: isDailyQuestsActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+              backdropFilter: isDailyQuestsActive ? "blur(23px)" : "none",
+              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+            }}>
+            <motion.div
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: isDailyQuestsActive ? "60%" : 0, opacity: isDailyQuestsActive ? 1 : 0 }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{ background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)", boxShadow: isDailyQuestsActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none" }}
+            />
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+            <span className={`relative z-10 transition-colors duration-200 ${isDailyQuestsActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`} style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+              Daily Quest
+            </span>
+          </Link>
+
+          <Link
+            href="/events"
+            onClick={handleLinkClick}
+            className="flex items-center px-[18px] relative group"
+            style={{
+              height: "40px",
+              flexShrink: 0,
+              backgroundColor: isEventsActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+              backdropFilter: isEventsActive ? "blur(23px)" : "none",
+              transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+            }}>
+            <motion.div
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: isEventsActive ? "60%" : 0, opacity: isEventsActive ? 1 : 0 }}
+              transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{ background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)", boxShadow: isEventsActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none" }}
+            />
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+            <span className={`relative z-10 transition-colors duration-200 ${isEventsActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`} style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+              Live Events
             </span>
           </Link>
 
@@ -646,6 +727,96 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                 </span>
               </Link>
               <Link
+                href="/admin/giveaways"
+                onClick={handleLinkClick}
+                className="flex items-center px-[18px] relative group"
+                style={{
+                  height: "40px",
+                  backgroundColor: isGiveawaysAdminActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+                  backdropFilter: isGiveawaysAdminActive ? "blur(23px)" : "none",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <motion.div
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: isGiveawaysAdminActive ? "60%" : 0, opacity: isGiveawaysAdminActive ? 1 : 0 }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  style={{ background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)", boxShadow: isGiveawaysAdminActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none" }}
+                />
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+                <span
+                  className={`relative z-10 transition-colors duration-200 ${isGiveawaysAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
+                  style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+                  Giveaways
+                </span>
+              </Link>
+              <Link
+                href="/admin/daily-quests"
+                onClick={handleLinkClick}
+                className="flex items-center px-[18px] relative group"
+                style={{
+                  height: "40px",
+                  backgroundColor: isDailyQuestsAdminActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+                  backdropFilter: isDailyQuestsAdminActive ? "blur(23px)" : "none",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <motion.div
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: isDailyQuestsAdminActive ? "60%" : 0, opacity: isDailyQuestsAdminActive ? 1 : 0 }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  style={{ background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)", boxShadow: isDailyQuestsAdminActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none" }}
+                />
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+                <span className={`relative z-10 transition-colors duration-200 ${isDailyQuestsAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`} style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+                  Daily Quest
+                </span>
+              </Link>
+              <Link
+                href="/admin/events"
+                onClick={handleLinkClick}
+                className="flex items-center px-[18px] relative group"
+                style={{
+                  height: "40px",
+                  backgroundColor: isEventsAdminActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+                  backdropFilter: isEventsAdminActive ? "blur(23px)" : "none",
+                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                }}>
+                <motion.div
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: isEventsAdminActive ? "60%" : 0, opacity: isEventsAdminActive ? 1 : 0 }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  style={{ background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)", boxShadow: isEventsAdminActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none" }}
+                />
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)" }} />
+                <span className={`relative z-10 transition-colors duration-200 ${isEventsAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`} style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "1.71em" }}>
+                  Live Events
+                </span>
+              </Link>
+              {isSuperAdmin && (
+                <Link
+                  href="/admin/account-recovery"
+                  onClick={handleLinkClick}
+                  className="flex items-center px-[18px] relative group"
+                  style={{
+                    height: "40px",
+                    backgroundColor: isAccountRecoveryActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
+                    backdropFilter: isAccountRecoveryActive ? "blur(23px)" : "none",
+                    transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                  }}>
+                  <motion.div
+                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: isAccountRecoveryActive ? "60%" : 0, opacity: isAccountRecoveryActive ? 1 : 0 }}
+                    style={{ background: "#A2FE00" }}
+                  />
+                  <span className={`relative z-10 text-sm font-medium ${isAccountRecoveryActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}>
+                    Account Recovery
+                  </span>
+                </Link>
+              )}
+              <Link
                 href="/course/manage"
                 onClick={handleLinkClick}
                 className="flex items-center px-[18px] relative group"
@@ -683,46 +854,6 @@ export default function LeftSideNav({ onClose }: LeftSideNavProps) {
                     lineHeight: "1.71em",
                   }}>
                   Courses
-                </span>
-              </Link>
-              <Link
-                href="/admin/real-estate"
-                onClick={handleLinkClick}
-                className="flex items-center px-[18px] relative group"
-                style={{
-                  height: "40px",
-                  backgroundColor: isRealEstateAdminActive ? "rgba(255, 255, 255, 0.08)" : "transparent",
-                  backdropFilter: isRealEstateAdminActive ? "blur(23px)" : "none",
-                  transition: "all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-                }}>
-                <motion.div
-                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] rounded-full"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{
-                    height: isRealEstateAdminActive ? "60%" : 0,
-                    opacity: isRealEstateAdminActive ? 1 : 0,
-                  }}
-                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-                  style={{
-                    background: "linear-gradient(180deg, rgba(162, 254, 0, 0.8) 0%, rgba(119, 188, 2, 1) 100%)",
-                    boxShadow: isRealEstateAdminActive ? "0 0 8px rgba(162, 254, 0, 0.4)" : "none",
-                  }}
-                />
-                <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  style={{
-                    background: "linear-gradient(90deg, rgba(162, 254, 0, 0.05) 0%, transparent 100%)",
-                  }}
-                />
-                <span
-                  className={`relative z-10 transition-colors duration-200 ${isRealEstateAdminActive ? "text-[#F3F4F6]" : "text-[#595959] group-hover:text-[#9CA3AF]"}`}
-                  style={{
-                    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
-                    fontWeight: 500,
-                    fontSize: "14px",
-                    lineHeight: "1.71em",
-                  }}>
-                  Properties
                 </span>
               </Link>
               <Link

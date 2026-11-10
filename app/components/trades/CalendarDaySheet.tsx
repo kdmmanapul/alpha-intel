@@ -266,6 +266,11 @@ export default function CalendarDaySheet({
                       >
                         {trade.typeOfTrade}
                       </span>
+                      {trade.isOpen && (
+                        <span className="px-2 py-0.5 rounded text-xs font-medium font-space-grotesk bg-amber-500/20 text-amber-400">
+                          OPEN
+                        </span>
+                      )}
                       {trade.caller && (
                         <span className="px-2 py-0.5 rounded text-xs font-medium font-space-grotesk bg-purple-500/20 text-purple-400">
                           {trade.caller}

@@ -11,6 +11,7 @@ import LoginModalContent from "./LoginModal";
 import SuccessModalContent from "./SuccessModal";
 import { forgotPasswordSchema, type ForgotPasswordFormData } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+import { getEmailAuthRedirect, getEmailDeliveryError } from "@/lib/auth/email";
 
 interface ForgotPasswordModalContentProps {
   onClose: () => void;
@@ -37,11 +38,11 @@ export default function ForgotPasswordModalContent({ onClose }: ForgotPasswordMo
     setAuthError(null);
 
     const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-      redirectTo: `${window.location.origin}/auth/reset-password`,
+      redirectTo: getEmailAuthRedirect({ flow: "recovery", next: "/auth/reset-password" }),
     });
 
     if (error) {
-      setAuthError(error.message);
+      setAuthError(getEmailDeliveryError(error));
       return;
     }
 

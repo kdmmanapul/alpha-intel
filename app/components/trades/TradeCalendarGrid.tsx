@@ -1,12 +1,10 @@
 "use client";
 
-import { format, isToday, isSameMonth } from "date-fns";
+import { format, isToday } from "date-fns";
 import type { CalendarMonth, CalendarDay } from "@/lib/hooks/useTradeCalendar";
-import { formatCurrency } from "@/lib/utils/tradeCalculations";
 
 interface TradeCalendarGridProps {
   calendarMonth: CalendarMonth;
-  currentDate: Date;
   onPreviousMonth: () => void;
   onNextMonth: () => void;
   onToday: () => void;
@@ -19,7 +17,6 @@ const WEEKDAYS_SHORT = ["S", "M", "T", "W", "T", "F", "S"];
 
 export default function TradeCalendarGrid({
   calendarMonth,
-  currentDate,
   onPreviousMonth,
   onNextMonth,
   onToday,
@@ -94,12 +91,11 @@ export default function TradeCalendarGrid({
 
       {/* Calendar Grid */}
       <div className="grid grid-cols-7 gap-1">
-        {calendarMonth.weeks.map((week, weekIndex) =>
+        {calendarMonth.weeks.map((week) =>
           week.days.map((day) => (
             <CalendarDayCell
               key={day.dateString}
               day={day}
-              currentDate={currentDate}
               onClick={() => onDayClick(day)}
               viewMode={viewMode}
             />
@@ -124,12 +120,10 @@ export default function TradeCalendarGrid({
 
 function CalendarDayCell({
   day,
-  currentDate,
   onClick,
   viewMode,
 }: {
   day: CalendarDay;
-  currentDate: Date;
   onClick: () => void;
   viewMode: "pnl" | "count";
 }) {
@@ -153,7 +147,7 @@ function CalendarDayCell({
       disabled={!hasTrades}
       aria-label={ariaLabel}
       className={`
-        relative min-h-[52px] sm:min-h-[60px] p-1.5 sm:p-2 rounded-lg text-sm font-space-grotesk transition-all
+        relative min-h-[52px] sm:min-h-[72px] p-1.5 sm:p-2 rounded-lg text-sm font-space-grotesk transition-all
         flex flex-col items-center justify-start
         ${isCurrentMonth ? "text-gray-300" : "text-gray-600"}
         ${isCurrentDay ? "ring-2 ring-lime-500/50" : ""}
@@ -174,7 +168,7 @@ function CalendarDayCell({
       </span>
 
       {hasTrades && (
-        <div className="mt-auto">
+        <div className="mt-auto w-full flex flex-col items-center">
           {viewMode === "pnl" ? (
             <span
               className={`text-[9px] sm:text-[10px] font-semibold whitespace-nowrap ${
@@ -202,6 +196,16 @@ function CalendarDayCell({
                 </span>
               )}
             </div>
+          )}
+
+          {/* Trade notes below the PnL */}
+          {day.notesSummary && (
+            <span
+              className="hidden sm:block mt-0.5 w-full px-0.5 text-[8px] leading-tight text-gray-400 font-space-grotesk truncate text-center"
+              title={day.notesSummary}
+            >
+              {day.notesSummary}
+            </span>
           )}
         </div>
       )}

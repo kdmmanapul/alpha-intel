@@ -39,18 +39,20 @@ export function createTradeFromFormData(formData: TradeFormData): Trade {
     formData.leverage
   );
 
-  const percentage = calculatePercentage(
-    formData.entryPrice,
-    formData.exitPrice,
-    formData.typeOfTrade
-  );
+  const hasExit = formData.exitPrice !== null && formData.exitPrice !== undefined;
 
-  const totalPNL = calculatePNL(
-    formData.entryPrice,
-    formData.exitPrice,
-    positionNotional,
-    formData.typeOfTrade
-  );
+  const percentage = hasExit
+    ? calculatePercentage(formData.entryPrice, formData.exitPrice as number, formData.typeOfTrade)
+    : null;
+
+  const totalPNL = hasExit
+    ? calculatePNL(
+        formData.entryPrice,
+        formData.exitPrice as number,
+        positionNotional,
+        formData.typeOfTrade
+      )
+    : 0;
 
   const now = new Date().toISOString();
 
@@ -62,7 +64,8 @@ export function createTradeFromFormData(formData: TradeFormData): Trade {
     amountCostMargin: formData.amountCostMargin,
     typeOfTrade: formData.typeOfTrade,
     entryPrice: formData.entryPrice,
-    exitPrice: formData.exitPrice,
+    exitPrice: hasExit ? (formData.exitPrice as number) : null,
+    isOpen: !hasExit,
     leverage: formData.leverage,
     caller: formData.caller ?? '',
     percentage,

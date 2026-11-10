@@ -8,6 +8,7 @@ export { default as TradeFilters } from './TradeFilters';
 export { default as TradeFilterSheet } from './TradeFilterSheet';
 export { default as TradeCalendarGrid } from './TradeCalendarGrid';
 export { default as CalendarDaySheet } from './CalendarDaySheet';
+export { default as BasicJournal } from './BasicJournal';
 export {
   TradeTableSkeleton,
   TradeCardSkeleton,

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { FaDiscord } from "react-icons/fa";
 import Input from "@/app/components/form/Input";
 import CountrySelect from "@/app/components/form/CountrySelect";
@@ -12,11 +13,18 @@ import Select from "@/app/components/form/Select";
 import PrimaryButton from "@/app/components/button/PrimaryButton";
 import Tooltip, { InfoIcon } from "@/app/components/ui/Tooltip";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
+import { useModal } from "@/app/components/modal/ModalProvider";
+import SuccessModalContent from "@/app/components/modal/SuccessModal";
 import {
   profileUpdateSchema,
   type ProfileUpdateFormData,
 } from "@/lib/validations/profile";
+import {
+  ACCOUNT_DELETION_CONFIRMATION,
+  isAccountDeletionConfirmed,
+} from "@/lib/validations/account";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
 import { StyleSheet } from "@/lib/utils/styleSheet";
 
 const WHERE_DID_YOU_HEAR_OPTIONS = [
@@ -104,7 +112,7 @@ function VerifiedBadge({ isVerified }: { isVerified: boolean }) {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, loading: authLoading, role, hasVerifiedDiscordRole, refreshSession } = useAuthContext();
+  const { user, loading: authLoading, role, isAdmin, hasVerifiedDiscordRole, refreshSession } = useAuthContext();
   const [error, setError] = useState<string | null>(null);
   const [discordError, setDiscordError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -195,22 +203,16 @@ export default function ProfilePage() {
       sessionStorage.setItem("oauth_redirect", "/profile");
     }
 
-    const { error: linkError } = await supabase.auth.linkIdentity({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/profile`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
-
-    if (linkError) {
+    try {
+      await launchOAuth({ supabase, provider: "discord", next: "/profile", linkIdentity: true });
+    } catch (linkError) {
       setIsLinkingDiscord(false);
       sessionStorage.removeItem("oauth_redirect");
       // Handle specific error cases
-      if (linkError.message.includes("already linked")) {
+      if (linkError instanceof Error && linkError.message.includes("already linked")) {
         setDiscordError("This Discord account is already linked to another user.");
       } else {
-        setDiscordError(linkError.message);
+        setDiscordError(linkError instanceof Error ? linkError.message : "Unable to connect Discord");
       }
     }
     // If successful, user will be redirected to Discord OAuth
@@ -565,9 +567,199 @@ export default function ProfilePage() {
               </PrimaryButton>
             </div>
           </form>
+
+          <DeleteAccountSection isAdmin={isAdmin} />
         </motion.div>
       </div>
     </div>
+  );
+}
+
+const DELETED_ITEMS = [
+  "Your login, email address and profile details (Discord, Telegram, social links, phone number, country)",
+  "Your trade journal, open trades and journal settings",
+  "Your quest submissions, points balance, streaks and reward redemptions",
+  "Your giveaway entries and raffle tickets",
+  "Your linked Facebook and Instagram accounts",
+];
+
+/**
+ * Danger zone: permanent, self-service account deletion (Apple 5.1.1(v)).
+ * Admins must be demoted first so the organisation can never lock itself out.
+ */
+function DeleteAccountSection({ isAdmin }: { isAdmin: boolean }) {
+  const router = useRouter();
+  const { signOut } = useAuthContext();
+  const { openModal, closeModal } = useModal();
+  const [open, setOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const confirmed = isAccountDeletionConfirmed(confirmText);
+
+  // /account-deletion links here with #delete-account; the section only
+  // mounts after auth loads, so scroll once it exists.
+  useEffect(() => {
+    if (window.location.hash === "#delete-account") {
+      document.getElementById("delete-account")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !deleting) setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, deleting]);
+
+  const close = () => {
+    if (deleting) return;
+    setOpen(false);
+    setConfirmText("");
+    setDeleteError(null);
+  };
+
+  const deleteAccount = async () => {
+    if (!confirmed || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const response = await fetch("/api/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: ACCOUNT_DELETION_CONFIRMATION }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setDeleteError(body.error || "We couldn't delete your account. Please try again.");
+        setDeleting(false);
+        return;
+      }
+    } catch {
+      setDeleteError("Network error. Check your connection and try again.");
+      setDeleting(false);
+      return;
+    }
+
+    try {
+      await signOut();
+    } catch {
+      // The account no longer exists; the server already cleared the session.
+    }
+    setOpen(false);
+    router.replace("/");
+    openModal({
+      component: (
+        <SuccessModalContent
+          onClose={closeModal}
+          message="Your Alpha Intel account has been deleted. Your personal data has been removed and you have been signed out."
+        />
+      ),
+      maxWidth: "440px",
+    });
+  };
+
+  return (
+    <section id="delete-account" style={styles.dangerCard} aria-labelledby="delete-account-heading">
+      <h3 id="delete-account-heading" style={{ ...styles.sectionHeader, color: "#f87171", marginBottom: "12px" }}>
+        Danger Zone
+      </h3>
+      <p style={styles.dangerTitle}>Delete account</p>
+      <p style={styles.dangerText}>
+        Permanently delete your Alpha Intel account and the personal data linked to it. This
+        can&apos;t be undone.{" "}
+        <Link href="/account-deletion" style={styles.link}>
+          What gets deleted?
+        </Link>
+      </p>
+
+      {isAdmin ? (
+        <div style={styles.dangerNotice}>
+          Administrator accounts can&apos;t be deleted from the app. Ask a super admin to remove
+          your admin role first, then come back here.
+        </div>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} style={styles.dangerButton}>
+          Delete my account
+        </button>
+      )}
+
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm"
+              onClick={close}
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-account-dialog-title"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="fixed left-1/2 top-1/2 z-[101] max-h-[90vh] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl p-6"
+              style={{ background: "rgba(32, 34, 32, 0.98)", border: "1px solid rgba(239, 68, 68, 0.3)" }}
+            >
+              <h2 id="delete-account-dialog-title" style={styles.dialogTitle}>
+                Delete your account?
+              </h2>
+              <p style={styles.dialogText}>This permanently deletes:</p>
+              <ul style={styles.dialogList}>
+                {DELETED_ITEMS.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <p style={styles.dialogText}>
+                Any points you hold, pending reward redemptions, and giveaway prizes you have won
+                but not yet received are <strong style={{ color: "#F3F4F6" }}>forfeited</strong>.
+                Point history and giveaway draw results are kept in anonymised form for auditing.
+              </p>
+              <label htmlFor="delete-account-confirm" style={styles.dialogLabel}>
+                Type <strong style={{ color: "#f87171" }}>{ACCOUNT_DELETION_CONFIRMATION}</strong> to confirm
+              </label>
+              <input
+                id="delete-account-confirm"
+                autoFocus
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={confirmText}
+                onChange={(event) => setConfirmText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void deleteAccount();
+                }}
+                disabled={deleting}
+                style={styles.dialogInput}
+              />
+              {deleteError && <div style={{ ...styles.discordErrorBox, marginTop: "12px", marginBottom: 0 }}>{deleteError}</div>}
+              <div style={{ display: "flex", gap: "12px", marginTop: "20px" }}>
+                <button type="button" onClick={close} disabled={deleting} style={styles.dialogCancel}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void deleteAccount()}
+                  disabled={!confirmed || deleting}
+                  style={{
+                    ...styles.dialogDelete,
+                    opacity: !confirmed || deleting ? 0.45 : 1,
+                    cursor: !confirmed || deleting ? "not-allowed" : "pointer",
+                  }}
+                >
+                  {deleting ? "Deleting..." : "Delete account"}
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }
 
@@ -800,5 +992,114 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     maxWidth: "200px",
+  },
+  dangerCard: {
+    marginTop: "40px",
+    padding: "24px",
+    borderRadius: "12px",
+    background: "rgba(239, 68, 68, 0.04)",
+    border: "1px solid rgba(239, 68, 68, 0.25)",
+  },
+  dangerTitle: {
+    fontSize: "16px",
+    fontWeight: 600,
+    color: "#F3F4F6",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "6px",
+  },
+  dangerText: {
+    fontSize: "13px",
+    lineHeight: 1.6,
+    color: "#9CA3AF",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "16px",
+  },
+  dangerNotice: {
+    padding: "12px 16px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(251, 191, 36, 0.06)",
+    border: "1px solid rgba(251, 191, 36, 0.25)",
+    color: "#FBBF24",
+    fontSize: "13px",
+    lineHeight: 1.5,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  dangerButton: {
+    padding: "10px 18px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(239, 68, 68, 0.12)",
+    border: "1px solid rgba(239, 68, 68, 0.4)",
+    color: "#f87171",
+    fontSize: "14px",
+    fontWeight: 600,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    cursor: "pointer",
+  },
+  dialogTitle: {
+    fontSize: "20px",
+    fontWeight: 700,
+    color: "#F3F4F6",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "12px",
+  },
+  dialogText: {
+    fontSize: "13px",
+    lineHeight: 1.6,
+    color: "#9CA3AF",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    marginBottom: "10px",
+  },
+  dialogList: {
+    listStyle: "disc",
+    paddingLeft: "20px",
+    marginBottom: "12px",
+    fontSize: "13px",
+    lineHeight: 1.6,
+    color: "#D1D5DB",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  dialogLabel: {
+    display: "block",
+    marginTop: "6px",
+    marginBottom: "8px",
+    fontSize: "13px",
+    color: "#D1D5DB",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+  },
+  dialogInput: {
+    width: "100%",
+    height: "44px",
+    padding: "0 12px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+    border: "1px solid rgba(255, 255, 255, 0.12)",
+    color: "#F3F4F6",
+    fontSize: "15px",
+    letterSpacing: "0.08em",
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    outline: "none",
+  },
+  dialogCancel: {
+    flex: 1,
+    padding: "10px 16px",
+    borderRadius: "8px",
+    backgroundColor: "transparent",
+    border: "1px solid rgba(255, 255, 255, 0.1)",
+    color: "#D1D5DB",
+    fontSize: "14px",
+    fontWeight: 500,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    cursor: "pointer",
+  },
+  dialogDelete: {
+    flex: 1,
+    padding: "10px 16px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(239, 68, 68, 0.85)",
+    border: "1px solid rgba(239, 68, 68, 0.9)",
+    color: "#FFFFFF",
+    fontSize: "14px",
+    fontWeight: 600,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
   },
 });

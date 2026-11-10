@@ -1,0 +1,156 @@
+-- =============================================================================
+-- Alpha Intel — LEGACY schema snapshot (partial; do not extend)
+-- =============================================================================
+-- This file is NOT the way schema reaches a database and does NOT bring one up
+-- to date: it predates entire features (Daily Quests, Giveaways) and will not
+-- be extended. It is kept only as a reference for the early schema.
+--
+-- The single authoritative path for all schema changes is
+-- supabase/migrations/ applied with `npx supabase db push`.
+-- See docs/adr/0001-migrations-are-schema-authority.md.
+-- =============================================================================
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- -----------------------------------------------------------------------------
+-- Shared helpers (safe to redefine)
+-- -----------------------------------------------------------------------------
+
+-- updated_at touch trigger used by several tables
+CREATE OR REPLACE FUNCTION public.update_trades_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Admin check used by live_events (and giveaways) policies
+CREATE OR REPLACE FUNCTION public.giveaway_is_admin(check_user_id uuid DEFAULT auth.uid())
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = check_user_id AND role IN ('admin', 'super_admin')
+  );
+$$;
+
+-- =============================================================================
+-- 2026-07  Trades: open positions + free-form leverage
+-- =============================================================================
+
+-- Open trades: PnL-related columns are NULL until the trade is closed.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables
+             WHERE table_schema = 'public' AND table_name = 'trades') THEN
+    ALTER TABLE public.trades ALTER COLUMN amount_cost_margin DROP NOT NULL;
+    ALTER TABLE public.trades ALTER COLUMN entry_price       DROP NOT NULL;
+    ALTER TABLE public.trades ALTER COLUMN exit_price        DROP NOT NULL;
+    ALTER TABLE public.trades ALTER COLUMN percentage        DROP NOT NULL;
+    ALTER TABLE public.trades ALTER COLUMN position_notional DROP NOT NULL;
+    ALTER TABLE public.trades ALTER COLUMN total_pnl         DROP NOT NULL;
+  END IF;
+END $$;
+
+-- Leverage is a free-form input; keep a sane ceiling (matches LEVERAGE_MAX).
+ALTER TABLE public.trades DROP CONSTRAINT IF EXISTS trades_leverage_check;
+ALTER TABLE public.trades
+  ADD CONSTRAINT trades_leverage_check CHECK (leverage >= 1 AND leverage <= 10000);
+
+-- =============================================================================
+-- 2026-07  Basic Mode journal (spreadsheet-style)
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS public.basic_trades (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  label TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'WAITING'
+    CHECK (status IN ('WIN', 'LOSS', 'WAITING', 'BREAKEVEN')),
+  rr DECIMAL(10, 2),
+  notes TEXT NOT NULL DEFAULT '',
+  direction TEXT NOT NULL DEFAULT ''
+    CHECK (direction IN ('', 'LONG', 'SHORT')),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_basic_trades_user_id
+  ON public.basic_trades(user_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS public.basic_journal_settings (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  capital DECIMAL(20, 2) NOT NULL DEFAULT 0,
+  loss_per_trade TEXT NOT NULL DEFAULT '',
+  sl_hit_per_day TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.basic_trades ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.basic_journal_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users manage own basic trades" ON public.basic_trades;
+CREATE POLICY "Users manage own basic trades" ON public.basic_trades
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users manage own basic journal settings" ON public.basic_journal_settings;
+CREATE POLICY "Users manage own basic journal settings" ON public.basic_journal_settings
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP TRIGGER IF EXISTS basic_trades_updated_at ON public.basic_trades;
+CREATE TRIGGER basic_trades_updated_at
+  BEFORE UPDATE ON public.basic_trades
+  FOR EACH ROW EXECUTE FUNCTION public.update_trades_updated_at();
+
+DROP TRIGGER IF EXISTS basic_journal_settings_updated_at ON public.basic_journal_settings;
+CREATE TRIGGER basic_journal_settings_updated_at
+  BEFORE UPDATE ON public.basic_journal_settings
+  FOR EACH ROW EXECUTE FUNCTION public.update_trades_updated_at();
+
+-- =============================================================================
+-- 2026-07  Upcoming live events
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS public.live_events (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  event_url TEXT NOT NULL DEFAULT '',
+  starts_at TIMESTAMPTZ NOT NULL,
+  ends_at TIMESTAMPTZ,
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT live_events_window CHECK (ends_at IS NULL OR ends_at >= starts_at)
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_events_starts_at
+  ON public.live_events(starts_at);
+
+ALTER TABLE public.live_events ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Anyone can view live events" ON public.live_events;
+CREATE POLICY "Anyone can view live events" ON public.live_events
+  FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Admins manage live events" ON public.live_events;
+CREATE POLICY "Admins manage live events" ON public.live_events
+  FOR ALL USING (public.giveaway_is_admin())
+  WITH CHECK (public.giveaway_is_admin());
+
+DROP TRIGGER IF EXISTS live_events_updated_at ON public.live_events;
+CREATE TRIGGER live_events_updated_at
+  BEFORE UPDATE ON public.live_events
+  FOR EACH ROW EXECUTE FUNCTION public.update_trades_updated_at();
+
+-- =============================================================================
+-- Add new dated sections below this line.
+-- =============================================================================

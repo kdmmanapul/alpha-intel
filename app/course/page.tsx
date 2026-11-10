@@ -7,6 +7,7 @@ import type { Course } from '@/lib/types/course';
 import { useAuthContext } from '@/app/components/auth/AuthProvider';
 import AccessRestrictionBanner from '@/app/components/ui/AccessRestrictionBanner';
 import { createClient } from '@/lib/supabase/client';
+import { launchOAuth } from '@/lib/auth/oauth';
 
 const categories = [
   { id: 'all', label: 'All' },
@@ -195,13 +196,7 @@ export default function CoursePage() {
   const handleConnectDiscord = async () => {
     if (!supabase) return;
 
-    await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/course`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
+    await launchOAuth({ supabase, provider: "discord", next: "/course" });
   };
 
   if (authLoading || loading) {

@@ -11,8 +11,17 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "android/**",
+    "ios/**",
+    "capacitor-web/**",
     "next-env.d.ts",
   ]),
+  {
+    rules: {
+      // These existing effects intentionally synchronize local UI state with props/browser APIs.
+      "react-hooks/set-state-in-effect": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

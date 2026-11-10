@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FaDiscord } from "react-icons/fa";
@@ -13,19 +13,31 @@ import { useModal } from "./ModalProvider";
 import RegisterModalContent from "./RegisterModal";
 import ForgotPasswordModalContent from "./ForgotPasswordModal";
 import SuccessModalContent from "./SuccessModal";
+import EmailConfirmationPendingModal from "./EmailConfirmationPendingModal";
 import { loginSchema, type LoginFormData } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
+import { isAppleSignInEnabled, OAUTH_PROVIDER_LABEL, type OAuthProviderId } from "@/lib/auth/providers";
+import AppleSignInButton from "../button/AppleSignInButton";
+import { isEmailNotConfirmedError } from "@/lib/auth/email";
+import { isSafeLocalPath } from "@/lib/native/runtime";
+import { useAuthContext } from "@/app/components/auth/AuthProvider";
 
 interface LoginModalContentProps {
   onClose: () => void;
+  next?: string;
 }
 
-export default function LoginModalContent({ onClose }: LoginModalContentProps) {
+export default function LoginModalContent({ onClose, next }: LoginModalContentProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const { openModal, closeModal } = useModal();
   const pathname = usePathname();
+  const router = useRouter();
+  const { refreshSession } = useAuthContext();
   const supabase = createClient();
+  const returnPath = isSafeLocalPath(next || pathname);
+  const appleEnabled = isAppleSignInEnabled();
 
   const {
     register,
@@ -35,22 +47,20 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
     resolver: zodResolver(loginSchema),
   });
 
-  const handleDiscordLogin = async () => {
+  const handleOAuthLogin = async (provider: OAuthProviderId) => {
     if (!supabase) {
       setAuthError("Authentication is not configured");
       return;
     }
     setAuthError(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${pathname}`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
-
-    if (error) {
-      setAuthError(error.message);
+    try {
+      await launchOAuth({ supabase, provider, next: returnPath });
+    } catch (error) {
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : `Unable to start ${OAUTH_PROVIDER_LABEL[provider]} login`,
+      );
     }
   };
 
@@ -67,11 +77,32 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
     });
 
     if (error) {
+      if (isEmailNotConfirmedError(error)) {
+        const normalizedEmail = data.email.trim().toLowerCase();
+        onClose();
+        openModal({
+          component: (
+            <EmailConfirmationPendingModal
+              email={normalizedEmail}
+              next={returnPath}
+              onClose={closeModal}
+            />
+          ),
+          maxWidth: "440px",
+        });
+        return;
+      }
       setAuthError(error.message);
       return;
     }
 
+    await refreshSession();
     onClose();
+    if (returnPath !== pathname) {
+      router.replace(returnPath);
+      router.refresh();
+      return;
+    }
     openModal({
       component: (
         <SuccessModalContent
@@ -108,12 +139,21 @@ export default function LoginModalContent({ onClose }: LoginModalContentProps) {
       {/* Discord OAuth Button */}
       <button
         type="button"
-        onClick={handleDiscordLogin}
+        onClick={() => handleOAuthLogin("discord")}
         disabled={isSubmitting}
-        className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] transition-colors text-white font-medium text-sm disabled:opacity-50 mb-4">
+        className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] transition-colors text-white font-medium text-sm disabled:opacity-50 ${appleEnabled ? "mb-3" : "mb-4"}`}>
 <FaDiscord size={20} />
         Continue with Discord
       </button>
+
+      {/* Sign in with Apple (App Store guideline 4.8), same size as Discord. */}
+      {appleEnabled && (
+        <AppleSignInButton
+          onClick={() => handleOAuthLogin("apple")}
+          disabled={isSubmitting}
+          className="mb-4"
+        />
+      )}
 
       {/* Divider */}
       <div className="flex items-center gap-4 mb-4">

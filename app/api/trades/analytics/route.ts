@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getAppRequestContext } from "@/lib/server/appAccess";
 import type {
   EquityCurvePoint,
   DayOfWeekStats,
@@ -7,6 +7,7 @@ import type {
   TradeTypeStats,
   CallerStats
 } from "@/lib/types/dashboard";
+import type { TradeDatabaseRow } from "@/lib/types/trade";
 
 const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -26,41 +27,46 @@ function getDateFilterFromPeriod(period: string): Date | null {
 }
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, user, hasMemberAccess } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
   const { searchParams } = new URL(request.url);
   const period = searchParams.get('period') || 'all';
   const dateFilter = getDateFilterFromPeriod(period);
 
-  let query = supabase
-    .from("trades")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("time_of_trade", { ascending: true });
-
-  if (dateFilter) {
-    query = query.gte("time_of_trade", dateFilter.toISOString());
+  const trades: TradeDatabaseRow[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; offset < 20_000; offset += pageSize) {
+    let query = supabase
+      .from("trades")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("time_of_trade", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (dateFilter) query = query.gte("time_of_trade", dateFilter.toISOString());
+    const { data, error } = await query;
+    if (error) return NextResponse.json({ error: "Unable to load analytics" }, { status: 500 });
+    trades.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+    if (offset + pageSize >= 20_000) {
+      return NextResponse.json({ error: "Analytics range is too large; choose a shorter period" }, { status: 413 });
+    }
   }
 
-  const { data: trades, error } = await query;
+  // Open trades (no exit price yet) have no realized PnL to analyze
+  const closedTrades = trades.filter(
+    (trade) => trade.total_pnl !== null && trade.exit_price !== null,
+  );
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  if (!trades || trades.length === 0) {
+  if (closedTrades.length === 0) {
     return NextResponse.json({
       equityCurve: [],
       dayOfWeekStats: DAYS_OF_WEEK.map((day, index) => ({
@@ -84,7 +90,7 @@ export async function GET(request: NextRequest) {
   let cumulative = 0;
   const dailyPNL: Map<string, number> = new Map();
 
-  for (const trade of trades) {
+  for (const trade of closedTrades) {
     const pnl = Number(trade.total_pnl);
     const date = trade.time_of_trade.split('T')[0];
     dailyPNL.set(date, (dailyPNL.get(date) || 0) + pnl);
@@ -107,7 +113,7 @@ export async function GET(request: NextRequest) {
     dayOfWeekData.set(i, { pnl: 0, trades: 0, wins: 0 });
   }
 
-  for (const trade of trades) {
+  for (const trade of closedTrades) {
     const dayIndex = new Date(trade.time_of_trade).getDay();
     const pnl = Number(trade.total_pnl);
     const data = dayOfWeekData.get(dayIndex)!;
@@ -130,7 +136,7 @@ export async function GET(request: NextRequest) {
   // Calculate token stats
   const tokenData: Map<string, { pnl: number; trades: number; wins: number }> = new Map();
 
-  for (const trade of trades) {
+  for (const trade of closedTrades) {
     const token = trade.token;
     const pnl = Number(trade.total_pnl);
     if (!tokenData.has(token)) {
@@ -156,7 +162,7 @@ export async function GET(request: NextRequest) {
   const longData = { pnl: 0, trades: 0, wins: 0 };
   const shortData = { pnl: 0, trades: 0, wins: 0 };
 
-  for (const trade of trades) {
+  for (const trade of closedTrades) {
     const pnl = Number(trade.total_pnl);
     const isLong = trade.type_of_trade === 'Long';
     const data = isLong ? longData : shortData;
@@ -185,7 +191,7 @@ export async function GET(request: NextRequest) {
   // Calculate caller stats
   const callerData: Map<string, { pnl: number; trades: number; wins: number }> = new Map();
 
-  for (const trade of trades) {
+  for (const trade of closedTrades) {
     const caller = trade.caller || 'Unknown';
     const pnl = Number(trade.total_pnl);
     if (!callerData.has(caller)) {

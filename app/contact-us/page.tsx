@@ -115,7 +115,7 @@ export default function ContactUsPage() {
                 lineHeight: '1.6em',
               }}
             >
-              Have a question or want to work together? We'd love to hear from you.
+              Have a question or want to work together? We&apos;d love to hear from you.
             </p>
           </div>
 
@@ -379,7 +379,7 @@ export default function ContactUsPage() {
                       fontSize: '16px',
                     }}
                   >
-                    Thank you for reaching out. We'll get back to you at the email you provided.
+                    Thank you for reaching out. We&apos;ll get back to you at the email you provided.
                   </p>
                   <button
                     onClick={() => setSubmitted(false)}

@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { StyleSheet } from "@/lib/utils/styleSheet";
+import { openExternalUrl } from "@/lib/auth/oauth";
 
 interface AccessRestrictionBannerProps {
   title: string;
@@ -38,10 +39,9 @@ export default function AccessRestrictionBanner({
 
         {actionLabel && (onAction || actionHref) && (
           actionHref ? (
-            <motion.a
-              href={actionHref}
-              target="_blank"
-              rel="noopener noreferrer"
+            <motion.button
+              type="button"
+              onClick={() => void openExternalUrl(actionHref)}
               style={styles.actionButton}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -49,7 +49,7 @@ export default function AccessRestrictionBanner({
             >
               <DiscordIcon />
               <span>{actionLabel}</span>
-            </motion.a>
+            </motion.button>
           ) : (
             <motion.button
               onClick={onAction}
@@ -79,14 +79,13 @@ export default function AccessRestrictionBanner({
         <div style={styles.helpText}>
           <p>
             Need help?{" "}
-            <a
-              href="https://discord.gg/alphaintel"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => void openExternalUrl("https://discord.gg/alphaintel")}
               style={styles.link}
             >
               Join our Discord community
-            </a>
+            </button>
           </p>
         </div>
       </motion.div>

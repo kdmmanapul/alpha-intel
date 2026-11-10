@@ -1,87 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-// Simple in-memory rate limiter
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
-
-const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
-const MAX_REQUESTS_PER_WINDOW = 3; // 3 requests per minute per IP
-const DAILY_LIMIT = 10; // 10 requests per day per IP
-
-const dailyLimitMap = new Map<string, { count: number; resetTime: number }>();
-
-function getClientIP(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  const realIP = request.headers.get('x-real-ip');
-
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
-  }
-
-  if (realIP) {
-    return realIP;
-  }
-
-  return 'unknown';
-}
-
-function checkRateLimit(ip: string): { allowed: boolean; retryAfter?: number } {
-  const now = Date.now();
-
-  // Check per-minute rate limit
-  const minuteData = rateLimitMap.get(ip);
-  if (minuteData) {
-    if (now < minuteData.resetTime) {
-      if (minuteData.count >= MAX_REQUESTS_PER_WINDOW) {
-        return {
-          allowed: false,
-          retryAfter: Math.ceil((minuteData.resetTime - now) / 1000)
-        };
-      }
-      minuteData.count++;
-    } else {
-      rateLimitMap.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW });
-    }
-  } else {
-    rateLimitMap.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW });
-  }
-
-  // Check daily limit
-  const dayMs = 24 * 60 * 60 * 1000;
-  const dailyData = dailyLimitMap.get(ip);
-  if (dailyData) {
-    if (now < dailyData.resetTime) {
-      if (dailyData.count >= DAILY_LIMIT) {
-        return {
-          allowed: false,
-          retryAfter: Math.ceil((dailyData.resetTime - now) / 1000)
-        };
-      }
-      dailyData.count++;
-    } else {
-      dailyLimitMap.set(ip, { count: 1, resetTime: now + dayMs });
-    }
-  } else {
-    dailyLimitMap.set(ip, { count: 1, resetTime: now + dayMs });
-  }
-
-  return { allowed: true };
-}
-
-// Clean up old entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, data] of rateLimitMap.entries()) {
-    if (now > data.resetTime) {
-      rateLimitMap.delete(ip);
-    }
-  }
-  for (const [ip, data] of dailyLimitMap.entries()) {
-    if (now > data.resetTime) {
-      dailyLimitMap.delete(ip);
-    }
-  }
-}, 60 * 1000); // Clean up every minute
+import { createServiceRoleClient } from '@/lib/supabase/server';
+import { consumeAppRateLimit, getClientIp } from '@/lib/server/appAccess';
 
 // Validation
 function validateEmail(email: string): boolean {
@@ -100,18 +19,22 @@ const VALID_SUBJECTS = ['general', 'marketing', 'software', 'partnership', 'othe
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = getClientIP(request);
+    const ip = getClientIp(request);
+    const supabase = createServiceRoleClient();
+    if (!supabase) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
-    // Rate limiting
-    const rateCheck = checkRateLimit(ip);
-    if (!rateCheck.allowed) {
+    const [minuteAllowed, dailyAllowed] = await Promise.all([
+      consumeAppRateLimit(supabase, ip, 'contact_minute', 3, 60),
+      consumeAppRateLimit(supabase, ip, 'contact_day', 10, 86_400),
+    ]);
+    if (!minuteAllowed || !dailyAllowed) {
       return NextResponse.json(
         { error: 'Too many requests. Please try again later.' },
         {
           status: 429,
-          headers: {
-            'Retry-After': String(rateCheck.retryAfter || 60),
-          }
+          headers: { 'Retry-After': minuteAllowed ? '86400' : '60' }
         }
       );
     }
@@ -166,20 +89,6 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-
-    // Create Supabase client with service role for server-side operations
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-      console.error('Missing Supabase environment variables');
-      return NextResponse.json(
-        { error: 'Server configuration error' },
-        { status: 500 }
-      );
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Insert message
     const { error: insertError } = await supabase

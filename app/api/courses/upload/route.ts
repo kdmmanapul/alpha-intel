@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { consumeAppRateLimit, getAppRequestContext } from "@/lib/server/appAccess";
 
 export async function GET() {
   const supabase = await createClient();
@@ -22,7 +23,7 @@ export async function GET() {
     .eq("user_id", user.id)
     .single();
 
-  if (roleData?.role !== "admin") {
+  if (!["admin", "super_admin"].includes(roleData?.role ?? "")) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
@@ -54,34 +55,33 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, admin, user, isAdmin } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: roleData } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .single();
-
-  if (roleData?.role !== "admin") {
+  if (!isAdmin) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
-  const { filename, contentType, fileSize, uploadType } = await request.json();
+  if (!admin || !(await consumeAppRateLimit(admin, user.id, "course_upload_url", 30, 3600))) {
+    return NextResponse.json({ error: "Upload limit reached. Please try again later." }, { status: 429 });
+  }
 
-  if (!filename || !contentType) {
-    return NextResponse.json({ error: "Missing filename or contentType" }, { status: 400 });
+  const { filename, contentType, fileSize, uploadType } = await request.json().catch(() => ({}));
+
+  if (
+    typeof filename !== "string" || filename.length < 1 || filename.length > 255 ||
+    typeof contentType !== "string" ||
+    !["video", "thumbnail"].includes(uploadType) ||
+    !Number.isFinite(fileSize) || fileSize <= 0
+  ) {
+    return NextResponse.json({ error: "Invalid upload metadata" }, { status: 400 });
   }
 
   const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
@@ -128,34 +128,33 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, user, isAdmin } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: roleData } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .single();
-
-  if (roleData?.role !== "admin") {
+  if (!isAdmin) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
-  const { filePath } = await request.json();
+  const { filePath } = await request.json().catch(() => ({}));
 
-  if (!filePath) {
+  if (typeof filePath !== "string" || !/^(videos|thumbnails)\/[a-zA-Z0-9._-]+$/.test(filePath)) {
     return NextResponse.json({ error: "Missing filePath" }, { status: 400 });
+  }
+
+  const { data: pending } = await supabase
+    .from("pending_uploads")
+    .select("user_id")
+    .eq("file_path", filePath)
+    .maybeSingle();
+  if (pending && pending.user_id !== user.id) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { error: storageError } = await supabase.storage

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { syncDiscordRolesForUser } from "@/lib/utils/discordSync";
+import { consumeAppRateLimit, getAppRequestContext } from "@/lib/server/appAccess";
+import { getVerifiedDiscordUserId } from "@/lib/auth/discordIdentity";
 
 export async function POST() {
-  const supabase = await createClient();
+  const { supabase, admin, user } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json(
@@ -12,19 +13,18 @@ export async function POST() {
     );
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const discordIdentity = user.identities?.find(
-    (i) => i.provider === "discord"
-  );
-  const discordUserId =
-    discordIdentity?.id || user.user_metadata?.provider_id;
+  if (!admin || !(await consumeAppRateLimit(admin, user.id, "discord_role_sync", 5, 3600))) {
+    return NextResponse.json(
+      { error: "Discord roles were recently refreshed. Please try again later." },
+      { status: 429, headers: { "Retry-After": "3600" } }
+    );
+  }
+
+  const discordUserId = getVerifiedDiscordUserId(user);
 
   if (!discordUserId) {
     return NextResponse.json(

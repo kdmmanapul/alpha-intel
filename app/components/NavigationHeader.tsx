@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { useState, useEffect, useRef, Suspense } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -13,8 +13,25 @@ interface NavigationHeaderProps {
   onMobileMenuToggle?: () => void;
 }
 
+/**
+ * Keeps the header search box in step with the home page's `?search=` param.
+ * Lives behind its own Suspense boundary so useSearchParams does not force
+ * every statically rendered page into client-side rendering.
+ */
+function HomeSearchParamSync({ onChange }: { onChange: (value: string) => void }) {
+  const pathname = usePathname();
+  const searchParam = useSearchParams().get('search') ?? '';
+
+  useEffect(() => {
+    if (pathname === '/') onChange(searchParam);
+  }, [pathname, searchParam, onChange]);
+
+  return null;
+}
+
 export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, loading, signOut } = useAuthContext();
   const { openModal, closeModal } = useModal();
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -37,7 +54,6 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
 
   // Pages where sidebar should not be shown (hide hamburger menu)
   const hideSidebarPages = [
-    '/contact',
     '/contact-us',
     '/services',
     '/service-policy',
@@ -48,14 +64,19 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
   const shouldHideSidebar = hideSidebarPages.includes(pathname);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Article search lives on the home page; send the query there via the URL.
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle search logic here
-    console.log('Searching for:', searchQuery);
+    const query = searchQuery.trim();
+    router.push(query ? `/?search=${encodeURIComponent(query)}` : '/');
   };
 
   return (
     <>
+      <Suspense fallback={null}>
+        <HomeSearchParamSync onChange={setSearchQuery} />
+      </Suspense>
+
       {/* Desktop Navigation */}
       <header
         className="hidden lg:block w-full relative z-50"
@@ -124,7 +145,9 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search for something…"
+                    placeholder="Search articles…"
+                    aria-label="Search articles"
+                    enterKeyHint="search"
                     className="flex-1 bg-transparent outline-none text-white placeholder-[#9CA3AF]"
                     style={{
                       fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif',
@@ -235,7 +258,7 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                         </div>
                         <button
                           onClick={() => {
-                            signOut();
+                            void signOut().then(() => window.location.replace("/"));
                             setShowUserMenu(false);
                           }}
                           className="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-white/5 transition-colors"
@@ -371,7 +394,7 @@ export default function NavigationHeader({ onMobileMenuToggle }: NavigationHeade
                     </div>
                     <button
                       onClick={() => {
-                        signOut();
+                        void signOut().then(() => window.location.replace("/"));
                         setShowUserMenu(false);
                       }}
                       className="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-white/5 transition-colors"

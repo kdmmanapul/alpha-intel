@@ -1,5 +1,24 @@
 export type TradeType = 'Long' | 'Short';
 
+export interface TradeDatabaseRow {
+  id: string;
+  user_id: string;
+  reason_for_entry: string;
+  token: string;
+  time_of_trade: string;
+  amount_cost_margin: number | null;
+  type_of_trade: TradeType;
+  entry_price: number | null;
+  exit_price: number | null;
+  leverage: number;
+  caller: string;
+  percentage: number | null;
+  position_notional: number | null;
+  total_pnl: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Trade {
   id: string;
   reasonForEntry: string;
@@ -9,6 +28,8 @@ export interface Trade {
   typeOfTrade: TradeType;
   entryPrice: number | null;
   exitPrice: number | null;
+  /** True when the trade has been saved without an exit price yet. */
+  isOpen: boolean;
   leverage: number;
   caller: string;
   percentage: number | null;
@@ -33,7 +54,7 @@ export interface TradeFormData {
   amountCostMargin: number;
   typeOfTrade: TradeType;
   entryPrice: number;
-  exitPrice: number;
+  exitPrice?: number | null;
   leverage: number;
   caller: string;
 }
@@ -57,6 +78,7 @@ export interface TradeMetadata {
 export interface TradeStats {
   totalPNL: number;
   totalTrades: number;
+  openTrades?: number;
   winningTrades: number;
   losingTrades: number;
   winRate: number;
@@ -87,3 +109,6 @@ export const COMMON_TOKENS = [
 ] as const;
 
 export const LEVERAGE_MIN = 1;
+// Free-form leverage input. The DB only requires leverage >= 1; this generous
+// ceiling just guards against typos and position-notional overflow (DECIMAL(20,8)).
+export const LEVERAGE_MAX = 10000;

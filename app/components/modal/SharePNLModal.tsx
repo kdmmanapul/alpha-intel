@@ -2,16 +2,27 @@
 
 import { useState, useRef, useCallback } from "react";
 import { toPng } from "html-to-image";
-import SharePNLCard from "../trades/SharePNLCard";
+import SharePNLCard, {
+  PNL_CARD_THEMES,
+  type PnlCardTheme,
+} from "../trades/SharePNLCard";
 import type { Trade } from "@/lib/types/trade";
+import {
+  canUseNativeFileShare,
+  dataUrlToBase64,
+  shareFileNatively,
+} from "@/lib/native/shareFile";
 
 interface SharePNLModalProps {
   trade: Trade;
   onClose: () => void;
 }
 
+const THEME_ORDER: PnlCardTheme[] = ["alphaIntel", "mexc"];
+
 export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
   const [hideAmount, setHideAmount] = useState(false);
+  const [theme, setTheme] = useState<PnlCardTheme>("alphaIntel");
   const [isGenerating, setIsGenerating] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -23,7 +34,7 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
       const dataUrl = await toPng(cardRef.current, {
         quality: 1,
         pixelRatio: 2,
-        backgroundColor: "#141614",
+        backgroundColor: PNL_CARD_THEMES[theme].baseColor,
       });
       return dataUrl;
     } catch (error) {
@@ -32,17 +43,45 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
     } finally {
       setIsGenerating(false);
     }
-  }, []);
+  }, [theme]);
+
+  // Inside the native app browser downloads and the Web Share API are not
+  // available, so the PNG is written to the app cache and handed to the OS
+  // share sheet (which also offers "Save Image" / "Save to Files").
+  const shareImageNatively = useCallback(
+    async (dataUrl: string, filename: string, message?: { title: string; text: string }) => {
+      try {
+        await shareFileNatively({
+          filename,
+          data: dataUrlToBase64(dataUrl),
+          base64: true,
+          title: message?.title,
+          text: message?.text,
+          dialogTitle: message?.title ?? "Save PNL card",
+        });
+      } catch (error) {
+        console.error("Failed to share image:", error);
+        alert("Unable to share the image. Please try again.");
+      }
+    },
+    [],
+  );
 
   const handleDownload = useCallback(async () => {
     const dataUrl = await generateImage();
     if (!dataUrl) return;
 
+    const filename = `${trade.token}_${trade.typeOfTrade}_${PNL_CARD_THEMES[theme].label}_PNL.png`;
+    if (canUseNativeFileShare()) {
+      await shareImageNatively(dataUrl, filename);
+      return;
+    }
+
     const link = document.createElement("a");
-    link.download = `${trade.token}_${trade.typeOfTrade}_PNL.png`;
+    link.download = filename;
     link.href = dataUrl;
     link.click();
-  }, [generateImage, trade.token, trade.typeOfTrade]);
+  }, [generateImage, shareImageNatively, trade.token, trade.typeOfTrade, theme]);
 
   const handleCopyToClipboard = useCallback(async () => {
     const dataUrl = await generateImage();
@@ -65,6 +104,14 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
     const dataUrl = await generateImage();
     if (!dataUrl) return;
 
+    if (canUseNativeFileShare()) {
+      await shareImageNatively(dataUrl, `${trade.token}_PNL.png`, {
+        title: `${trade.token} Trade PNL`,
+        text: `Check out my ${trade.token} ${trade.typeOfTrade} trade!`,
+      });
+      return;
+    }
+
     try {
       const response = await fetch(dataUrl);
       const blob = await response.blob();
@@ -84,7 +131,7 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
         console.error("Failed to share:", error);
       }
     }
-  }, [generateImage, trade.token, trade.typeOfTrade, handleCopyToClipboard]);
+  }, [generateImage, shareImageNatively, trade.token, trade.typeOfTrade, handleCopyToClipboard]);
 
   return (
     <div className="flex flex-col items-center">
@@ -98,9 +145,46 @@ export default function SharePNLModal({ trade, onClose }: SharePNLModalProps) {
         </p>
       </div>
 
+      {/* Theme / partner logo picker */}
+      <div className="w-full max-w-[400px] mb-4">
+        <p className="text-xs text-gray-400 font-space-grotesk mb-2">Card style</p>
+        <div
+          className="flex rounded-lg p-1 gap-1"
+          style={{
+            background: "rgba(255, 255, 255, 0.05)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+          }}
+        >
+          {THEME_ORDER.map((key) => {
+            const active = theme === key;
+            const config = PNL_CARD_THEMES[key];
+            return (
+              <button
+                key={key}
+                onClick={() => setTheme(key)}
+                className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium font-space-grotesk transition-colors"
+                style={{
+                  background: active ? `rgba(${config.accentRgb}, 0.15)` : "transparent",
+                  color: active ? config.accent : "#9CA3AF",
+                  border: active
+                    ? `1px solid rgba(${config.accentRgb}, 0.4)`
+                    : "1px solid transparent",
+                }}
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ background: config.accent }}
+                />
+                {config.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Card Preview */}
       <div className="mb-6 rounded-xl overflow-hidden shadow-2xl">
-        <SharePNLCard ref={cardRef} trade={trade} hideAmount={hideAmount} />
+        <SharePNLCard ref={cardRef} trade={trade} hideAmount={hideAmount} theme={theme} />
       </div>
 
       {/* Options */}

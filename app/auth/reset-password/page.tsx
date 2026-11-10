@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,6 +9,8 @@ import Input from "@/app/components/form/Input";
 import PrimaryButton from "@/app/components/button/PrimaryButton";
 import { resetPasswordSchema, type ResetPasswordFormData } from "@/lib/validations/auth";
 import { createClient } from "@/lib/supabase/client";
+import { useModal } from "@/app/components/modal/ModalProvider";
+import ForgotPasswordModalContent from "@/app/components/modal/ForgotPasswordModal";
 
 type PageState = "loading" | "ready" | "success" | "error";
 
@@ -36,7 +38,7 @@ export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const { openModal, closeModal } = useModal();
   const supabase = createClient();
 
   const {
@@ -55,7 +57,18 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      const searchParams = new URLSearchParams(window.location.search);
       const code = searchParams.get("code");
+      const recoverySession = searchParams.get("recovery_session") === "true";
+
+      if (recoverySession) {
+        const { data: existingUser } = await supabase.auth.getUser();
+        if (existingUser.user) {
+          window.history.replaceState({}, "", "/auth/reset-password");
+          setPageState("ready");
+          return;
+        }
+      }
 
       if (!code) {
         setErrorMessage("This link appears to be incomplete. Please use the full link from your email or request a new one.");
@@ -72,6 +85,7 @@ export default function ResetPasswordPage() {
           return;
         }
 
+        window.history.replaceState({}, "", "/auth/reset-password");
         setPageState("ready");
       } catch {
         setErrorMessage("Something went wrong. Please request a new password reset link and try again.");
@@ -80,7 +94,7 @@ export default function ResetPasswordPage() {
     };
 
     exchangeCodeForSession();
-  }, [searchParams, supabase]);
+  }, [supabase]);
 
   const onSubmit = async (data: ResetPasswordFormData) => {
     if (!supabase) {
@@ -104,6 +118,11 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) {
+        setErrorMessage("Your password changed, but we could not close the recovery session. Please close and reopen Alpha Intel before logging in.");
+        return;
+      }
       setPageState("success");
     } catch {
       setErrorMessage("Something went wrong. Please try again.");
@@ -114,7 +133,7 @@ export default function ResetPasswordPage() {
     router.push("/");
   };
 
-  const PasswordToggleButton = ({ show, onToggle }: { show: boolean; onToggle: () => void }) => (
+  const renderPasswordToggleButton = (show: boolean, onToggle: () => void) => (
     <button
       type="button"
       onClick={onToggle}
@@ -186,6 +205,16 @@ export default function ResetPasswordPage() {
             <PrimaryButton type="button" onClick={handleGoToLogin}>
               Go to Home
             </PrimaryButton>
+            <button
+              type="button"
+              onClick={() => openModal({
+                component: <ForgotPasswordModalContent onClose={closeModal} />,
+                maxWidth: "440px",
+              })}
+              className="mt-4 text-sm font-medium text-[#A2FE00] hover:text-white"
+            >
+              Request a new reset link
+            </button>
           </div>
         )}
 
@@ -232,10 +261,7 @@ export default function ResetPasswordPage() {
                 error={errors.password}
                 className="mb-4"
                 rightElement={
-                  <PasswordToggleButton
-                    show={showPassword}
-                    onToggle={() => setShowPassword(!showPassword)}
-                  />
+                  renderPasswordToggleButton(showPassword, () => setShowPassword(!showPassword))
                 }
               />
 
@@ -247,10 +273,7 @@ export default function ResetPasswordPage() {
                 error={errors.confirmPassword}
                 className="mb-6"
                 rightElement={
-                  <PasswordToggleButton
-                    show={showConfirmPassword}
-                    onToggle={() => setShowConfirmPassword(!showConfirmPassword)}
-                  />
+                  renderPasswordToggleButton(showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))
                 }
               />
 

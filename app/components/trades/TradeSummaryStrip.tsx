@@ -37,6 +37,16 @@ export default function TradeSummaryStrip({ stats }: TradeSummaryStripProps) {
           </p>
         </div>
 
+        {/* Open Trades */}
+        {(stats.openTrades ?? 0) > 0 && (
+          <div className="min-w-[80px]">
+            <p className="text-xs text-gray-400 font-space-grotesk mb-1">Open</p>
+            <p className="text-lg font-semibold text-amber-400 font-space-grotesk">
+              {stats.openTrades}
+            </p>
+          </div>
+        )}
+
         {/* Win Rate */}
         <div className="min-w-[80px]">
           <p className="text-xs text-gray-400 font-space-grotesk mb-1">Win Rate</p>

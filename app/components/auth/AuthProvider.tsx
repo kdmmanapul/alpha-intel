@@ -6,6 +6,7 @@ import {
   ReactNode,
   useState,
   useEffect,
+  useCallback,
 } from "react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { User, Session } from "@supabase/supabase-js";
@@ -22,7 +23,7 @@ interface AuthContextType {
   loading: boolean;
   roleLoading: boolean;
   signOut: () => Promise<void>;
-  refreshSession: () => Promise<void>;
+  refreshSession: () => Promise<User | null>;
   role: string | null;
   discordRoles: string[];
   isAdmin: boolean;
@@ -35,39 +36,48 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const refreshAuthSession = auth.refreshSession;
   const [role, setRole] = useState<string | null>(null);
   const [discordRoles, setDiscordRoles] = useState<string[]>([]);
   const [roleLoading, setRoleLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchRole = async () => {
-      if (auth.user) {
-        setRoleLoading(true);
-        try {
-          const response = await fetch("/api/auth/role");
-          const data = await response.json();
-          setRole(data.role);
-          setDiscordRoles(data.discordRoles || []);
-        } catch {
-          setRole(null);
-          setDiscordRoles([]);
-        } finally {
-          setRoleLoading(false);
-        }
-      } else {
+  const fetchRole = useCallback(async (currentUser: User | null) => {
+    if (currentUser) {
+      setRoleLoading(true);
+      try {
+        const response = await fetch("/api/auth/role", { cache: "no-store" });
+        if (!response.ok) throw new Error("Unable to load account role");
+        const data = await response.json();
+        setRole(data.role);
+        setDiscordRoles(data.discordRoles || []);
+      } catch {
         setRole(null);
         setDiscordRoles([]);
+      } finally {
         setRoleLoading(false);
       }
-    };
-
-    if (!auth.loading) {
-      fetchRole();
+    } else {
+      setRole(null);
+      setDiscordRoles([]);
+      setRoleLoading(false);
     }
-  }, [auth.user, auth.loading]);
+  }, []);
+
+  useEffect(() => {
+    if (!auth.loading) {
+      void fetchRole(auth.user);
+    }
+  }, [auth.user, auth.loading, fetchRole]);
+
+  const refreshSession = useCallback(async () => {
+    const refreshedUser = await refreshAuthSession();
+    await fetchRole(refreshedUser);
+    return refreshedUser;
+  }, [refreshAuthSession, fetchRole]);
 
   const value = {
     ...auth,
+    refreshSession,
     role,
     discordRoles,
     roleLoading,

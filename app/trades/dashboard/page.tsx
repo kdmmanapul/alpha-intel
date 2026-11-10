@@ -4,6 +4,7 @@ import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useDashboardStats } from "@/lib/hooks/useDashboardStats";
 import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
 import { createClient } from "@/lib/supabase/client";
+import { launchOAuth } from "@/lib/auth/oauth";
 
 const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
 
@@ -32,13 +33,7 @@ export default function DashboardPage() {
   const handleConnectDiscord = async () => {
     if (!supabase) return;
 
-    await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/trades/dashboard`,
-        scopes: "identify email guilds.members.read",
-      },
-    });
+    await launchOAuth({ supabase, provider: "discord", next: "/trades/dashboard" });
   };
 
   if (authLoading) {

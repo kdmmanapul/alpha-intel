@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LEVERAGE_MIN } from '@/lib/types/trade';
+import { LEVERAGE_MIN, LEVERAGE_MAX } from '@/lib/types/trade';
 
 export const tradeSchema = z.object({
   reasonForEntry: z
@@ -20,19 +20,25 @@ export const tradeSchema = z.object({
   entryPrice: z
     .number({ message: 'Entry price is required' })
     .positive('Entry price must be positive'),
+  // Optional: a trade without an exit price is logged as an open position.
+  // Empty inputs are normalized to null by the form's setValueAs.
   exitPrice: z
-    .number({ message: 'Exit price is required' })
-    .positive('Exit price must be positive'),
+    .number({ message: 'Exit price must be a number' })
+    .positive('Exit price must be positive')
+    .nullable()
+    .optional(),
   leverage: z
     .number({ message: 'Leverage is required' })
     .int('Leverage must be a whole number')
-    .min(LEVERAGE_MIN, `Leverage must be at least ${LEVERAGE_MIN}`),
+    .min(LEVERAGE_MIN, `Leverage must be at least ${LEVERAGE_MIN}`)
+    .max(LEVERAGE_MAX, `Leverage must not exceed ${LEVERAGE_MAX}`),
   caller: z
     .string()
     .max(100, 'Caller must be less than 100 characters'),
 });
 
 export type TradeFormInput = z.infer<typeof tradeSchema>;
+export const tradeUpdateSchema = tradeSchema.partial();
 
 export const tradeFilterSchema = z.object({
   dateFrom: z.string().optional(),

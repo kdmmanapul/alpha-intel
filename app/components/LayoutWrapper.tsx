@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import AnnouncementHeader from "./AnnouncementHeader";
 import NavigationHeader from "./NavigationHeader";
@@ -10,6 +10,8 @@ import Footer from "./Footer";
 import { useModal } from "./modal/ModalProvider";
 import { useAuthContext } from "./auth/AuthProvider";
 import CompleteProfileModalContent from "./modal/CompleteProfileModal";
+import { useNativeRuntime } from "./native/NativeRuntimeProvider";
+import { NativeAppHeader, NativeBottomNav } from "./native/NativeAppShell";
 
 function DiscordLoginBanner({ username, onClose }: { username: string; onClose: () => void }) {
   useEffect(() => {
@@ -132,6 +134,27 @@ function AuthErrorBanner({ message, onClose }: { message: string; onClose: () =>
   );
 }
 
+function EmailConfirmedBanner({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onClose, 6000);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      className="fixed left-1/2 top-20 z-[100] flex max-w-[90vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-md border border-[#A2FE00]/30 bg-[#132012]/95 px-4 py-3 text-center text-sm text-white shadow-xl backdrop-blur"
+      role="status"
+    >
+      <span className="font-medium text-[#A2FE00]">Email verified.</span>
+      <span>Your Alpha Intel account is ready.</span>
+      <button onClick={onClose} className="ml-1 text-xs text-[#9CA3AF] hover:text-white" aria-label="Close confirmation message">Close</button>
+    </motion.div>
+  );
+}
+
 function getAuthErrorMessage(errorCode: string): string {
   switch (errorCode) {
     case "identity_already_exists":
@@ -142,6 +165,14 @@ function getAuthErrorMessage(errorCode: string): string {
       return "Invalid authentication request. Please try again.";
     case "server_error":
       return "A server error occurred. Please try again later.";
+    case "otp_expired":
+      return "This verification link has expired. Log in and request a new confirmation email.";
+    case "email_not_confirmed":
+      return "Please verify your email before logging in.";
+    case "invalid_verification_link":
+      return "This verification link is incomplete or invalid. Request a new email and try again.";
+    case "already_signed_in":
+      return "That link belongs to a different account. Sign out first if you want to use it.";
     default:
       return "An authentication error occurred. Please try again.";
   }
@@ -157,44 +188,6 @@ function AmbientBackground() {
           backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
           opacity: 0.015,
           mixBlendMode: 'overlay',
-        }}
-      />
-
-      {/* Ambient gradient orbs */}
-      <div
-        className="absolute"
-        style={{
-          top: '10%',
-          right: '15%',
-          width: '400px',
-          height: '400px',
-          background: 'radial-gradient(circle, rgba(162, 254, 0, 0.08) 0%, transparent 70%)',
-          filter: 'blur(80px)',
-          opacity: 0.6,
-        }}
-      />
-      <div
-        className="absolute"
-        style={{
-          bottom: '20%',
-          left: '10%',
-          width: '350px',
-          height: '350px',
-          background: 'radial-gradient(circle, rgba(0, 139, 1, 0.1) 0%, transparent 70%)',
-          filter: 'blur(100px)',
-          opacity: 0.5,
-        }}
-      />
-      <div
-        className="absolute"
-        style={{
-          top: '50%',
-          right: '5%',
-          width: '300px',
-          height: '300px',
-          background: 'radial-gradient(circle, rgba(155, 244, 1, 0.06) 0%, transparent 70%)',
-          filter: 'blur(90px)',
-          opacity: 0.4,
         }}
       />
 
@@ -218,15 +211,17 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showDiscordBanner, setShowDiscordBanner] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showEmailConfirmed, setShowEmailConfirmed] = useState(false);
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const router = useRouter();
   const { openModal, closeModal } = useModal();
   const { user, loading: authLoading } = useAuthContext();
+  const { isNative } = useNativeRuntime();
 
   // Handle OAuth errors and redirect to intended destination
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const searchParams = new URLSearchParams(window.location.search);
 
     // Check for error in query params first
     let errorCode = searchParams.get('error_code');
@@ -262,8 +257,8 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       }
 
       // No redirect destination - show error banner and clean up URL
-      if (errorCode) {
-        setAuthError(getAuthErrorMessage(errorCode));
+      if (errorCode || hasQueryError) {
+        setAuthError(getAuthErrorMessage(errorCode || "auth_callback_error"));
 
         // Clean up URL (remove query params and hash)
         const cleanUrl = pathname;
@@ -271,10 +266,20 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         sessionStorage.removeItem("oauth_redirect");
       }
     }
-  }, [searchParams, pathname, router]);
+  }, [pathname, router]);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.get("email_confirmed") !== "true") return;
+    setShowEmailConfirmed(true);
+    searchParams.delete("email_confirmed");
+    const query = searchParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  }, [pathname, router]);
 
   // Handle Discord login banner
   useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
     const isDiscordLogin = searchParams.get('discord_login') === 'true';
 
     if (isDiscordLogin && user && !authLoading) {
@@ -285,16 +290,19 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       const newUrl = newParams.toString() ? `${pathname}?${newParams.toString()}` : pathname;
       router.replace(newUrl);
     }
-  }, [searchParams, user, authLoading, pathname, router]);
+  }, [user, authLoading, pathname, router]);
 
   useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
     const shouldCompleteProfile = searchParams.get('complete_profile') === 'true';
 
     if (shouldCompleteProfile && user && !authLoading) {
-      const discordName = user.user_metadata?.full_name || "";
       const discordIdentity = user.identities?.find(
         (identity) => identity.provider === "discord"
       );
+      // Prefill only from a real Discord identity. For a Sign in with Apple
+      // account full_name is the member's Apple name, not a Discord username.
+      const discordName = discordIdentity ? user.user_metadata?.full_name || "" : "";
       const discordUserId = discordIdentity?.id || "";
 
       openModal({
@@ -312,11 +320,10 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         maxWidth: "540px",
       });
     }
-  }, [searchParams, user, authLoading, openModal, closeModal, pathname, router]);
+  }, [user, authLoading, openModal, closeModal, pathname, router]);
 
   // Pages where sidebar should not be shown
   const hideSidebarPages = [
-    '/contact',
     '/service-policy',
     '/meet-the-team',
     '/service-offer',
@@ -340,6 +347,10 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
       {/* Auth error banner */}
       <AnimatePresence>
+        {showEmailConfirmed && <EmailConfirmedBanner onClose={() => setShowEmailConfirmed(false)} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {authError && (
           <AuthErrorBanner
             message={authError}
@@ -353,35 +364,40 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
       {/* Content wrapper with higher z-index */}
       <div className="relative" style={{ zIndex: 1 }}>
-        <AnnouncementHeader />
-        <NavigationHeader onMobileMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
-        <div className="flex min-h-screen relative">
+        {!isNative && <AnnouncementHeader />}
+        {isNative ? (
+          <NativeAppHeader />
+        ) : (
+          <NavigationHeader onMobileMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
+        )}
+        <div className={`flex min-h-screen relative ${isNative ? "native-app-content" : ""}`}>
           {/* Desktop Sidebar - Hidden on mobile and specific pages */}
-          {!shouldHideSidebar && (
-            <div className="hidden lg:block">
+          {!isNative && !shouldHideSidebar && (
+            <div className="sticky top-0 hidden h-[calc(100dvh-71px)] min-h-0 self-start lg:block">
               <LeftSideNav />
             </div>
           )}
 
           {/* Mobile Sidebar Overlay - Only show if sidebar should be visible */}
-          {!shouldHideSidebar && isMobileMenuOpen && (
+          {!isNative && !shouldHideSidebar && isMobileMenuOpen && (
             <>
               <div
                 className="fixed inset-0 bg-black/50 z-40 lg:hidden"
                 onClick={() => setIsMobileMenuOpen(false)}
                 style={{ backdropFilter: 'blur(4px)' }}
               />
-              <div className="fixed left-0 top-0 bottom-0 z-50 lg:hidden transform transition-transform">
+              <div className="fixed inset-y-0 left-0 z-50 h-dvh min-h-0 transform transition-transform lg:hidden">
                 <LeftSideNav onClose={() => setIsMobileMenuOpen(false)} />
               </div>
             </>
           )}
 
-          <main className="flex-1 w-full lg:w-auto min-w-0 overflow-x-hidden">
+          <main className={`flex-1 w-full lg:w-auto min-w-0 overflow-x-hidden ${isNative ? "native-app-main" : ""}`}>
             {children}
           </main>
         </div>
-        <Footer />
+        {!isNative && <Footer />}
+        {isNative && <NativeBottomNav />}
       </div>
     </div>
   );

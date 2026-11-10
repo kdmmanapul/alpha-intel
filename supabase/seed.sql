@@ -146,3 +146,58 @@ The community is closely watching the rollout, as successful implementation coul
     NOW() - INTERVAL '10 days',
     NOW() - INTERVAL '10 days'
   );
+
+-- =============================================================================
+-- Quest + Giveaway fixtures (development / staging QA only)
+-- Idempotent: fixed UUIDs with ON CONFLICT DO NOTHING; relative dates keep the
+-- giveaway phases (upcoming / active / ended) evergreen. The seed admin is a
+-- synthetic auth user — never a real member account.
+-- =============================================================================
+
+INSERT INTO auth.users (id, aud, role, email, email_confirmed_at, created_at, updated_at)
+VALUES ('f0f0f0f0-0000-4000-8000-0000000000ad', 'authenticated', 'authenticated',
+        'seed-admin@alpha-intel.local', now(), now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+-- Daily Quests: one Instant, one Reviewed, plus a Bonus (one-shot) quest.
+-- Raids. Proof mode follows what a member can actually produce on a phone:
+--   * a repost is a post, so it has a copyable link  -> auto_check on the link
+--   * a comment has no shareable permalink in the Instagram or Facebook mobile
+--     apps, so it cannot be link-verified at all     -> honour, pending the Meta
+--     webhook, which is the only thing that can confirm a comment. See ADR 0003.
+INSERT INTO public.daily_quests (id, title, description, instructions, action_url, points, quest_type, eligibility, proof_mode, proof_type, proof_label, auto_check_config, category, icon, status, starts_at, ends_at, sort_order)
+VALUES
+  ('a1a1a1a1-0001-4000-8000-000000000001', 'Like today''s Instagram post', 'Tap like on our latest post.', 'Open the post, hit like, then come back and claim.', 'https://www.instagram.com/', 5, 'daily', 'verified_discord', 'instant', NULL, NULL, '{}'::jsonb, 'Instagram', '❤️', 'published', NULL, NULL, 0),
+  ('a1a1a1a1-0002-4000-8000-000000000002', 'Comment on today''s Instagram post', 'Leave a real comment on our latest post.', 'Instagram has no link to a comment, so this one runs on trust — we spot-check.', 'https://www.instagram.com/', 15, 'daily', 'verified_discord', 'instant', NULL, NULL, '{}'::jsonb, 'Instagram', '💬', 'published', NULL, NULL, 1),
+  ('a1a1a1a1-0003-4000-8000-000000000003', 'Comment on our Facebook post', 'Add a comment to today''s Facebook post.', 'Same as Instagram — no comment link on mobile, so we spot-check.', 'https://www.facebook.com/', 15, 'daily', 'verified_discord', 'instant', NULL, NULL, '{}'::jsonb, 'Facebook', '💬', 'published', NULL, NULL, 2),
+  ('a1a1a1a1-0004-4000-8000-000000000004', 'Repost our X post', 'Repost today''s update on X.', 'Repost, open your repost, then Share → Copy link and paste it here.', 'https://x.com/', 25, 'daily', 'verified_discord', 'auto_check', 'url', 'Link to your repost', '{"hosts": ["x.com", "twitter.com"]}'::jsonb, 'X', '🔁', 'published', NULL, NULL, 3),
+  ('a1a1a1a1-0005-4000-8000-000000000005', 'Repost and tag us on Instagram', 'Share our post to your feed and tag @alphaintel in the caption.', 'A repost is a post, so it has a link: open yours, Share → Copy link, paste it here.', 'https://www.instagram.com/', 50, 'one_time', 'verified_discord', 'auto_check', 'url', 'Link to your repost', '{"hosts": ["instagram.com"]}'::jsonb, 'Instagram', '📣', 'published', now() - interval '7 days', now() + interval '30 days', 4)
+ON CONFLICT (id) DO NOTHING;
+
+-- A redeemable reward with limited stock.
+INSERT INTO public.quest_rewards (id, title, description, point_cost, stock_quantity, fulfillment_instructions, status, sort_order)
+VALUES ('b2b2b2b2-0001-4000-8000-000000000001', 'Alpha Intel cap', 'Community merch, shipped within the Philippines.', 150, 5, 'DM an admin with your size and address.', 'published', 0)
+ON CONFLICT (id) DO NOTHING;
+
+-- Giveaways: one per phase. Streak milestones ship in the migration itself.
+INSERT INTO public.giveaways (id, title, slug, description, rules, eligibility_copy, claim_instructions, status, starts_at, ends_at, created_by)
+VALUES
+  ('c3c3c3c3-0001-4000-8000-000000000001', 'Upcoming: Trading Journal Bundle', 'upcoming-trading-journal-bundle', 'A premium journal bundle for disciplined traders.', 'One entry per verified member.', 'Verified Discord members only.', 'DM an admin to arrange delivery.', 'published', now() + interval '3 days', now() + interval '10 days', 'f0f0f0f0-0000-4000-8000-0000000000ad'),
+  ('c3c3c3c3-0002-4000-8000-000000000002', 'Active: $50 Exchange Credit', 'active-50-exchange-credit', 'Fifty dollars of exchange credit for one winner.', 'Complete every task; proof is reviewed.', 'Verified Discord members only.', 'Credit is transferred to your linked exchange account.', 'published', now() - interval '3 days', now() + interval '4 days', 'f0f0f0f0-0000-4000-8000-0000000000ad'),
+  ('c3c3c3c3-0003-4000-8000-000000000003', 'Ended: Hardware Wallet', 'ended-hardware-wallet', 'A hardware wallet for one lucky member.', 'Winners drawn after close.', 'Verified Discord members only.', 'Ships after address confirmation.', 'published', now() - interval '14 days', now() - interval '2 days', 'f0f0f0f0-0000-4000-8000-0000000000ad')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.giveaway_prizes (id, giveaway_id, title, description, quantity, sort_order)
+VALUES
+  ('d4d4d4d4-0001-4000-8000-000000000001', 'c3c3c3c3-0001-4000-8000-000000000001', 'Journal bundle', 'Notebook, templates, and stickers.', 2, 0),
+  ('d4d4d4d4-0002-4000-8000-000000000002', 'c3c3c3c3-0002-4000-8000-000000000002', '$50 credit', 'Exchange credit voucher.', 1, 0),
+  ('d4d4d4d4-0003-4000-8000-000000000003', 'c3c3c3c3-0003-4000-8000-000000000003', 'Hardware wallet', 'Entry-level hardware wallet.', 1, 0)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.giveaway_tasks (id, giveaway_id, title, instructions, action_url, proof_label, requires_review, sort_order)
+VALUES
+  ('e5e5e5e5-0001-4000-8000-000000000001', 'c3c3c3c3-0001-4000-8000-000000000001', 'Follow the announcements channel', 'Confirm you follow #announcements.', NULL, NULL, false, 0),
+  ('e5e5e5e5-0002-4000-8000-000000000002', 'c3c3c3c3-0002-4000-8000-000000000002', 'Share the giveaway post', 'Repost and paste the public link.', 'https://www.facebook.com/', 'Public post URL', true, 0),
+  ('e5e5e5e5-0003-4000-8000-000000000003', 'c3c3c3c3-0002-4000-8000-000000000002', 'Confirm your exchange account', 'Tick to confirm you hold a linked account.', NULL, NULL, false, 1),
+  ('e5e5e5e5-0004-4000-8000-000000000004', 'c3c3c3c3-0003-4000-8000-000000000003', 'Join the Discord server', 'Confirm membership.', NULL, NULL, false, 0)
+ON CONFLICT (id) DO NOTHING;

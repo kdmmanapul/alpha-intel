@@ -5,7 +5,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Input from "../form/Input";
 import PrimaryButton from "../button/PrimaryButton";
 import { tradeSchema, type TradeFormInput } from "@/lib/validations/trade";
-import { COMMON_TOKENS, LEVERAGE_MIN, type Trade, type TradeType } from "@/lib/types/trade";
+import {
+  COMMON_TOKENS,
+  LEVERAGE_MIN,
+  LEVERAGE_MAX,
+  type Trade,
+  type TradeType,
+} from "@/lib/types/trade";
+import { useTradeTimezone } from "@/lib/hooks/useTradeTimezone";
+import {
+  TIMEZONE_OPTIONS,
+  fromDatetimeLocalValue,
+  toDatetimeLocalValue,
+} from "@/lib/utils/timezone";
 
 interface TradeFormProps {
   onSubmit: (data: TradeFormInput) => Promise<void>;
@@ -28,19 +40,24 @@ export default function TradeForm({
   initialData,
   isEditing = false,
 }: TradeFormProps) {
+  const { timezone, setTimezone } = useTradeTimezone();
+
   const {
     register,
     handleSubmit,
     control,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<TradeFormInput>({
     resolver: zodResolver(tradeSchema),
     defaultValues: {
       reasonForEntry: initialData?.reasonForEntry ?? "",
       token: initialData?.token ?? "",
-      timeOfTrade: initialData?.timeOfTrade
-        ? new Date(initialData.timeOfTrade).toISOString().slice(0, 16)
-        : new Date().toISOString().slice(0, 16),
+      timeOfTrade: toDatetimeLocalValue(
+        initialData?.timeOfTrade ? new Date(initialData.timeOfTrade) : new Date(),
+        timezone,
+      ),
       amountCostMargin: initialData?.amountCostMargin ?? undefined,
       typeOfTrade: initialData?.typeOfTrade ?? "Long",
       entryPrice: initialData?.entryPrice ?? undefined,
@@ -50,8 +67,21 @@ export default function TradeForm({
     },
   });
 
+  const handleTimezoneChange = (nextTimezone: string) => {
+    // Keep the same instant while re-rendering the wall time in the new zone
+    const current = getValues("timeOfTrade");
+    if (current) {
+      const iso = fromDatetimeLocalValue(current, timezone);
+      if (iso) setValue("timeOfTrade", toDatetimeLocalValue(iso, nextTimezone));
+    }
+    setTimezone(nextTimezone);
+  };
+
   const handleFormSubmit = async (data: TradeFormInput) => {
-    await onSubmit(data);
+    await onSubmit({
+      ...data,
+      timeOfTrade: fromDatetimeLocalValue(data.timeOfTrade, timezone) || data.timeOfTrade,
+    });
   };
 
   return (
@@ -118,6 +148,30 @@ export default function TradeForm({
         </div>
       </div>
 
+      {/* Timezone */}
+      <div className="space-y-1.5">
+        <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
+          Timezone
+        </label>
+        <select
+          value={timezone}
+          onChange={(e) => handleTimezoneChange(e.target.value)}
+          className="w-full px-4 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none"
+          style={{
+            background: "rgba(255, 255, 255, 0.11)",
+            backdropFilter: "blur(23px)",
+            WebkitBackdropFilter: "blur(23px)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+          }}
+        >
+          {TIMEZONE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value} className="bg-[#141614]">
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {/* Entry & Exit Price Row */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
@@ -135,13 +189,19 @@ export default function TradeForm({
 
         <div className="space-y-1.5">
           <label className="block text-xs font-medium text-gray-400 font-space-grotesk">
-            Exit Price
+            Exit Price <span className="text-gray-600">(blank = open)</span>
           </label>
           <Input
             type="number"
             step="any"
-            {...register("exitPrice", { valueAsNumber: true })}
-            placeholder="0.00"
+            {...register("exitPrice", {
+              setValueAs: (value) => {
+                if (value === "" || value === null || value === undefined) return null;
+                const parsed = Number(value);
+                return Number.isNaN(parsed) ? null : parsed;
+              },
+            })}
+            placeholder="Leave empty if still open"
             error={errors.exitPrice}
           />
         </div>
@@ -170,6 +230,7 @@ export default function TradeForm({
             type="number"
             step={1}
             min={LEVERAGE_MIN}
+            max={LEVERAGE_MAX}
             {...register("leverage", { valueAsNumber: true })}
             placeholder="e.g. 20"
             error={errors.leverage}

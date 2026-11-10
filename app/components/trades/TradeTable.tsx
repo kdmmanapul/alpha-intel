@@ -12,6 +12,7 @@ interface TradeTableProps {
   onEdit?: (trade: Trade) => void;
   onDelete?: (trade: Trade) => void;
   onShare?: (trade: Trade) => void;
+  onCloseTrade?: (trade: Trade) => void;
 }
 
 const columns: { key: SortField | string; label: string; sortable: boolean }[] = [
@@ -37,6 +38,7 @@ export default function TradeTable({
   onEdit,
   onDelete,
   onShare,
+  onCloseTrade,
 }: TradeTableProps) {
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-white/10">
@@ -96,6 +98,7 @@ export default function TradeTable({
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onShare={onShare}
+                onCloseTrade={onCloseTrade}
               />
             ))
           )}

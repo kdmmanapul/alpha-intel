@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getAppRequestContext } from "@/lib/server/appAccess";
+import type { TradeDatabaseRow } from "@/lib/types/trade";
 
 function getDateFilterFromPeriod(period: string): Date | null {
   const now = new Date();
@@ -17,43 +18,44 @@ function getDateFilterFromPeriod(period: string): Date | null {
 }
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
+  const { supabase, user, hasMemberAccess } = await getAppRequestContext();
 
   if (!supabase) {
     return NextResponse.json({ error: "Database not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
   const { searchParams } = new URL(request.url);
   const period = searchParams.get('period') || 'all';
   const dateFilter = getDateFilterFromPeriod(period);
 
-  let query = supabase
-    .from("trades")
-    .select("*")
-    .eq("user_id", user.id);
-
-  if (dateFilter) {
-    query = query.gte("time_of_trade", dateFilter.toISOString());
+  const trades: TradeDatabaseRow[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; offset < 20_000; offset += pageSize) {
+    let query = supabase
+      .from("trades")
+      .select("*")
+      .eq("user_id", user.id)
+      .range(offset, offset + pageSize - 1);
+    if (dateFilter) query = query.gte("time_of_trade", dateFilter.toISOString());
+    const { data, error } = await query;
+    if (error) return NextResponse.json({ error: "Unable to load trade statistics" }, { status: 500 });
+    trades.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+    if (offset + pageSize >= 20_000) {
+      return NextResponse.json({ error: "Statistics range is too large; choose a shorter period" }, { status: 413 });
+    }
   }
 
-  const { data: trades, error } = await query;
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  if (!trades || trades.length === 0) {
+  if (trades.length === 0) {
     return NextResponse.json({
       totalPNL: 0,
       totalTrades: 0,
+      openTrades: 0,
       winningTrades: 0,
       losingTrades: 0,
       winRate: 0,
@@ -86,8 +88,19 @@ export async function GET(request: NextRequest) {
   let totalLossPNL = 0;
   let largestWin = 0;
   let largestLoss = 0;
+  let openTrades = 0;
 
+  // Open trades (no exit price yet) are excluded from performance stats
+  const closedTrades: TradeDatabaseRow[] = [];
   for (const trade of trades) {
+    if (trade.total_pnl === null || trade.exit_price === null) {
+      openTrades++;
+    } else {
+      closedTrades.push(trade);
+    }
+  }
+
+  for (const trade of closedTrades) {
     const pnl = Number(trade.total_pnl);
     totalPNL += pnl;
 
@@ -120,20 +133,21 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const mapTrade = (t: typeof trades[0]) => t ? ({
+  const mapTrade = (t: TradeDatabaseRow | null) => t ? ({
     id: t.id,
     reasonForEntry: t.reason_for_entry,
     token: t.token,
     timeOfTrade: t.time_of_trade,
-    amountCostMargin: Number(t.amount_cost_margin),
+    amountCostMargin: t.amount_cost_margin === null ? null : Number(t.amount_cost_margin),
     typeOfTrade: t.type_of_trade,
-    entryPrice: Number(t.entry_price),
-    exitPrice: Number(t.exit_price),
+    entryPrice: t.entry_price === null ? null : Number(t.entry_price),
+    exitPrice: t.exit_price === null ? null : Number(t.exit_price),
+    isOpen: t.exit_price === null,
     leverage: t.leverage,
     caller: t.caller,
-    percentage: Number(t.percentage),
-    positionNotional: Number(t.position_notional),
-    totalPNL: Number(t.total_pnl),
+    percentage: t.percentage === null ? null : Number(t.percentage),
+    positionNotional: t.position_notional === null ? null : Number(t.position_notional),
+    totalPNL: t.total_pnl === null ? 0 : Number(t.total_pnl),
     createdAt: t.created_at,
     updatedAt: t.updated_at,
   }) : null;
@@ -145,16 +159,17 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     totalPNL: Math.round(totalPNL * 100) / 100,
     totalTrades: trades.length,
+    openTrades,
     winningTrades,
     losingTrades,
-    winRate: trades.length > 0
-      ? Math.round((winningTrades / trades.length) * 10000) / 100
+    winRate: closedTrades.length > 0
+      ? Math.round((winningTrades / closedTrades.length) * 10000) / 100
       : 0,
-    avgPercentageChange: trades.length > 0
-      ? Math.round((totalPercentage / trades.length) * 100) / 100
+    avgPercentageChange: closedTrades.length > 0
+      ? Math.round((totalPercentage / closedTrades.length) * 100) / 100
       : 0,
-    avgLeverage: trades.length > 0
-      ? Math.round((totalLeverage / trades.length) * 100) / 100
+    avgLeverage: closedTrades.length > 0
+      ? Math.round((totalLeverage / closedTrades.length) * 100) / 100
       : 0,
     grossProfit: Math.round(grossProfit * 100) / 100,
     grossLoss: Math.round(grossLoss * 100) / 100,

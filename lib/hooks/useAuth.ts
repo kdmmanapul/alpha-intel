@@ -17,12 +17,21 @@ export function useAuth() {
     }
 
     const getInitialSession = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+      try {
+        const result = await Promise.race([
+          supabase.auth.getSession(),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 5000)),
+        ]);
+        if (result) {
+          setSession(result.data.session);
+          setUser(result.data.session?.user ?? null);
+        }
+      } catch {
+        setSession(null);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     };
 
     getInitialSession();
@@ -42,15 +51,21 @@ export function useAuth() {
 
   const signOut = useCallback(async () => {
     if (supabase) {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      setSession(null);
+      setUser(null);
     }
   }, [supabase]);
 
   const refreshSession = useCallback(async () => {
-    if (supabase) {
-      const { data: { user: refreshedUser } } = await supabase.auth.getUser();
-      setUser(refreshedUser);
-    }
+    if (!supabase) return null;
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    setSession(data.session);
+    setUser(data.session?.user ?? null);
+    setLoading(false);
+    return data.session?.user ?? null;
   }, [supabase]);
 
   return {

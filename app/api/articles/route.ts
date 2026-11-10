@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Article, ArticleFormData } from "@/lib/types/article";
+import { parseBoundedInteger, sanitizeFilterTerm } from "@/lib/server/appAccess";
+import { articleSchema } from "@/lib/validations/article";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -11,8 +13,8 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");
-  const category = searchParams.get("category");
-  const limit = searchParams.get("limit");
+  const category = sanitizeFilterTerm(searchParams.get("category"));
+  const limit = parseBoundedInteger(searchParams.get("limit"), 100, 1, 100);
   const featured = searchParams.get("featured");
   const trending = searchParams.get("trending");
 
@@ -38,9 +40,7 @@ export async function GET(request: NextRequest) {
 
   query = query.order("created_at", { ascending: false });
 
-  if (limit) {
-    query = query.limit(parseInt(limit, 10));
-  }
+  query = query.limit(limit);
 
   const { data, error } = await query;
 
@@ -72,11 +72,18 @@ export async function POST(request: NextRequest) {
     .eq("user_id", user.id)
     .single();
 
-  if (roleData?.role !== "admin") {
+  if (!["admin", "super_admin"].includes(roleData?.role ?? "")) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
   }
 
-  const body: ArticleFormData = await request.json();
+  const parsed = articleSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message },
+      { status: 400 },
+    );
+  }
+  const body: ArticleFormData = parsed.data;
 
   const { data, error } = await supabase
     .from("articles")
