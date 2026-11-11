@@ -2,7 +2,7 @@ import nextEnv from "@next/env";
 
 nextEnv.loadEnvConfig(process.cwd());
 
-const expectedOrigin = "https://alpha-intel-1.onrender.com";
+const expectedOrigin = "https://alphaintelmedia.com";
 const requiredOrigins = [
   "NEXT_PUBLIC_SITE_URL",
   "NEXT_PUBLIC_NATIVE_CALLBACK_ORIGIN",
@@ -38,8 +38,8 @@ for (const name of optionalOrigins) {
 }
 
 const appLinkHost = process.env.NATIVE_APP_LINK_HOST;
-if (appLinkHost && appLinkHost !== "alpha-intel-1.onrender.com") {
-  failures.push("NATIVE_APP_LINK_HOST must be alpha-intel-1.onrender.com");
+if (appLinkHost && appLinkHost !== "alphaintelmedia.com") {
+  failures.push("NATIVE_APP_LINK_HOST must be alphaintelmedia.com");
 }
 
 if (failures.length) {

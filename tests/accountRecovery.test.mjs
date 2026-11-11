@@ -46,7 +46,7 @@ test("production authentication origins are validated before builds", () => {
   const packageJson = JSON.parse(read("package.json"));
   const validator = read("scripts/validate-auth-config.mjs");
   assert.equal(packageJson.scripts.prebuild, "node scripts/validate-auth-config.mjs");
-  assert.match(validator, /https:\/\/alpha-intel-1\.onrender\.com/);
+  assert.match(validator, /https:\/\/alphaintelmedia\.com/);
   assert.match(validator, /NEXT_PUBLIC_NATIVE_CALLBACK_ORIGIN/);
   assert.match(validator, /NATIVE_APP_LINK_HOST/);
 });

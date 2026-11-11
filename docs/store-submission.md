@@ -39,7 +39,7 @@ What still has to happen outside the codebase to ship Alpha Intel (`com.kodastra
 
 ### 2.3 App Store Connect
 - **App record:** bundle ID `com.kodastra.alphaintel`, version `1.0.1` (matches `MARKETING_VERSION`).
-- **URLs:** Privacy Policy `https://alpha-intel-1.onrender.com/privacy-policy`, Support `https://alpha-intel-1.onrender.com/contact-us`.
+- **URLs:** Privacy Policy `https://alphaintelmedia.com/privacy-policy`, Support `https://alphaintelmedia.com/contact-us`.
 - **Age rating:** answer honestly. Crypto trading content plus giveaways and contests; expect **17+** (the Terms already require 18+).
 - **Export compliance:** handled; `ITSAppUsesNonExemptEncryption = false` is in `Info.plist`.
 - **App Privacy labels** (must match `ios/App/App/PrivacyInfo.xcprivacy` and `/privacy-policy`). No tracking.
@@ -63,8 +63,8 @@ What still has to happen outside the codebase to ship Alpha Intel (`com.kodastra
 1. **Upload key:** follow `android/keystore.properties.example` (`keytool -genkeypair …`), create `android/keystore.properties` (git-ignored), then `cd android && ./gradlew bundleRelease`. Back up the keystore and passwords; losing them blocks updates.
 2. **Play App Signing:** enrol when you create the app. Copy the **app signing** SHA-256 fingerprint into `ANDROID_APP_LINK_SHA256_CERT_FINGERPRINTS` on Render (step 1.3).
 3. **App content:**
-   - Privacy policy: `https://alpha-intel-1.onrender.com/privacy-policy`
-   - **Account deletion URL:** `https://alpha-intel-1.onrender.com/account-deletion`
+   - Privacy policy: `https://alphaintelmedia.com/privacy-policy`
+   - **Account deletion URL:** `https://alphaintelmedia.com/account-deletion`
    - **Data safety:** same data as the Apple table above; data is encrypted in transit; users can request deletion.
    - Target audience: 18+. Content rating questionnaire: answer for crypto/finance content and contests.
 4. **Testing requirement:** new *personal* developer accounts must run a closed test with at least 12 testers for 14 days before production access. Organization accounts are exempt.

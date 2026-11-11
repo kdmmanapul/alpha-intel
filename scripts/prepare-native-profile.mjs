@@ -35,9 +35,9 @@ const values = {
 const serverUrl = values.CAPACITOR_SERVER_URL || values.NEXT_PUBLIC_SITE_URL;
 if (!serverUrl) throw new Error("CAPACITOR_SERVER_URL or NEXT_PUBLIC_SITE_URL is required");
 const parsedServer = new URL(serverUrl);
-const canonicalOrigin = "https://alpha-intel-1.onrender.com";
+const canonicalOrigin = "https://alphaintelmedia.com";
 if (parsedServer.origin !== canonicalOrigin) {
-  throw new Error(`Native server URL must use ${canonicalOrigin} until the custom-domain migration is complete`);
+  throw new Error(`Native server URL must use ${canonicalOrigin}`);
 }
 if (parsedServer.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(parsedServer.hostname)) {
   throw new Error("Native server URL must use HTTPS outside localhost");

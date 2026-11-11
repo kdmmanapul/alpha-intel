@@ -1,4 +1,4 @@
-export const CANONICAL_AUTH_ORIGIN = "https://alpha-intel-1.onrender.com";
+export const CANONICAL_AUTH_ORIGIN = "https://alphaintelmedia.com";
 
 export function getTrustedOrigin(requestUrl: string) {
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
