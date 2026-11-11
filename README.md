@@ -145,10 +145,10 @@ Sender name: Alpha Intel
 3. In Authentication > URL Configuration, set the Site URL and redirect list:
 
 ```text
-Site URL: https://alpha-intel-1.onrender.com
-https://alpha-intel-1.onrender.com/auth/callback
-https://alpha-intel-1.onrender.com/auth/confirm
-https://alpha-intel-1.onrender.com/auth/native-callback
+Site URL: https://alphaintelmedia.com
+https://alphaintelmedia.com/auth/callback
+https://alphaintelmedia.com/auth/confirm
+https://alphaintelmedia.com/auth/native-callback
 alphaintel://auth/callback
 ```
 
@@ -179,7 +179,7 @@ Supabase environment when running the stack locally). Never expose it through a
 
 Until `alphaintelmedia.com` serves the same current application deployment, all
 web, email, OAuth, Capacitor, and App Link callbacks must use
-`https://alpha-intel-1.onrender.com`. `npm run build` validates the configured
+`https://alphaintelmedia.com`. `npm run build` validates the configured
 origins and fails when they are mixed.
 
 ## Unconfirmed Account Recovery
