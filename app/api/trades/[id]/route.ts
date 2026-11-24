@@ -36,7 +36,8 @@ export async function GET(
     if (error.code === "PGRST116") {
       return NextResponse.json({ error: "Trade not found" }, { status: 404 });
     }
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[Journal] Database error:", error);
+    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 
   return NextResponse.json(mapRowToTrade(data as TradeRow));
@@ -145,7 +146,8 @@ export async function DELETE(
     .eq("user_id", user.id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[Journal] Database error:", error);
+    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 
   return NextResponse.json({ success: true });

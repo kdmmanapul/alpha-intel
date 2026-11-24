@@ -2,14 +2,16 @@
 
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
 import { useDashboardStats } from "@/lib/hooks/useDashboardStats";
+import { useJournalRange } from "@/lib/hooks/useJournalRange";
+import { journalRangeSearchParams } from "@/lib/utils/journalRange";
 import AccessRestrictionBanner from "@/app/components/ui/AccessRestrictionBanner";
+import JournalRangeFilter from "@/app/components/trades/JournalRangeFilter";
 import { createClient } from "@/lib/supabase/client";
 import { launchOAuth } from "@/lib/auth/oauth";
 
 const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
 
 import {
-  PeriodFilter,
   KPIGrid,
   StatsStrip,
   EquityCurveChart,
@@ -22,7 +24,12 @@ import {
 
 export default function DashboardPage() {
   const { loading: authLoading, hasCoursesAccess, user } = useAuthContext();
-  const { stats, analytics, isLoading, period, setPeriod } = useDashboardStats();
+  const { range, setRange, resolved, timezone, ready } = useJournalRange();
+  const rangeQuery = journalRangeSearchParams(range, timezone).toString();
+  const { stats, analytics, isLoading } = useDashboardStats(
+    rangeQuery,
+    ready && !!user && hasCoursesAccess,
+  );
   const supabase = createClient();
 
   // Check if user has Discord connected
@@ -61,8 +68,8 @@ export default function DashboardPage() {
         title="Account Verification Required"
         message={
           hasDiscordConnected
-            ? "Your Discord account is connected but you don't have the required Verified role yet. Please contact the admins in our Discord server to get verified."
-            : "The Dashboard is only available to verified users. Please connect your Discord account and ensure you have the Verified role in our Discord server."
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "The Dashboard is only available to verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
         }
         actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
         onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
@@ -92,9 +99,14 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Period Filter - always visible */}
+        {/* Date range - shared with the Trades list */}
         <div className="mb-6">
-          <PeriodFilter period={period} onPeriodChange={setPeriod} />
+          <JournalRangeFilter
+            range={range}
+            resolved={resolved}
+            timezone={timezone}
+            onChange={setRange}
+          />
         </div>
 
         {isLoading ? (

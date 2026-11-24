@@ -1,21 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAppRequestContext } from "@/lib/server/appAccess";
 import type { TradeDatabaseRow } from "@/lib/types/trade";
-
-function getDateFilterFromPeriod(period: string): Date | null {
-  const now = new Date();
-  switch (period) {
-    case '7d':
-      return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    case '30d':
-      return new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    case '60d':
-      return new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
-    case 'all':
-    default:
-      return null;
-  }
-}
+import { applyTradeFilters, parseTradeQuery } from "@/lib/server/tradeQuery";
 
 export async function GET(request: NextRequest) {
   const { supabase, user, hasMemberAccess } = await getAppRequestContext();
@@ -29,20 +15,19 @@ export async function GET(request: NextRequest) {
   }
   if (!hasMemberAccess) return NextResponse.json({ error: "Verified membership is required" }, { status: 403 });
 
-  const { searchParams } = new URL(request.url);
-  const period = searchParams.get('period') || 'all';
-  const dateFilter = getDateFilterFromPeriod(period);
+  const parsed = parseTradeQuery(new URL(request.url).searchParams);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
   const trades: TradeDatabaseRow[] = [];
   const pageSize = 1000;
   for (let offset = 0; offset < 20_000; offset += pageSize) {
-    let query = supabase
-      .from("trades")
-      .select("*")
-      .eq("user_id", user.id)
+    const { data, error } = await applyTradeFilters(
+      supabase.from("trades").select("*").eq("user_id", user.id),
+      parsed.filters,
+    )
+      .order("time_of_trade", { ascending: true })
+      .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1);
-    if (dateFilter) query = query.gte("time_of_trade", dateFilter.toISOString());
-    const { data, error } = await query;
     if (error) return NextResponse.json({ error: "Unable to load trade statistics" }, { status: 500 });
     trades.push(...(data ?? []));
     if (!data || data.length < pageSize) break;

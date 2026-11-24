@@ -20,32 +20,20 @@ import {
   TradeCardListSkeleton,
   TradeSummaryStripSkeleton,
   BasicJournal,
+  JournalRangeFilter,
 } from "@/app/components/trades";
 import { useTrades } from "@/lib/hooks/useTrades";
+import { useJournalRange } from "@/lib/hooks/useJournalRange";
 import { exportTradesToCSV } from "@/lib/utils/csvExport";
 import { TRADES_PER_PAGE } from "@/lib/constants/filterOptions";
-import type { Trade, TradeFormData, TradeFilters as TradeFiltersType } from "@/lib/types/trade";
-import type { TradeFormInput } from "@/lib/validations/trade";
+import type { Trade, TradeFilters as TradeFiltersType } from "@/lib/types/trade";
+import { formInputToTradeData } from "@/lib/utils/tradeApi";
 import type { SortField, SortDirection } from "@/lib/hooks/useTradeFilters";
 
 const DISCORD_INVITE_URL = "https://discord.com/invite/alphaintel";
 const JOURNAL_MODE_KEY = "alpha-intel:journal-mode";
 
 type JournalMode = "pro" | "basic";
-
-function formInputToTradeData(input: TradeFormInput): TradeFormData {
-  return {
-    reasonForEntry: input.reasonForEntry,
-    token: input.token,
-    timeOfTrade: input.timeOfTrade,
-    amountCostMargin: input.amountCostMargin,
-    typeOfTrade: input.typeOfTrade,
-    entryPrice: input.entryPrice,
-    exitPrice: input.exitPrice ?? null,
-    leverage: input.leverage,
-    caller: input.caller ?? "",
-  };
-}
 
 const defaultFilters: TradeFiltersType = {
   dateFrom: undefined,
@@ -73,6 +61,16 @@ export default function TradesPage() {
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [filters, setFilters] = useState<TradeFiltersType>(defaultFilters);
   const [journalMode, setJournalMode] = useState<JournalMode>("pro");
+  // Date range shared with the Dashboard; the filters below only hold the rest.
+  const { range, setRange, resolved, timezone, ready: rangeReady } = useJournalRange();
+  const queryFilters = useMemo<TradeFiltersType>(
+    () => ({
+      ...filters,
+      dateFrom: resolved.from ?? undefined,
+      dateTo: resolved.to ?? undefined,
+    }),
+    [filters, resolved],
+  );
 
   useEffect(() => {
     const stored = window.localStorage.getItem(JOURNAL_MODE_KEY);
@@ -96,12 +94,15 @@ export default function TradesPage() {
     updateTrade,
     deleteTrade,
     refreshMetadata,
+    fetchAllMatching,
   } = useTrades({
     page: currentPage,
     limit: TRADES_PER_PAGE,
     sortField,
     sortDirection,
-    filters,
+    filters: queryFilters,
+    timezone,
+    enabled: rangeReady && !!user && hasCoursesAccess,
   });
 
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -119,12 +120,12 @@ export default function TradesPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filters, sortField, sortDirection]);
+  }, [filters, resolved, sortField, sortDirection]);
 
+  // The date range has its own control (shared with the Dashboard), so it is
+  // not counted as one of these filters.
   const hasActiveFilters = useMemo(() => {
     return (
-      filters.dateFrom !== undefined ||
-      filters.dateTo !== undefined ||
       (filters.token !== undefined && filters.token !== "") ||
       (filters.caller !== undefined && filters.caller !== "") ||
       (filters.typeOfTrade !== undefined && filters.typeOfTrade !== "All") ||
@@ -263,9 +264,24 @@ export default function TradesPage() {
     }
   }, [deleteConfirmTrade, deleteTrade]);
 
-  const handleExport = useCallback(() => {
-    exportTradesToCSV(trades);
-  }, [trades]);
+  const [isExporting, setIsExporting] = useState(false);
+  // Exports every trade matching the current range and filters, not just the
+  // page on screen.
+  const handleExport = useCallback(async () => {
+    setIsExporting(true);
+    try {
+      const { trades: allTrades, truncated } = await fetchAllMatching();
+      await exportTradesToCSV(allTrades, { timezone });
+      if (truncated) {
+        alert(`Exported the first ${allTrades.length.toLocaleString()} trades. Choose a shorter date range to export the rest.`);
+      }
+    } catch (error) {
+      console.error("Failed to export trades:", error);
+      alert("Unable to export trades. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  }, [fetchAllMatching, timezone]);
 
   const handleShareTrade = useCallback(
     (trade: Trade) => {
@@ -311,8 +327,8 @@ export default function TradesPage() {
         title="Account Verification Required"
         message={
           hasDiscordConnected
-            ? "Your Discord account is connected but you don't have the required Verified role yet. Please contact the admins in our Discord server to get verified."
-            : "Trade Logs is only available to verified users. Please connect your Discord account and ensure you have the Verified role in our Discord server."
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "Trade Logs is only available to verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
         }
         actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
         onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
@@ -370,7 +386,7 @@ export default function TradesPage() {
             {/* Export Button */}
             <button
               onClick={handleExport}
-              disabled={journalMode === "basic" || trades.length === 0}
+              disabled={journalMode === "basic" || pagination.total === 0 || isExporting}
               className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium font-space-grotesk text-gray-300 border border-white/10 hover:border-white/20 hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg
@@ -385,7 +401,7 @@ export default function TradesPage() {
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              Export CSV
+              {isExporting ? "Exporting…" : "Export CSV"}
             </button>
 
             {/* Mobile Filter Button */}
@@ -441,6 +457,16 @@ export default function TradesPage() {
           <BasicJournal />
         ) : (
           <>
+        {/* Date range - shared with the Dashboard */}
+        <div className="mb-4">
+          <JournalRangeFilter
+            range={range}
+            resolved={resolved}
+            timezone={timezone}
+            onChange={setRange}
+          />
+        </div>
+
         {/* Summary Strip */}
         {isLoading ? (
           <TradeSummaryStripSkeleton />

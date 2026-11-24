@@ -42,7 +42,7 @@ function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 }
 
-function generateTrade(index: number) {
+function generateTrade() {
   const token = randomFromArray(TOKENS);
   const typeOfTrade = randomFromArray(TRADE_TYPES);
   const leverage = randomFromArray(LEVERAGES);
@@ -113,7 +113,7 @@ function generateTrade(index: number) {
 function seedTrades() {
   const trades = [];
   for (let i = 0; i < 50; i++) {
-    trades.push(generateTrade(i));
+    trades.push(generateTrade());
   }
 
   trades.sort((a, b) => new Date(b.timeOfTrade).getTime() - new Date(a.timeOfTrade).getTime());

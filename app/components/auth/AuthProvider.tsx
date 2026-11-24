@@ -69,6 +69,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [auth.user, auth.loading, fetchRole]);
 
+  // A Discord-linked member without the verified role may simply have stale
+  // roles (e.g. they were verified after their last login). Refresh them from
+  // Discord once per browser session so they don't have to find Sync Roles.
+  const currentUser = auth.user;
+  const isVerified = checkHasVerifiedDiscordRole(discordRoles);
+  const isAdminRole = checkIsAdmin(role);
+  useEffect(() => {
+    if (!currentUser || roleLoading || isVerified || isAdminRole) return;
+    const hasDiscord = currentUser.identities?.some((identity) => identity.provider === "discord");
+    if (!hasDiscord) return;
+
+    const key = `alpha-intel:auto-role-sync:${currentUser.id}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      return; // No session storage: leave it to the manual Sync Roles button.
+    }
+
+    void fetch("/api/auth/discord-roles", { method: "POST" })
+      .then((response) => {
+        if (response.ok) return fetchRole(currentUser);
+      })
+      .catch(() => undefined);
+  }, [currentUser, roleLoading, isVerified, isAdminRole, fetchRole]);
+
   const refreshSession = useCallback(async () => {
     const refreshedUser = await refreshAuthSession();
     await fetchRole(refreshedUser);

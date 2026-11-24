@@ -35,7 +35,7 @@ function normalizeAnswer(value: string): string {
 export function evaluateAutoCheck(
   config: AutoCheckConfig | null | undefined,
   proof: string | null | undefined,
-  proofType: "text" | "url" | null | undefined,
+  _proofType: "text" | "url" | null | undefined,
 ): AutoCheckResult {
   const value = (proof ?? "").trim();
   if (!value) {

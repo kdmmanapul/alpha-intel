@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 /** Paths the course upload route generates: `{videos|thumbnails}/{ms}-{safe name}`. */
 const SAFE_COURSE_UPLOAD_PATH = /^(videos|thumbnails)\/\d+-[A-Za-z0-9._-]+$/;
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   const supabase = await createClient();
 
   if (!supabase) {
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
   });
 }
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   const supabase = await createClient();
 
   if (!supabase) {

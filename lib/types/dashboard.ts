@@ -1,7 +1,5 @@
 import type { Trade } from './trade';
 
-export type TimePeriod = '7d' | '30d' | '60d' | 'all';
-
 export interface DashboardStats {
   totalPNL: number;
   totalTrades: number;
@@ -68,9 +66,3 @@ export interface AnalyticsData {
   callerStats: CallerStats[];
 }
 
-export const TIME_PERIODS: { value: TimePeriod; label: string }[] = [
-  { value: '7d', label: '7 Days' },
-  { value: '30d', label: '30 Days' },
-  { value: '60d', label: '60 Days' },
-  { value: 'all', label: 'All Time' },
-];
