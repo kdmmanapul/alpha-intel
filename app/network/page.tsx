@@ -45,7 +45,7 @@ export default function KolPartnersPage() {
           const partnersData = await partnersRes.json();
           setPartners(partnersData);
         }
-      } catch (err) {
+      } catch {
         // Handle silently
       } finally {
         setLoading(false);

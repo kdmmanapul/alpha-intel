@@ -13,18 +13,17 @@ import {
   CalendarDaySheet,
   CalendarSkeleton,
 } from "@/app/components/trades";
-import { useTrades } from "@/lib/hooks/useTrades";
 import { useTradeCalendar, type CalendarDay } from "@/lib/hooks/useTradeCalendar";
+import { createTrade, formInputToTradeData } from "@/lib/utils/tradeApi";
 import { createClient } from "@/lib/supabase/client";
 import { launchOAuth } from "@/lib/auth/oauth";
-import type { Trade, TradeFormData } from "@/lib/types/trade";
+import type { Trade } from "@/lib/types/trade";
 
 type ViewMode = "pnl" | "count";
 
 export default function CalendarPage() {
   const { loading: authLoading, hasCoursesAccess, user } = useAuthContext();
   const { openModal, closeModal } = useModal();
-  const { trades, isLoading, addTrade } = useTrades();
   const supabase = createClient();
 
   // Check if user has Discord connected
@@ -33,12 +32,17 @@ export default function CalendarPage() {
   ) ?? false;
 
   const {
-    currentDate,
     calendarMonth,
     goToPreviousMonth,
     goToNextMonth,
     goToToday,
-  } = useTradeCalendar(trades);
+    isLoading,
+    isFetching,
+    error: calendarError,
+    hasAnyTrades,
+    monthTruncated,
+    refresh,
+  } = useTradeCalendar({ enabled: !!user && hasCoursesAccess });
 
   const [viewMode, setViewMode] = useState<ViewMode>("pnl");
   const [selectedDay, setSelectedDay] = useState<CalendarDay | null>(null);
@@ -57,14 +61,15 @@ export default function CalendarPage() {
         <AddTradeModal
           onClose={closeModal}
           onSubmit={async (data) => {
-            await addTrade(data as TradeFormData);
+            await createTrade(formInputToTradeData(data));
+            refresh();
             return {} as Trade;
           }}
         />
       ),
       maxWidth: "700px",
     });
-  }, [openModal, closeModal, addTrade]);
+  }, [openModal, closeModal, refresh]);
 
   const handleConnectDiscord = async () => {
     if (!supabase) return;
@@ -97,8 +102,8 @@ export default function CalendarPage() {
         title="Account Verification Required"
         message={
           hasDiscordConnected
-            ? "Your Discord account is connected but you don't have the required Verified role yet. Please contact the admins in our Discord server to get verified."
-            : "The Calendar is only available to verified users. Please connect your Discord account and ensure you have the Verified role in our Discord server."
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "The Calendar is only available to verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server."
         }
         actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
         onAction={hasDiscordConnected ? undefined : handleConnectDiscord}
@@ -185,8 +190,22 @@ export default function CalendarPage() {
         </div>
       </div>
 
+      {calendarError && (
+        <div className="mb-4 rounded-lg border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-300 font-space-grotesk">
+          {calendarError}{" "}
+          <button type="button" onClick={refresh} className="underline hover:text-red-200">
+            Try again
+          </button>
+        </div>
+      )}
+      {monthTruncated && (
+        <p className="mb-4 text-xs text-amber-400 font-space-grotesk">
+          This month has more trades than the calendar can show at once; some days may be incomplete.
+        </p>
+      )}
+
       {/* Calendar */}
-      {trades.length === 0 ? (
+      {hasAnyTrades === false ? (
         <div className="flex flex-col items-center justify-center py-16">
           <div
             className="w-20 h-20 rounded-2xl flex items-center justify-center mb-6"
@@ -237,14 +256,19 @@ export default function CalendarPage() {
           </button>
         </div>
       ) : (
-        <TradeCalendarGrid
-          calendarMonth={calendarMonth}
-          onPreviousMonth={goToPreviousMonth}
-          onNextMonth={goToNextMonth}
-          onToday={goToToday}
-          onDayClick={handleDayClick}
-          viewMode={viewMode}
-        />
+        <div
+          aria-busy={isFetching}
+          className={`transition-opacity ${isFetching ? "opacity-60" : "opacity-100"}`}
+        >
+          <TradeCalendarGrid
+            calendarMonth={calendarMonth}
+            onPreviousMonth={goToPreviousMonth}
+            onNextMonth={goToNextMonth}
+            onToday={goToToday}
+            onDayClick={handleDayClick}
+            viewMode={viewMode}
+          />
+        </div>
       )}
 
       {/* Day Sheet */}

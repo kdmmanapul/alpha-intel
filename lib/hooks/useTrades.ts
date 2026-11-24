@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { Trade, TradeFormData, TradeMetadata, TradeFilters, TradeStats } from "@/lib/types/trade";
 import type { SortField, SortDirection } from "@/lib/hooks/useTradeFilters";
+import { fetchAllTrades } from "@/lib/utils/tradeApi";
 
 interface PaginationInfo {
   page: number;
@@ -17,6 +18,10 @@ interface UseTradesParams {
   sortField?: SortField;
   sortDirection?: SortDirection;
   filters?: TradeFilters;
+  /** Trade timezone; date filters are whole days in this zone. */
+  timezone?: string;
+  /** false until the shared date range has loaded, to avoid a wasted fetch. */
+  enabled?: boolean;
 }
 
 interface UseTradesResult {
@@ -32,6 +37,8 @@ interface UseTradesResult {
   refreshTrades: () => void;
   refreshMetadata: () => void;
   refreshStats: () => void;
+  /** Every trade matching the current filters and sort, across all pages (for export). */
+  fetchAllMatching: () => Promise<{ trades: Trade[]; truncated: boolean }>;
 }
 
 const DEFAULT_PAGINATION: PaginationInfo = {
@@ -58,13 +65,10 @@ const DEFAULT_STATS: TradeStats = {
   worstTrade: null,
 };
 
-function buildQueryString(params: UseTradesParams): string {
+/** Filter parameters shared by the trade list and its summary stats. */
+function buildFilterParams(params: UseTradesParams): URLSearchParams {
   const searchParams = new URLSearchParams();
-
-  if (params.page) searchParams.set("page", params.page.toString());
-  if (params.limit) searchParams.set("limit", params.limit.toString());
-  if (params.sortField) searchParams.set("sortField", params.sortField);
-  if (params.sortDirection) searchParams.set("sortDirection", params.sortDirection);
+  if (params.timezone) searchParams.set("tz", params.timezone);
 
   if (params.filters) {
     const f = params.filters;
@@ -78,6 +82,15 @@ function buildQueryString(params: UseTradesParams): string {
     if (f.reasonForEntry) searchParams.set("reasonForEntry", f.reasonForEntry);
   }
 
+  return searchParams;
+}
+
+function buildListQueryString(params: UseTradesParams): string {
+  const searchParams = buildFilterParams(params);
+  if (params.page) searchParams.set("page", params.page.toString());
+  if (params.limit) searchParams.set("limit", params.limit.toString());
+  if (params.sortField) searchParams.set("sortField", params.sortField);
+  if (params.sortDirection) searchParams.set("sortDirection", params.sortDirection);
   return searchParams.toString();
 }
 
@@ -88,9 +101,18 @@ export function useTrades(params: UseTradesParams = {}): UseTradesResult {
   const [stats, setStats] = useState<TradeStats>(DEFAULT_STATS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const queryString = buildQueryString(params);
+  const enabled = params.enabled ?? true;
+  const queryString = buildListQueryString(params);
+  // The summary strip uses exactly the list's filters, so its totals always
+  // describe the trades shown below it.
+  const filterQueryString = buildFilterParams(params).toString();
+  // Only the latest request may update the screen; a slower earlier response
+  // (e.g. after switching ranges quickly) must not overwrite newer data.
+  const latestTradesRequest = useRef(0);
+  const latestStatsRequest = useRef(0);
 
   const fetchTrades = useCallback(async () => {
+    const requestId = ++latestTradesRequest.current;
     setIsLoading(true);
     setError(null);
 
@@ -103,12 +125,14 @@ export function useTrades(params: UseTradesParams = {}): UseTradesResult {
       }
 
       const data = await response.json();
+      if (requestId !== latestTradesRequest.current) return;
       setTrades(data.trades);
       setPagination(data.pagination);
     } catch (err) {
+      if (requestId !== latestTradesRequest.current) return;
       setError(err instanceof Error ? err.message : "Failed to fetch trades");
     } finally {
-      setIsLoading(false);
+      if (requestId === latestTradesRequest.current) setIsLoading(false);
     }
   }, [queryString]);
 
@@ -127,27 +151,38 @@ export function useTrades(params: UseTradesParams = {}): UseTradesResult {
   }, []);
 
   const fetchStats = useCallback(async () => {
+    const requestId = ++latestStatsRequest.current;
     try {
-      const response = await fetch("/api/trades/stats");
+      const response = await fetch(`/api/trades/stats?${filterQueryString}`);
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error || "Failed to fetch stats");
       }
       const data = await response.json();
+      if (requestId !== latestStatsRequest.current) return;
       setStats(data);
     } catch (err) {
       console.error("Failed to fetch stats:", err);
     }
-  }, []);
+  }, [filterQueryString]);
+
+  const { sortField, sortDirection } = params;
+  const fetchAllMatching = useCallback(
+    () => fetchAllTrades(new URLSearchParams(filterQueryString), { sortField, sortDirection }),
+    [filterQueryString, sortField, sortDirection],
+  );
 
   useEffect(() => {
-    fetchTrades();
-  }, [fetchTrades]);
+    if (enabled) fetchTrades();
+  }, [fetchTrades, enabled]);
 
   useEffect(() => {
-    fetchMetadata();
-    fetchStats();
-  }, [fetchMetadata, fetchStats]);
+    if (enabled) fetchMetadata();
+  }, [fetchMetadata, enabled]);
+
+  useEffect(() => {
+    if (enabled) fetchStats();
+  }, [fetchStats, enabled]);
 
   const addTrade = useCallback(async (formData: TradeFormData): Promise<Trade> => {
     const response = await fetch("/api/trades", {
@@ -219,5 +254,6 @@ export function useTrades(params: UseTradesParams = {}): UseTradesResult {
     refreshTrades: fetchTrades,
     refreshMetadata: fetchMetadata,
     refreshStats: fetchStats,
+    fetchAllMatching,
   };
 }

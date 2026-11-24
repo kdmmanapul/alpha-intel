@@ -1,19 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import type {
-  TimePeriod,
-  DashboardStats,
-  AnalyticsData,
-} from "@/lib/types/dashboard";
+import { useState, useEffect, useCallback, useRef } from "react";
+import type { DashboardStats, AnalyticsData } from "@/lib/types/dashboard";
 
 interface UseDashboardStatsResult {
   stats: DashboardStats;
   analytics: AnalyticsData;
   isLoading: boolean;
   error: string | null;
-  period: TimePeriod;
-  setPeriod: (period: TimePeriod) => void;
   refresh: () => void;
 }
 
@@ -47,26 +41,31 @@ const DEFAULT_ANALYTICS: AnalyticsData = {
   callerStats: [],
 };
 
-export function useDashboardStats(initialPeriod: TimePeriod = '30d'): UseDashboardStatsResult {
+/**
+ * Dashboard stats and charts for one journal range.
+ *
+ * @param rangeQuery dateFrom/dateTo/tz query string from journalRangeSearchParams,
+ *   the same parameters the Trades list sends, so both screens count the same trades.
+ * @param enabled false until the stored range has loaded, to avoid a wasted fetch.
+ */
+export function useDashboardStats(rangeQuery: string, enabled = true): UseDashboardStatsResult {
   const [stats, setStats] = useState<DashboardStats>(DEFAULT_STATS);
   const [analytics, setAnalytics] = useState<AnalyticsData>(DEFAULT_ANALYTICS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [period, setInternalPeriod] = useState<TimePeriod>(initialPeriod);
-
-  const setPeriod = useCallback((newPeriod: TimePeriod) => {
-    setIsLoading(true);
-    setInternalPeriod(newPeriod);
-  }, []);
+  // Only the latest request may update the screen; a slower earlier one
+  // (e.g. 7 Days, then quickly 30 Days) must not overwrite it.
+  const latestRequest = useRef(0);
 
   const fetchData = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setIsLoading(true);
     setError(null);
 
     try {
       const [statsResponse, analyticsResponse] = await Promise.all([
-        fetch(`/api/trades/stats?period=${period}`),
-        fetch(`/api/trades/analytics?period=${period}`),
+        fetch(`/api/trades/stats?${rangeQuery}`),
+        fetch(`/api/trades/analytics?${rangeQuery}`),
       ]);
 
       if (!statsResponse.ok) {
@@ -84,26 +83,26 @@ export function useDashboardStats(initialPeriod: TimePeriod = '30d'): UseDashboa
         analyticsResponse.json(),
       ]);
 
+      if (requestId !== latestRequest.current) return;
       setStats(statsData);
       setAnalytics(analyticsData);
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       setError(err instanceof Error ? err.message : "Failed to fetch dashboard data");
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequest.current) setIsLoading(false);
     }
-  }, [period]);
+  }, [rangeQuery]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    if (enabled) fetchData();
+  }, [fetchData, enabled]);
 
   return {
     stats,
     analytics,
     isLoading,
     error,
-    period,
-    setPeriod,
     refresh: fetchData,
   };
 }

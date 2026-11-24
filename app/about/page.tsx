@@ -120,7 +120,7 @@ export default function AboutPage() {
             </p>
             <p>
               Membership is tied to our Discord community. Connect your Discord account and, once you
-              hold the Verified role in our server, members-only sections such as courses and the
+              hold the MEXC Verified role in our server, members-only sections such as courses and the
               trading journal unlock in the app.
             </p>
           </div>

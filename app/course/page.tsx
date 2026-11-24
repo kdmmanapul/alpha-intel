@@ -224,8 +224,8 @@ export default function CoursePage() {
         title="Account Verification Required"
         message={
           hasDiscordConnected
-            ? "Your Discord account is connected but you don't have the required Verified role yet. Please contact the admins in our Discord server to get verified."
-            : "This content is only available to verified users. Please connect your Discord account and ensure you have the Verified role in our Discord server to access courses."
+            ? "Your Discord account is connected but you don't have the required MEXC Verified role yet. Please contact the admins in our Discord server to get verified."
+            : "This content is only available to verified users. Please connect your Discord account and ensure you have the MEXC Verified role in our Discord server to access courses."
         }
         actionLabel={hasDiscordConnected ? "Contact Admins on Discord" : "Connect Discord Account"}
         onAction={hasDiscordConnected ? undefined : handleConnectDiscord}

@@ -2,7 +2,6 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  FiAward,
   FiCheck,
   FiEdit2,
   FiGift,
@@ -10,8 +9,6 @@ import {
   FiRefreshCw,
   FiSearch,
   FiShield,
-  FiStar,
-  FiUsers,
   FiX,
 } from "react-icons/fi";
 import { useAuthContext } from "@/app/components/auth/AuthProvider";
@@ -1756,21 +1753,6 @@ function Field({
   );
 }
 
-/** A titled run of fields. The eyebrow belongs here, not on every input. */
-function FormGroup({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="border-t border-[var(--ticket-rule)] pt-4 first:border-t-0 first:pt-0">
-      <h3 className="ticket-eyebrow mb-3">{title}</h3>
-      <div className="space-y-3">{children}</div>
-    </section>
-  );
-}
 function AdminDialog({
   title,
   children,

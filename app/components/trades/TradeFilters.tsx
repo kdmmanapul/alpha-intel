@@ -45,33 +45,7 @@ export default function TradeFilters({
       }}
     >
       <div className="flex flex-wrap items-end gap-4">
-        {/* Date Range */}
-        <div className="flex gap-2">
-          <div className="space-y-1.5">
-            <label className="block text-xs text-gray-400 font-space-grotesk">
-              From
-            </label>
-            <input
-              type="date"
-              value={filters.dateFrom ?? ""}
-              onChange={(e) => onFilterChange("dateFrom", e.target.value || undefined)}
-              className="px-3 py-2 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
-              style={inputStyle}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="block text-xs text-gray-400 font-space-grotesk">
-              To
-            </label>
-            <input
-              type="date"
-              value={filters.dateTo ?? ""}
-              onChange={(e) => onFilterChange("dateTo", e.target.value || undefined)}
-              className="px-3 py-2 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
-              style={inputStyle}
-            />
-          </div>
-        </div>
+        {/* Dates are set by the shared range picker above (JournalRangeFilter). */}
 
         {/* Token */}
         <div className="space-y-1.5">

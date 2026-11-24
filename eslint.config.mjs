@@ -20,6 +20,18 @@ const eslintConfig = defineConfig([
     rules: {
       // These existing effects intentionally synchronize local UI state with props/browser APIs.
       "react-hooks/set-state-in-effect": "off",
+      // `const { secret: _hidden, ...safe } = row` is how secrets are stripped
+      // before data reaches members; a leading underscore marks "unused on purpose".
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
 ]);

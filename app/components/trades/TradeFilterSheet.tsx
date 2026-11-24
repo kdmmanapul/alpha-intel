@@ -96,33 +96,7 @@ export default function TradeFilterSheet({
 
             {/* Filter Fields */}
             <div className="space-y-5">
-              {/* Date Range */}
-              <div>
-                <label className="block text-sm text-gray-300 font-space-grotesk mb-2">
-                  Date Range
-                </label>
-                <div className="flex gap-3">
-                  <input
-                    type="date"
-                    value={filters.dateFrom ?? ""}
-                    onChange={(e) =>
-                      onFilterChange("dateFrom", e.target.value || undefined)
-                    }
-                    className="flex-1 px-3 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
-                    style={inputStyle}
-                  />
-                  <span className="text-gray-500 self-center">to</span>
-                  <input
-                    type="date"
-                    value={filters.dateTo ?? ""}
-                    onChange={(e) =>
-                      onFilterChange("dateTo", e.target.value || undefined)
-                    }
-                    className="flex-1 px-3 py-2.5 rounded-lg text-sm text-white font-space-grotesk focus:outline-none focus:ring-1 focus:ring-lime-500/50"
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
+              {/* Dates are set by the shared range picker on the page (JournalRangeFilter). */}
 
               {/* Token & Caller Row */}
               <div className="grid grid-cols-2 gap-3">

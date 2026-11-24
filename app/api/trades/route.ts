@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { TradeFormData } from "@/lib/types/trade";
-import { LEVERAGE_MAX } from "@/lib/types/trade";
-import { getAppRequestContext, parseBoundedInteger, sanitizeFilterTerm } from "@/lib/server/appAccess";
+import { getAppRequestContext, parseBoundedInteger } from "@/lib/server/appAccess";
+import { applyTradeFilters, parseTradeQuery } from "@/lib/server/tradeQuery";
 import { tradeSchema } from "@/lib/validations/trade";
 import {
   computeTradeDerived,
@@ -30,50 +30,17 @@ export async function GET(request: NextRequest) {
   const sortField = searchParams.get("sortField") || "time_of_trade";
   const sortDirection = searchParams.get("sortDirection") || "desc";
 
-  const token = sanitizeFilterTerm(searchParams.get("token"), 20);
-  const caller = sanitizeFilterTerm(searchParams.get("caller"), 100);
-  const typeOfTrade = searchParams.get("typeOfTrade");
-  const dateFrom = searchParams.get("dateFrom");
-  const dateTo = searchParams.get("dateTo");
-  const minLeverage = searchParams.get("minLeverage");
-  const maxLeverage = searchParams.get("maxLeverage");
-  const reasonForEntry = sanitizeFilterTerm(searchParams.get("reasonForEntry"), 100);
-  const validDateFrom = dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(dateFrom) ? dateFrom : null;
-  const validDateTo = dateTo && /^\d{4}-\d{2}-\d{2}$/.test(dateTo) ? dateTo : null;
-  const minLeverageValue = minLeverage ? Number.parseInt(minLeverage, 10) : null;
-  const maxLeverageValue = maxLeverage ? Number.parseInt(maxLeverage, 10) : null;
+  const parsed = parseTradeQuery(searchParams);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
 
   const offset = (page - 1) * limit;
 
-  let query = supabase
-    .from("trades")
-    .select("*", { count: "exact" })
-    .eq("user_id", user.id);
-
-  if (token) {
-    query = query.eq("token", token);
-  }
-  if (caller) {
-    query = query.eq("caller", caller);
-  }
-  if (typeOfTrade === "Long" || typeOfTrade === "Short") {
-    query = query.eq("type_of_trade", typeOfTrade);
-  }
-  if (validDateFrom) {
-    query = query.gte("time_of_trade", validDateFrom);
-  }
-  if (validDateTo) {
-    query = query.lte("time_of_trade", `${validDateTo}T23:59:59.999Z`);
-  }
-  if (minLeverageValue !== null && Number.isFinite(minLeverageValue)) {
-    query = query.gte("leverage", Math.min(Math.max(minLeverageValue, 1), LEVERAGE_MAX));
-  }
-  if (maxLeverageValue !== null && Number.isFinite(maxLeverageValue)) {
-    query = query.lte("leverage", Math.min(Math.max(maxLeverageValue, 1), LEVERAGE_MAX));
-  }
-  if (reasonForEntry) {
-    query = query.ilike("reason_for_entry", `%${reasonForEntry}%`);
-  }
+  let query = applyTradeFilters(
+    supabase.from("trades").select("*", { count: "exact" }).eq("user_id", user.id),
+    parsed.filters,
+  );
 
   const sortColumns: Record<string, string> = {
     timeOfTrade: "time_of_trade",
@@ -90,12 +57,15 @@ export async function GET(request: NextRequest) {
 
   query = query
     .order(sortColumn, { ascending: sortDirection === "asc" })
+    // Tiebreak so trades with equal sort values never shift between pages.
+    .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
 
   const { data, error, count } = await query;
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[Trades] Failed to list trades:", error);
+    return NextResponse.json({ error: "Unable to load trades" }, { status: 500 });
   }
 
   const trades = (data as TradeRow[]).map(mapRowToTrade);

@@ -11,9 +11,6 @@ function isHttpUrl(value: string): boolean {
     return false;
   }
 }
-const httpUrl = z
-  .string()
-  .refine(isHttpUrl, "Only HTTP and HTTPS URLs are allowed");
 const optionalUrl = z
   .union([z.string(), z.null()])
   .optional()
