@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alpha Intel — 01 Intro Screens</title>
+<!--
+  Source for design 01 (intro screens).
+  Open as-is for the overview board. Add ?screen=1 / 2 / 3 to show a single 390x844 screen.
+  All visuals come from ../assets/svg so the design and the hand-off assets stay identical.
+-->
+<link rel="stylesheet" href="../../_brand/tokens.css">
+<style>
+  @font-face { font-family: "Anton"; src: url("../../_brand/fonts/Anton-Regular.ttf"); }
+  @font-face { font-family: "Montserrat"; src: url("../../_brand/fonts/Montserrat-500.ttf"); font-weight: 500; }
+  @font-face { font-family: "Montserrat"; src: url("../../_brand/fonts/Montserrat-700.ttf"); font-weight: 700; }
+  @font-face { font-family: "Montserrat"; src: url("../../_brand/fonts/Montserrat-800.ttf"); font-weight: 800; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--ai-font-body); color: var(--ai-white); }
+
+  /* ---------- Overview board ---------- */
+  .board {
+    width: 1600px; height: 1240px; overflow: hidden;
+    background: var(--ai-green) url("../assets/svg/bg-grid-tile.svg");
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 48px;
+  }
+  .board__head { text-align: center; }
+  .board__head h1 { font-family: var(--ai-font-display); font-weight: 400; font-size: 88px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; }
+  .board__head h1 em { font-style: normal; color: var(--ai-lime); }
+  .board__head p { margin-top: 16px; font-size: 15px; font-weight: 800; letter-spacing: .28em; text-transform: uppercase; color: var(--ai-text-muted); }
+  .board__row { display: flex; gap: 56px; align-items: center; }
+  .board .screen { box-shadow: 0 40px 80px rgba(0,0,0,.35); border: 1px solid rgba(253,253,253,.12); }
+
+  /* ---------- Screen: 390 x 844 (iPhone 14/15 frame) ---------- */
+  .screen {
+    position: relative; width: 390px; height: 844px; border-radius: var(--ai-radius-screen); overflow: hidden;
+    background: var(--ai-black); display: flex; flex-direction: column;
+    padding: 62px 24px 42px; /* top clears status bar, bottom clears home indicator */
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; height: 48px; }
+  .top img { width: 120px; }
+  .skip { min-width: 48px; height: 48px; display: grid; place-items: center end; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--ai-text-subtle); }
+
+  .art { width: 300px; height: 300px; margin: 36px auto 0; display: block; }
+
+  .copy { margin-top: 40px; text-align: center; }
+  .kicker { font-size: 12px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--ai-lime); }
+  .copy h2 { margin-top: 12px; font-family: var(--ai-font-display); font-weight: 400; font-size: 42px; line-height: 1.02; text-transform: uppercase; }
+  .copy h2 em { font-style: normal; color: var(--ai-lime); }
+  .desc { margin: 16px auto 0; max-width: 300px; font-size: 15px; line-height: 1.6; color: var(--ai-text-muted); }
+
+  .nav { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+  .btn-c { width: var(--ai-tap); height: var(--ai-tap); border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--ai-line); color: var(--ai-white); }
+  .btn-c img, .start img { width: 20px; height: 20px; }
+  .btn-c.is-disabled { opacity: .3; }
+  .btn-c--lime { background: var(--ai-lime); border-color: var(--ai-lime); }
+  .dots { display: flex; gap: 10px; align-items: center; }
+  .dots i { width: 8px; height: 8px; border-radius: 999px; background: var(--ai-dot-inactive); }
+  .dots i.on { width: 26px; background: var(--ai-lime); }
+  .start { height: var(--ai-tap); padding: 0 24px; border-radius: var(--ai-radius-pill); background: var(--ai-lime); color: var(--ai-black); display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .start img { width: 18px; height: 18px; }
+
+  /* Single-screen export mode */
+  body.single { background: transparent; }
+  body.single .board { width: auto; height: auto; background: none; display: block; }
+  body.single .board__head { display: none; }
+  body.single .board__row { display: block; }
+  body.single .screen { display: none; border-radius: 0; box-shadow: none; border: 0; }
+  body.single .screen.is-shown { display: flex; }
+</style>
+</head>
+<body>
+  <main class="board">
+    <header class="board__head">
+      <h1>What is <em>Alpha Intel?</em></h1>
+      <p>Inform &nbsp;·&nbsp; Educate &nbsp;·&nbsp; Connect</p>
+    </header>
+
+    <div class="board__row">
+      <!-- 01 — WE INFORM -->
+      <section class="screen" data-screen="1">
+        <div class="top"><img src="../../_brand/logo/alpha-intel-logo_white_480w.png" alt="Alpha Intel"><span class="skip">Skip</span></div>
+        <img class="art" src="../assets/svg/illustration-01-inform.svg" alt="">
+        <div class="copy">
+          <p class="kicker">01 · We Inform</p>
+          <h2>Web3 media<br>&amp; <em>news.</em></h2>
+          <p class="desc">Crypto news, market updates, and Web3 coverage, made simple.</p>
+        </div>
+        <div class="nav">
+          <span class="btn-c is-disabled"><img src="../assets/svg/ui-arrow-left_white.svg" alt=""></span>
+          <span class="dots"><i class="on"></i><i></i><i></i></span>
+          <span class="btn-c btn-c--lime"><img src="../assets/svg/ui-arrow-right_black.svg" alt=""></span>
+        </div>
+      </section>
+
+      <!-- 02 — WE EDUCATE -->
+      <section class="screen" data-screen="2">
+        <div class="top"><img src="../../_brand/logo/alpha-intel-logo_white_480w.png" alt="Alpha Intel"><span class="skip">Skip</span></div>
+        <img class="art" src="../assets/svg/illustration-02-educate.svg" alt="">
+        <div class="copy">
+          <p class="kicker">02 · We Educate</p>
+          <h2>Learn the<br><em>market.</em></h2>
+          <p class="desc">Trading fundamentals, technical analysis, and risk management. Learning first, no profit promises.</p>
+        </div>
+        <div class="nav">
+          <span class="btn-c"><img src="../assets/svg/ui-arrow-left_white.svg" alt=""></span>
+          <span class="dots"><i></i><i class="on"></i><i></i></span>
+          <span class="btn-c btn-c--lime"><img src="../assets/svg/ui-arrow-right_black.svg" alt=""></span>
+        </div>
+      </section>
+
+      <!-- 03 — WE CONNECT (no Skip: Start already ends the intro) -->
+      <section class="screen" data-screen="3">
+        <div class="top"><img src="../../_brand/logo/alpha-intel-logo_white_480w.png" alt="Alpha Intel"></div>
+        <img class="art" src="../assets/svg/illustration-03-connect.svg" alt="">
+        <div class="copy">
+          <p class="kicker">03 · We Connect</p>
+          <h2>A community<br>that <em>connects.</em></h2>
+          <p class="desc">Gaming, online hangouts, and IRL meetups. Learn. Trade. Play. Connect.</p>
+        </div>
+        <div class="nav">
+          <span class="btn-c"><img src="../assets/svg/ui-arrow-left_white.svg" alt=""></span>
+          <span class="dots"><i></i><i></i><i class="on"></i></span>
+          <span class="start">Start<img src="../assets/svg/ui-arrow-start_black.svg" alt=""></span>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const n = new URLSearchParams(location.search).get('screen');
+    if (n) {
+      document.body.classList.add('single');
+      document.querySelector(`[data-screen="${n}"]`).classList.add('is-shown');
+    }
+  </script>
+</body>
+</html>

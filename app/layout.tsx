@@ -17,6 +17,7 @@ import QueryProvider from "@/lib/providers/QueryProvider";
 import ServiceWorkerRegistration from "./components/ServiceWorkerRegistration";
 import { NativeRuntimeProvider } from "./components/native/NativeRuntimeProvider";
 import NativeAuthCoordinator from "./components/native/NativeAuthCoordinator";
+import AppIntro from "./components/intro/AppIntro";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -115,6 +116,7 @@ export default function RootLayout({
                   <LayoutWrapper>{children}</LayoutWrapper>
                   <UploadToast />
                   <ServiceWorkerRegistration />
+                  <AppIntro />
                 </ModalProvider>
               </UploadProvider>
             </AuthProvider>
