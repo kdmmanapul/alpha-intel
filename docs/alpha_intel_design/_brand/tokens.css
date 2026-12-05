@@ -1,0 +1,24 @@
+/* Alpha Intel — design tokens (website palette) */
+:root {
+  /* Colors */
+  --ai-lime: #99F000;        /* highlights, buttons, interactive only */
+  --ai-green: #013328;       /* base / surfaces */
+  --ai-green-deep: #01241C;  /* darker surface */
+  --ai-white: #FDFDFD;       /* text on dark */
+  --ai-black: #000000;       /* base / screens */
+  --ai-text-muted: rgba(253, 253, 253, 0.75);
+  --ai-text-subtle: rgba(253, 253, 253, 0.70);
+  --ai-line: rgba(253, 253, 253, 0.25);
+  --ai-dot-inactive: rgba(253, 253, 253, 0.30);
+
+  /* Type */
+  --ai-font-display: "Anton", Impact, sans-serif;      /* headlines, UPPERCASE */
+  --ai-font-body: "Montserrat", system-ui, sans-serif; /* 500 body, 800 labels/buttons */
+
+  /* Radius */
+  --ai-radius-screen: 36px;
+  --ai-radius-pill: 999px;
+
+  /* Sizes */
+  --ai-tap: 48px; /* minimum tap target */
+}

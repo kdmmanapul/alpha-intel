@@ -26,6 +26,8 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { launchOAuth } from "@/lib/auth/oauth";
 import { StyleSheet } from "@/lib/utils/styleSheet";
+import { requestIntroReplay } from "@/lib/intro/introState";
+import { useNativeRuntime } from "@/app/components/native/NativeRuntimeProvider";
 
 const WHERE_DID_YOU_HEAR_OPTIONS = [
   { value: "X", label: "X" },
@@ -568,6 +570,7 @@ export default function ProfilePage() {
             </div>
           </form>
 
+          <AppIntroSection />
           <DeleteAccountSection isAdmin={isAdmin} />
         </motion.div>
       </div>
@@ -582,6 +585,28 @@ const DELETED_ITEMS = [
   "Your giveaway entries and raffle tickets",
   "Your linked Facebook and Instagram accounts",
 ];
+
+/**
+ * Replays the first-launch intro. Phones only (mobile browser and the native
+ * apps), the same surfaces the intro appears on.
+ */
+function AppIntroSection() {
+  const { ready, surface } = useNativeRuntime();
+  if (!ready || surface === "desktop_web") return null;
+
+  return (
+    <section style={styles.introCard} aria-labelledby="app-intro-heading">
+      <h3 id="app-intro-heading" style={{ ...styles.sectionHeader, marginBottom: "12px" }}>
+        App
+      </h3>
+      <p style={styles.dangerTitle}>App intro</p>
+      <p style={styles.dangerText}>Watch the three-screen welcome to Alpha Intel again.</p>
+      <button type="button" onClick={requestIntroReplay} style={styles.introButton}>
+        Show app intro again
+      </button>
+    </section>
+  );
+}
 
 /**
  * Danger zone: permanent, self-service account deletion (Apple 5.1.1(v)).
@@ -992,6 +1017,26 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     maxWidth: "200px",
+  },
+  introCard: {
+    marginTop: "40px",
+    padding: "24px",
+    borderRadius: "12px",
+    background:
+      "linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)",
+    border: "1px solid rgba(255, 255, 255, 0.08)",
+  },
+  introButton: {
+    minHeight: "44px",
+    padding: "10px 18px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(162, 254, 0, 0.1)",
+    border: "1px solid rgba(162, 254, 0, 0.35)",
+    color: "#A2FE00",
+    fontSize: "14px",
+    fontWeight: 600,
+    fontFamily: "var(--font-space-grotesk), system-ui, sans-serif",
+    cursor: "pointer",
   },
   dangerCard: {
     marginTop: "40px",
