@@ -80,8 +80,10 @@ body {
     rgba(255, 255, 255, 0.04) 50%,
     rgba(255, 255, 255, 0.06) 100%
   );
-  backdrop-filter: blur(var(--glass-blur));
+  /* Prefixed first: in the other order the CSS minifier keeps only the
+     -webkit- line, which Chrome ignores. */
   -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   box-shadow:
     var(--shadow-md),
@@ -109,8 +111,8 @@ body {
     rgba(255, 255, 255, 0.06) 50%,
     rgba(255, 255, 255, 0.08) 100%
   );
-  backdrop-filter: blur(var(--glass-blur-intense));
   -webkit-backdrop-filter: blur(var(--glass-blur-intense));
+  backdrop-filter: blur(var(--glass-blur-intense));
   border: 1px solid var(--glass-border-highlight);
   box-shadow:
     var(--shadow-lg),

@@ -20,6 +20,7 @@ import { useArticles, useFeaturedArticles, useTrendingArticles } from "@/lib/hoo
 import { useFilteredArticles, type DisplayArticle } from "@/lib/hooks/useFilteredArticles";
 import { usePagination } from "@/lib/hooks/usePagination";
 import { useNativeRuntime } from "./components/native/NativeRuntimeProvider";
+import { isIntroOpen, whenIntroClosed } from "@/lib/intro/introState";
 import { formatArticleDate } from "@/lib/utils/dateFilters";
 import type { SortValue, DateFilterValue } from "@/lib/constants/filterOptions";
 
@@ -110,8 +111,22 @@ export default function Home() {
 
   useEffect(() => {
     if (nativeRuntimeReady && !isNative && dbFeaturedArticles.length > 0 && shouldShowFeaturedModal()) {
-      const timer = setTimeout(() => setShowFeaturedModal(true), 500);
-      return () => clearTimeout(timer);
+      // On a first visit the app intro opens too; show this popup after it
+      // closes instead of stacking the two.
+      let cancelWait: () => void = () => undefined;
+      let reopenTimer: ReturnType<typeof setTimeout> | undefined;
+      const timer = setTimeout(() => {
+        // After the intro, leave a moment for it to fade out first.
+        const delay = isIntroOpen() ? 300 : 0;
+        cancelWait = whenIntroClosed(() => {
+          reopenTimer = setTimeout(() => setShowFeaturedModal(true), delay);
+        });
+      }, 500);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(reopenTimer);
+        cancelWait();
+      };
     }
   }, [dbFeaturedArticles, isNative, nativeRuntimeReady]);
 
