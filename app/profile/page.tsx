@@ -587,12 +587,12 @@ const DELETED_ITEMS = [
 ];
 
 /**
- * Replays the first-launch intro. Phones only (mobile browser and the native
- * apps), the same surfaces the intro appears on.
+ * Replays the app intro: full screen on phones, the popup on desktop (where
+ * its "Don't show this again" box can also be unticked again).
  */
 function AppIntroSection() {
-  const { ready, surface } = useNativeRuntime();
-  if (!ready || surface === "desktop_web") return null;
+  const { ready } = useNativeRuntime();
+  if (!ready) return null;
 
   return (
     <section style={styles.introCard} aria-labelledby="app-intro-heading">

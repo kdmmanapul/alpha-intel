@@ -4,12 +4,22 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  INTRO_CLOSED_EVENT,
   INTRO_REPLAY_EVENT,
   INTRO_SEEN_KEY,
+  INTRO_SESSION_KEY,
   hasSeenIntro,
+  hasShownIntroThisSession,
+  introModeFor,
+  isIntroAllowedOn,
+  isIntroOpen,
   markIntroSeen,
+  markIntroShownThisSession,
+  rememberIntroClosed,
   requestIntroReplay,
-  shouldShowIntro,
+  setIntroOpen,
+  shouldAutoOpenIntro,
+  whenIntroClosed,
 } from "../lib/intro/introState.ts";
 import { INTRO_SLIDES } from "../app/components/intro/introSlides.ts";
 
@@ -36,43 +46,85 @@ function memoryStorage() {
   };
 }
 
-// --- When the intro shows ----------------------------------------------------
+function eventWindow() {
+  const target = new EventTarget();
+  return {
+    localStorage: memoryStorage(),
+    sessionStorage: memoryStorage(),
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+    dispatchEvent: target.dispatchEvent.bind(target),
+  };
+}
 
-test("the intro is for phones only: mobile browser and the native apps", () => {
-  assert.equal(shouldShowIntro("mobile_web", "/"), true);
-  assert.equal(shouldShowIntro("native_android", "/"), true);
-  assert.equal(shouldShowIntro("native_ios", "/"), true);
-  assert.equal(shouldShowIntro("desktop_web", "/"), false);
+const fresh = { seen: false, shownThisSession: false };
+
+// --- How and when the intro opens ----------------------------------------------
+
+test("phones get the full-screen intro, desktop gets the popup", () => {
+  assert.equal(introModeFor("mobile_web"), "fullscreen");
+  assert.equal(introModeFor("native_android"), "fullscreen");
+  assert.equal(introModeFor("native_ios"), "fullscreen");
+  assert.equal(introModeFor("desktop_web"), "popup");
 });
 
-test("the intro never covers sign-in, legal or offline pages", () => {
+test("phones: once per device", () => {
+  for (const surface of ["mobile_web", "native_android", "native_ios"]) {
+    assert.equal(shouldAutoOpenIntro(surface, "/", fresh), true, surface);
+    assert.equal(shouldAutoOpenIntro(surface, "/", { seen: true, shownThisSession: false }), false, surface);
+    // The session flag is a desktop rule only.
+    assert.equal(shouldAutoOpenIntro(surface, "/", { seen: false, shownThisSession: true }), true, surface);
+  }
+});
+
+test("desktop: once per session until \"Don't show this again\" is ticked", () => {
+  assert.equal(shouldAutoOpenIntro("desktop_web", "/", fresh), true);
+  assert.equal(shouldAutoOpenIntro("desktop_web", "/", { seen: false, shownThisSession: true }), false);
+  assert.equal(shouldAutoOpenIntro("desktop_web", "/", { seen: true, shownThisSession: false }), false);
+});
+
+test("the intro never opens over sign-in, legal or offline pages", () => {
   for (const blocked of [
     "/auth",
-    "/auth/login",
     "/auth/callback",
+    "/auth/confirm",
     "/auth/reset-password",
     "/account-deletion",
     "/privacy-policy",
     "/terms-of-use",
     "/offline",
   ]) {
-    assert.equal(shouldShowIntro("native_android", blocked), false, blocked);
+    assert.equal(isIntroAllowedOn(blocked), false, blocked);
+    assert.equal(shouldAutoOpenIntro("native_android", blocked, fresh), false, blocked);
+    assert.equal(shouldAutoOpenIntro("desktop_web", blocked, fresh), false, blocked);
   }
   for (const allowed of ["/", "/trades", "/daily-quests", "/profile", "/authors", "/offline-events"]) {
-    assert.equal(shouldShowIntro("mobile_web", allowed), true, allowed);
+    assert.equal(isIntroAllowedOn(allowed), true, allowed);
   }
-  assert.equal(shouldShowIntro("mobile_web", null), true);
+  assert.equal(isIntroAllowedOn(null), true);
 });
 
-// --- Seen flag ---------------------------------------------------------------
+// --- What closing remembers ------------------------------------------------------
 
-test("the seen flag round-trips through localStorage", () => {
-  const localStorage = memoryStorage();
-  withWindow({ localStorage }, () => {
+test("closing on a phone always remembers; on desktop it follows the tick box", () => {
+  const win = eventWindow();
+  withWindow(win, () => {
+    rememberIntroClosed("fullscreen", false);
+    assert.equal(win.localStorage.data.get(INTRO_SEEN_KEY), "1");
+
+    win.localStorage.data.clear();
+    rememberIntroClosed("popup", false);
     assert.equal(hasSeenIntro(), false);
-    markIntroSeen();
-    assert.equal(localStorage.data.get(INTRO_SEEN_KEY), "1");
+    rememberIntroClosed("popup", true);
     assert.equal(hasSeenIntro(), true);
+    // Replayed from Profile and unticked: it comes back next session.
+    rememberIntroClosed("popup", false);
+    assert.equal(hasSeenIntro(), false);
+
+    assert.equal(hasShownIntroThisSession(), false);
+    markIntroShownThisSession();
+    assert.equal(win.sessionStorage.data.get(INTRO_SESSION_KEY), "1");
+    assert.equal(hasShownIntroThisSession(), true);
   });
   assert.equal(INTRO_SEEN_KEY, "alpha-intel:intro-seen:v1");
 });
@@ -85,21 +137,30 @@ test("blocked storage never throws (private mode, disabled cookies)", () => {
     setItem() {
       throw new Error("QuotaExceededError");
     },
+    removeItem() {
+      throw new Error("SecurityError");
+    },
   };
-  withWindow({ localStorage: throwing }, () => {
+  withWindow({ localStorage: throwing, sessionStorage: throwing }, () => {
     assert.equal(hasSeenIntro(), false);
-    assert.doesNotThrow(() => markIntroSeen());
+    assert.equal(hasShownIntroThisSession(), false);
+    assert.doesNotThrow(() => rememberIntroClosed("popup", false));
+    assert.doesNotThrow(() => rememberIntroClosed("popup", true));
+    assert.doesNotThrow(() => markIntroShownThisSession());
   });
 
   const blockedGetter = {};
-  Object.defineProperty(blockedGetter, "localStorage", {
-    get() {
-      throw new Error("SecurityError");
-    },
-  });
+  for (const name of ["localStorage", "sessionStorage"]) {
+    Object.defineProperty(blockedGetter, name, {
+      get() {
+        throw new Error("SecurityError");
+      },
+    });
+  }
   withWindow(blockedGetter, () => {
     assert.equal(hasSeenIntro(), false);
     assert.doesNotThrow(() => markIntroSeen());
+    assert.doesNotThrow(() => markIntroShownThisSession());
   });
 
   // Server render: no window at all.
@@ -113,6 +174,33 @@ test("replay dispatches the event the intro listens for", () => {
   withWindow({ dispatchEvent: (event) => events.push(event.type) }, () => requestIntroReplay());
   assert.deepEqual(events, [INTRO_REPLAY_EVENT]);
   assert.match(read("app/components/intro/AppIntro.tsx"), /addEventListener\(INTRO_REPLAY_EVENT/);
+});
+
+test("the featured-articles popup waits for the intro instead of stacking", () => {
+  const win = eventWindow();
+  withWindow(win, () => {
+    let ran = 0;
+    whenIntroClosed(() => ran++);
+    assert.equal(ran, 1, "runs at once when the intro is closed");
+
+    setIntroOpen(true);
+    assert.equal(isIntroOpen(), true);
+    const cancelled = whenIntroClosed(() => ran++);
+    whenIntroClosed(() => ran++);
+    cancelled();
+    assert.equal(ran, 1, "waits while the intro is open");
+
+    const closedEvents = [];
+    win.addEventListener(INTRO_CLOSED_EVENT, () => closedEvents.push(1));
+    setIntroOpen(false);
+    assert.equal(ran, 2, "runs once the intro closes, cancelled waits do not");
+    assert.equal(closedEvents.length, 1);
+    setIntroOpen(false);
+    assert.equal(closedEvents.length, 1, "no closed event without a matching open");
+  });
+
+  const home = read("app/page.tsx");
+  assert.match(home, /whenIntroClosed\(\(\) => \{\s*reopenTimer = setTimeout\(\(\) => setShowFeaturedModal\(true\)/);
 });
 
 // --- Content matches the design ----------------------------------------------
@@ -152,26 +240,49 @@ test("the three screens use the copy and artwork from the design", () => {
   const css = read("app/components/intro/AppIntro.module.css");
   assert.match(css, /--ai-lime: #99f000;/);
   assert.match(css, /--ai-tap: 48px;/);
+  assert.match(css, /--ai-radius-screen: 36px;/);
   assert.match(css, /font-size: 42px;/);
+});
+
+test("blur survives the CSS build: -webkit-backdrop-filter comes first", () => {
+  // In the other order the production minifier keeps only the prefixed line,
+  // which Chrome ignores (the desktop popup and the glass panels lost their blur).
+  const cssFiles = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".css")) cssFiles.push(full);
+    }
+  };
+  walk(path.join(process.cwd(), "app"));
+  assert.ok(cssFiles.length > 0);
+  for (const file of cssFiles) {
+    const css = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+    assert.doesNotMatch(css, /^\s*backdrop-filter:[^\n]*\n\s*-webkit-backdrop-filter:/m, file);
+  }
 });
 
 // --- Wiring --------------------------------------------------------------------
 
-test("Back is disabled on screen 1 and screen 3 swaps Skip for Start", () => {
+test("Back is disabled on screen 1, screen 3 swaps Skip for Start, desktop has the tick box", () => {
   const intro = read("app/components/intro/AppIntro.tsx");
   assert.match(intro, /disabled=\{isFirst\}/);
   assert.match(intro, /\{isLast \? null : \(\s*<button[^>]*onClick=\{close\}[^>]*aria-label="Skip intro"/);
   assert.match(intro, /\{isLast \? \(\s*<button[^>]*onClick=\{start\}/);
-  assert.match(intro, /markIntroSeen\(\);/);
+  assert.match(intro, /rememberIntroClosed\(mode, dontShowAgain\)/);
+  assert.match(intro, /\{isPopup \? \(\s*<label className=\{styles\.remember\}>\s*<input\s+type="checkbox"/);
+  assert.match(intro, /Don&apos;t show this again/);
   assert.match(intro, /role="dialog"/);
   assert.match(intro, /aria-modal="true"/);
   assert.match(intro, /useReducedMotion\(\)/);
-  assert.match(intro, /surface !== "desktop_web"/);
+  // A swipe released outside the card must not close the popup.
+  assert.match(intro, /pressedBackdropRef\.current && event\.target === event\.currentTarget/);
   // Fonts load only when the intro opens.
   assert.equal((intro.match(/preload: false/g) || []).length, 2);
 });
 
-test("the intro is mounted app-wide and Profile can replay it on phones", () => {
+test("the intro is mounted app-wide and Profile can replay it everywhere", () => {
   const layout = read("app/layout.tsx");
   assert.match(layout, /<NativeRuntimeProvider>[\s\S]*<AppIntro \/>[\s\S]*<\/NativeRuntimeProvider>/);
 
@@ -179,5 +290,5 @@ test("the intro is mounted app-wide and Profile can replay it on phones", () => 
   assert.match(profile, /<AppIntroSection \/>/);
   assert.match(profile, /onClick=\{requestIntroReplay\}/);
   assert.match(profile, /Show app intro again/);
-  assert.match(profile, /surface === "desktop_web"\) return null/);
+  assert.doesNotMatch(profile, /surface === "desktop_web"\) return null/);
 });

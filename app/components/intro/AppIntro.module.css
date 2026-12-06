@@ -1,9 +1,10 @@
 /*
- * First-launch intro. Values come from docs/alpha_intel_design/_brand/tokens.css
- * and 01_intro-screens/source/intro-screens.html (a 390 x 844 frame).
+ * App intro. Values come from docs/alpha_intel_design/_brand/tokens.css and
+ * 01_intro-screens/source/intro-screens.html (a 390 x 844 frame).
+ * Phones: full screen. Desktop: the same screen as a card in a popup.
  */
 
-.overlay {
+.dialog {
   --ai-lime: #99f000;
   --ai-black: #000000;
   --ai-white: #fdfdfd;
@@ -13,25 +14,122 @@
   --ai-dot-inactive: rgba(253, 253, 253, 0.3);
   --ai-tap: 48px;
   --ai-radius-pill: 999px;
+  --ai-radius-screen: 36px;
 
-  position: fixed;
-  inset: 0;
-  z-index: 10050; /* above modals (9999) and tooltips (10000) */
   display: flex;
   background: var(--ai-black);
   color: var(--ai-white);
   font-family: var(--ai-font-body), system-ui, sans-serif;
   font-weight: 500;
-  /* The design's 62 / 42 px clear the status bar and home indicator of a
-     390 x 844 iPhone; elsewhere keep at least 24 px. */
-  padding: max(24px, calc(env(safe-area-inset-top) + 14px)) 24px
-    max(24px, calc(env(safe-area-inset-bottom) + 8px));
   overscroll-behavior: contain;
   -webkit-tap-highlight-color: transparent;
 }
 
-.overlay:focus {
+.dialog:focus {
   outline: none;
+}
+
+.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10050; /* above modals (9999) and tooltips (10000) */
+  /* The design's 62 / 42 px clear the status bar and home indicator of a
+     390 x 844 iPhone; elsewhere keep at least 24 px. */
+  padding: max(24px, calc(env(safe-area-inset-top) + 14px)) 24px
+    max(24px, calc(env(safe-area-inset-bottom) + 8px));
+}
+
+/* Desktop popup: the dimmed page behind the card. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: rgba(0, 0, 0, 0.72);
+  /* Prefixed first: in the other order the CSS minifier keeps only the
+     -webkit- line, which Chrome ignores. */
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* Desktop popup: the phone screen as a card, like the design's overview board. */
+.popup {
+  position: relative;
+  width: min(400px, 100%);
+  height: min(820px, calc(100dvh - 64px));
+  padding: 28px 28px 16px;
+  overflow: hidden;
+  border: 1px solid rgba(253, 253, 253, 0.12);
+  border-radius: var(--ai-radius-screen);
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
+}
+
+/* Short laptop windows: tighter spacing so the whole card still fits. */
+@media (max-height: 760px) {
+  .popup {
+    padding: 20px 28px 10px;
+  }
+
+  .popup .artBox {
+    margin-top: 12px;
+  }
+
+  .popup .copy {
+    margin-top: 16px;
+  }
+
+  .popup .remember {
+    margin-top: 4px;
+  }
+}
+
+.remember {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--ai-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember input {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--ai-line);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.remember input:checked {
+  border-color: var(--ai-lime);
+  background: var(--ai-lime);
+}
+
+.remember input:checked::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid var(--ai-black);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.remember input:focus-visible {
+  outline: 2px solid var(--ai-lime);
+  outline-offset: 3px;
 }
 
 .frame {

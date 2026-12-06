@@ -7,7 +7,17 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppSurface } from "@/lib/native/runtime";
 import { hapticLight } from "@/lib/native/haptics";
-import { INTRO_REPLAY_EVENT, hasSeenIntro, markIntroSeen, shouldShowIntro } from "@/lib/intro/introState";
+import {
+  INTRO_REPLAY_EVENT,
+  hasSeenIntro,
+  hasShownIntroThisSession,
+  introModeFor,
+  isIntroAllowedOn,
+  markIntroShownThisSession,
+  rememberIntroClosed,
+  setIntroOpen,
+  shouldAutoOpenIntro,
+} from "@/lib/intro/introState";
 import { useNativeRuntime } from "../native/NativeRuntimeProvider";
 import { INTRO_SLIDES } from "./introSlides";
 import styles from "./AppIntro.module.css";
@@ -37,7 +47,7 @@ const montserrat = localFont({
 const LAST = INTRO_SLIDES.length - 1;
 const SWIPE_DISTANCE = 0.25; // share of the screen width
 const SWIPE_VELOCITY = 500; // px/s, a quick flick changes screen too
-const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 const slideVariants = {
   enter: (direction: number) => ({ x: direction * 56, opacity: 0 }),
@@ -46,9 +56,12 @@ const slideVariants = {
 };
 
 /**
- * "What is Alpha Intel?" — three screens shown the first time the app is
- * opened on a phone (mobile browser or the native apps). Replayable from
- * Profile through requestIntroReplay().
+ * "What is Alpha Intel?" — three screens.
+ * - Phones (mobile browser and the native apps): full screen, the first time
+ *   the app is opened.
+ * - Desktop: a popup with a "Don't show this again" box, once per browser
+ *   session until the box is ticked.
+ * Replayable from Profile through requestIntroReplay().
  */
 export default function AppIntro() {
   const { ready, surface } = useNativeRuntime();
@@ -56,6 +69,7 @@ export default function AppIntro() {
   const reduceMotion = useReducedMotion();
 
   const [open, setOpen] = useState(false);
+  const [dontShowAgain, setDontShowAgain] = useState(false);
   // Direction drives the slide animation: 1 = forward, -1 = back.
   const [{ index, direction }, setPosition] = useState({ index: 0, direction: 1 });
 
@@ -64,24 +78,30 @@ export default function AppIntro() {
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const firstSurfaceRef = useRef<AppSurface | null>(null);
   const autoHandledRef = useRef(false);
+  const pressedBackdropRef = useRef(false);
 
-  // First launch: decided once per page load, on the surface the app started
-  // on, so widening or narrowing a desktop window never triggers it. Waiting for
+  // Decided once per page load, on the surface the app started on (so resizing
+  // a desktop window never switches the rules), and only once the visitor is on
   // a page where the intro is allowed (not sign-in, legal or offline pages).
   useEffect(() => {
     if (!ready || autoHandledRef.current) return;
     firstSurfaceRef.current ??= surface;
-    if (!shouldShowIntro(firstSurfaceRef.current, pathname)) return;
+    if (!isIntroAllowedOn(pathname)) return;
     autoHandledRef.current = true;
-    if (!hasSeenIntro()) {
-      setPosition({ index: 0, direction: 1 });
-      setOpen(true);
-    }
+    const firstSurface = firstSurfaceRef.current;
+    const memory = { seen: hasSeenIntro(), shownThisSession: hasShownIntroThisSession() };
+    if (!shouldAutoOpenIntro(firstSurface, pathname, memory)) return;
+    if (introModeFor(firstSurface) === "popup") markIntroShownThisSession();
+    setDontShowAgain(false);
+    setPosition({ index: 0, direction: 1 });
+    setOpen(true);
   }, [ready, surface, pathname]);
 
   useEffect(() => {
     const replay = () => {
       autoHandledRef.current = true;
+      // The box reflects what is stored, so unticking it brings the popup back.
+      setDontShowAgain(hasSeenIntro());
       setPosition({ index: 0, direction: 1 });
       setOpen(true);
     };
@@ -89,7 +109,8 @@ export default function AppIntro() {
     return () => window.removeEventListener(INTRO_REPLAY_EVENT, replay);
   }, []);
 
-  const visible = open && ready && surface !== "desktop_web";
+  const mode = introModeFor(surface);
+  const visible = open && ready;
 
   const goNext = useCallback(
     () => setPosition((p) => (p.index >= LAST ? p : { index: p.index + 1, direction: 1 })),
@@ -102,9 +123,9 @@ export default function AppIntro() {
   );
 
   const close = useCallback(() => {
-    markIntroSeen();
+    rememberIntroClosed(mode, dontShowAgain);
     setOpen(false);
-  }, []);
+  }, [mode, dontShowAgain]);
 
   const start = useCallback(() => {
     hapticLight();
@@ -112,14 +133,27 @@ export default function AppIntro() {
   }, [close]);
 
   // While open: lock page scroll, move focus in (and back out on close), and
-  // handle the keyboard: ← → change screen, Escape closes, Tab stays inside.
+  // let other first-visit popups know to wait.
   useEffect(() => {
     if (!visible) return;
-    const dialog = dialogRef.current;
+    setIntroOpen(true);
     restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    dialog?.focus({ preventScroll: true });
+    dialogRef.current?.focus({ preventScroll: true });
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      const restore = restoreFocusRef.current;
+      if (restore && document.contains(restore)) restore.focus({ preventScroll: true });
+      setIntroOpen(false);
+    };
+  }, [visible]);
+
+  // Keyboard: ← → change screen, Escape closes, Tab stays inside.
+  useEffect(() => {
+    if (!visible) return;
+    const dialog = dialogRef.current;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowRight") {
@@ -151,23 +185,19 @@ export default function AppIntro() {
     };
     document.addEventListener("keydown", onKeyDown, true);
 
-    return () => {
-      document.removeEventListener("keydown", onKeyDown, true);
-      document.body.style.overflow = previousOverflow;
-      const restore = restoreFocusRef.current;
-      if (restore && document.contains(restore)) restore.focus({ preventScroll: true });
-    };
+    return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [visible, goNext, goBack, close]);
 
-  // Next turns into Start on the last screen, and Back is disabled on the
-  // first: if the focused button just went away, keep focus in the dialog.
+  // Next turns into Start on the last screen, Back is disabled on the first,
+  // and resizing across the desktop breakpoint swaps popup and full screen: if
+  // the focused element just went away, keep focus in the dialog.
   useEffect(() => {
     if (!visible) return;
     const dialog = dialogRef.current;
     if (dialog && !dialog.contains(document.activeElement)) {
       (primaryRef.current ?? dialog).focus({ preventScroll: true });
     }
-  }, [index, visible]);
+  }, [index, visible, mode]);
 
   const onDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     const width = dialogRef.current?.clientWidth ?? window.innerWidth;
@@ -219,22 +249,32 @@ export default function AppIntro() {
     onDragEnd,
   };
 
-  return (
-    <AnimatePresence>
-      {visible ? (
+  const isPopup = mode === "popup";
+  const fade = {
+    initial: reduceMotion ? false : { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0 },
+    transition: { duration: 0.2, ease: "easeOut" as const },
+  };
+
+  const dialog = (
         <motion.div
-          key="app-intro"
+          key={isPopup ? "app-intro-card" : "app-intro"}
           ref={dialogRef}
-          className={`${styles.overlay} ${anton.variable} ${montserrat.variable}`}
+          className={`${styles.dialog} ${isPopup ? styles.popup : styles.fullscreen} ${anton.variable} ${montserrat.variable}`}
           role="dialog"
           aria-modal="true"
           aria-roledescription="carousel"
           aria-label="Welcome to Alpha Intel"
           tabIndex={-1}
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          {...(isPopup
+            ? {
+                initial: reduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 },
+                animate: { opacity: 1, scale: 1, y: 0 },
+                exit: reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.96, y: 12 },
+                transition: { duration: 0.22, ease: "easeOut" as const },
+              }
+            : fade)}
         >
           <div className={styles.frame}>
             <div className={styles.top}>
@@ -312,12 +352,46 @@ export default function AppIntro() {
               )}
             </div>
 
+            {isPopup ? (
+              <label className={styles.remember}>
+                <input
+                  type="checkbox"
+                  checked={dontShowAgain}
+                  onChange={(event) => setDontShowAgain(event.target.checked)}
+                />
+                <span>Don&apos;t show this again</span>
+              </label>
+            ) : null}
+
             <p className={styles.srOnly} aria-live="polite">
               Screen {index + 1} of {INTRO_SLIDES.length}
             </p>
           </div>
         </motion.div>
+  );
+
+  return (
+    <AnimatePresence>
+      {visible && isPopup ? (
+        // Desktop: the intro as a card over the dimmed page. Clicking the dim
+        // area closes it, but only when the press also started there, so a
+        // swipe released outside the card never does.
+        <motion.div
+          key="app-intro-popup"
+          className={styles.backdrop}
+          onPointerDown={(event) => {
+            pressedBackdropRef.current = event.target === event.currentTarget;
+          }}
+          onClick={(event) => {
+            if (pressedBackdropRef.current && event.target === event.currentTarget) close();
+            pressedBackdropRef.current = false;
+          }}
+          {...fade}
+        >
+          {dialog}
+        </motion.div>
       ) : null}
+      {visible && !isPopup ? dialog : null}
     </AnimatePresence>
   );
 }
